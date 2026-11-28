@@ -81,6 +81,73 @@ the human never talks to the durable engine, the queue, or the workers
 directly — only to the gateway. One path in, one audited boundary, one
 artifact trail back.
 
+## 10.2a What the registrar actually checks
+
+Chapter 3 promised that the registrar is *deliberately boring* — code that
+cannot be convinced. This section earns that promise: it walks the exact
+checks the registrar runs, in the order it runs them, so that when
+something is refused you can point at the line that refused it.
+
+**The order matters.** Each check is cheaper and dumber than the one after
+it, so nonsense is stopped at the cheapest gate:
+
+1. **The request must be legible.** The body is valid JSON, under one
+   megabyte, and carries three non-empty fields: a *title*, an
+   *agent_capability*, and a *task_brief*. Missing or malformed shape is
+   refused before anything is looked up.
+2. **The roster must be present — freshly.** The registrar clones the
+   agent-roster repository *for this request*. There is no cached opinion
+   of the roster inside the registrar; the repo is the truth, and a
+   request is served against the roster as it exists right now. If the
+   repo cannot be reached, the request fails loudly (`502`) — the policy
+   is named in the build record (M5 §5-F2): a registrar that can't see
+   the roster refuses to invent one.
+3. **The capability must exist.** The registrar searches `index.json` for
+   the requested role or ref — exact role first, then exact ref, then a
+   bounded substring match. Nothing matches, nothing runs: the request is
+   refused (`422`). This is the "search the agent index" step from the
+   org's founding story, carried out by code, not by a model's idea of
+   who is available.
+4. **The specification comes from the repo, not the requester.** If the
+   matched agent's folder carries a `behavioral-spec.md`, its content is
+   used; otherwise the index's spec reference is. The engineer's task
+   brief is appended as a clearly labeled section. The message contract
+   has no free-form prompt field — on purpose. The only LLM-authored text
+   that ever reaches the pipeline is the brief, inside a labeled section
+   of a repo-sourced specification.
+5. **The time budget has a floor the requester cannot cut.** The TTL is
+   `max(engineer's estimate, measured boot cost)`. A task can be given
+   more time than it asked for; it can never be given less than the
+   system takes just to boot an executor. The estimate is an estimate;
+   the registrar owns the number.
+6. **The work order is assembled and sealed.** All of the above — task
+   id, agent reference, specification, target repo, requester, TTL,
+   priority — is composed into the message-v1 work order and serialized
+   **strictly**: fields outside the contract cannot exist, so the
+   contract's evolution rule (Chapter 4) is enforced by the serializer,
+   not by convention.
+7. **It is published where only the pipeline can pick it up — directly to
+   the `ea-tasks` queue.** Not through the shared topic exchange: the
+   coexistence race of Chapter 11 showed why. The registrar then records
+   the original request against the task id, so every report can be
+   traced back to the exact words that produced it, and answers `202` —
+   accepted, work incoming.
+
+**One more quiet property:** every response the registrar produces is
+created by the same code path, and credential material is scrubbed from
+anything the error path might echo. The registrar never argues, never
+improvises, and never carries a secret into a log line.
+
+**Sidebar — the refusal table:**
+
+| You see | It means |
+|---|---|
+| `400` | The request wasn't legible (bad JSON, missing title/capability/brief) |
+| `422` | No agent in the roster matches the requested capability |
+| `502` | The roster repo couldn't be cloned — refuse rather than guess |
+| `502` | The broker couldn't accept the work order — refuse rather than pretend |
+| `202` | Accepted: a verified work order is in the pipeline; the id is yours to watch |
+
 ## 10.3 The running example, end to end
 
 V2's acceptance request is one sentence: *"add a health endpoint to the
