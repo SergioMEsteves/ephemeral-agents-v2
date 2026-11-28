@@ -81,6 +81,22 @@ the human never talks to the durable engine, the queue, or the workers
 directly — only to the gateway. One path in, one audited boundary, one
 artifact trail back.
 
+![Ephemeral Agents v2 — front-of-house & ingestion pipeline: desktop to validated task enqueue](../../assets/front-of-house-ingestion-pipeline.jpg)
+
+*The front door in one picture, drawn by the project's owner: Stage 1,
+the human-in-the-loop desktop conversation; Stage 2, the VM-Xa enclave
+with the gateway, the Chief of Staff proposing the work package, and the
+deterministic manager validating, resolving, and composing it; Stage 3,
+the message broker at the VM-Xb boundary with the topic-bridge handing
+the work to the durable engine; Stage 4, workflow orchestration and the
+ephemeral spawn through to the task report. Two accuracy notes on the
+render: the manager box is annotated "ports 8080/8081" — the as-built
+registrar listens on `manager:8086` inside the V2 network (§10.2) — and
+the publish edge is drawn through the topic exchange with a capability
+routing key, while the as-built manager publishes queue-direct to
+`ea-tasks` (the coexistence fix, §4.4 and Chapter 11). The VM-Xa address
+shown (10.20.0.x) is illustrative, not an estate address.*
+
 ## 10.2a What the registrar actually checks
 
 Chapter 3 promised that the registrar is *deliberately boring* — code that
