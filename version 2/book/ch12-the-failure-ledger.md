@@ -24,6 +24,26 @@ compared. The honest histogram:
 | **C4 · Third-party semantics** | ~8% (1) | 2 | ~15% | External services behaving differently than assumed |
 | **C5 · Estate drift** | ~8% (1) | 4 | ~5% | The real world changing underneath the system |
 
+![Ephemeral Agents v2 — the failure taxonomy: the same five classes applied to both builds, side by side](../../assets/the-failure-taxonomy-histogram.jpg)
+
+*The chapter's histogram, as the chapter argues it: the same five classes
+sorted both ledgers, and the distribution's shift is the finding. C2 —
+deployment context — grew from a quarter of the first build's ledger to
+nearly half of this one, because the build's defining constraint was not
+"make it work" but "make it work next to the working thing." C3 and C4
+nearly vanished — the first build's rules (grace margins around the
+deadline, ledger stories earned into discipline) visibly working,
+pre-applied. C1 shrank slightly, and half of what remains is checkers
+disagreeing with what they check. The honesty the chapter carries applies
+to the chart too: the ratios are coarse — thirteen entries against roughly
+thirty-five; entry 2 genuinely spans two classes and is filed under the
+half that surprised; and the proud first-build observation that no defects
+were logic errors inside a component does not fully carry — entries 1 and
+10 are real in-component bugs. What carries is the mechanism: the
+components embodying the thesis never failed once built, and the new
+defects clustered at the coexistence seams — exactly where a second
+organization standing next to the first should put pressure.*
+
 Three honest caveats before anyone reads the percentages as law. First, *n*
 is 13 against the first build's ~35 — the ratios are coarse, and the stories in §12.2
 carry more weight than the histogram. Second, entry 2 genuinely spans two
