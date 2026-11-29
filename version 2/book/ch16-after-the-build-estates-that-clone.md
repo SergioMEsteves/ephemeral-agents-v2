@@ -93,6 +93,26 @@ of commands every time. The measured target — the reason this layer
 exists — is a working, isolated, credentialed agent estate in roughly
 fifteen minutes instead of days.
 
+![Ephemeral Agents v2 — estates that clone: the three-layer stamping pipeline and the two exit paths that hand the estate to the next project](../../assets/estates-that-clone.jpg)
+
+*The chapter in one picture. The pipeline is one-directional: the golden
+base is ground only — OS, SSH, an address, nothing minted; the built
+template is the full stack installed once, gated, then de-identified and
+frozen (`qm template`) — and templates age, refreshed only from passed
+gates; live estates are clones of the template, re-pinned and re-minted,
+alive for one project. The crossed-out arrow is the boundary the layers
+exist to draw: a live estate is never cloned — its minted secrets, its
+identity residue, and its prior-project state would bleed into every
+child. The lower band is the mirror image at the end of life: seven state
+pockets to empty, and two exit paths — reset in place for the same
+repository, or reclone from the frozen template for a new one — under one
+absolute rule: re-mint; nothing minted by the finished project survives.
+Accuracy notes on a stylized render: the pocket labels compress the
+chapter's enumeration of the places a project leaves state (§16.6), the
+~10-minute Path A figure is its target, and the pipeline's iconography is
+illustrative — the executable checklists live in the deploy tree's
+runbooks.*
+
 ## 16.5 The honesty notes
 
 - **The 15-minute claim is a target, not a guarantee.** It was measured on
