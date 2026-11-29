@@ -71,6 +71,26 @@ This is the credential chapter's version of a theme the whole build
 repeats: **timing assertions must be derived from the observed behavior of
 the real dependency, not from the convenience of the test script.**
 
+![Ephemeral Agents v2 — the credential lifecycle: the eight proven moments of a per-run token, and the trust map of what each component may hold](../../assets/the-credential-lifecycle.jpg)
+
+*The chapter in one picture. The rail is the token's whole life, every
+station a live proof: the assertion is signed by a key that never leaves
+the issuer; the token is minted, **proven alive with a 200 call**, and
+injected into the worker's environment — the token, never the key; the task
+runs inside one repository and one task-scoped branch; the token is
+revoked at reap; the check **waits past the provider's propagation
+window** — the dotted stretch, the V2 lesson: without it, a false "valid"
+reads as a false pass — and the denial arrives as a verified **401**,
+recorded as evidence, not as a log line. Stations 3 and 8 are the same
+probe with opposite verdicts: proven alive before use, proven dead after.
+The sidebar is the trust map (§8.6): each component's held column and
+never-held column, with the invariant beneath — no personal identity is
+ever injected into a worker. Accuracy notes on a stylized render: the rail
+does not attempt to scale time (the token lifetime is capped below the
+provider maximum and the propagation sleep is the measured five-second
+window, recorded in the evidence), and "the task" compresses clone,
+branch, edit, and push into one icon.*
+
 ## 8.4 Case study: `$tok: unbound variable` (ledger 13)
 
 The dead-check itself had a defect first, and it failed in the most
