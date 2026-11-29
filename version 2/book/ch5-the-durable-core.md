@@ -95,6 +95,25 @@ under the final `ea-*` name** (the OQ4 closure, 2026-11-10). Declare once,
 under the final name, or be forced to choose between dropping the
 capability and racing every consumer's re-declare.
 
+![Ephemeral Agents v2 — the durable core: the queue family declared once, and the two clocks converging on the reaper's zero-survivors assertion](../../assets/the-durable-core-queues-and-clocks.jpg)
+
+*The chapter in one picture. Panel A — the queue family as declared in one
+place: `ea-tasks` (durable, `x-max-priority: 3`, the bridge's subscription
+point), `ea-tasks.dlq` (a permanent failure has an address — rejected with
+its reason attached), and `ea-tasks.response` (the report path, filtered by
+the manager's own task ids). The broker refuses an inequivalent re-declare;
+that refusal is ledger entry 6's rule made visible: one canonical
+declaration, byte-matched by every consumer. Panel B — the two clocks:
+`ttl_s`, the wall clock carried by the work order and stamped on the
+container at birth, and `max_turns`, the reasoning clock that bounds
+thinking effort rather than time. Both end the same way — the worker exits,
+and the exit code is the truth — and the reaper closes out whatever
+remains, asserting zero surviving containers. Accuracy notes on a stylized
+render: the reaper's sweep is illustrative — the assert-zero-survivors
+check counts containers bearing the worker label after every task ends —
+and the broker's argument is written `x-max-priority: 3` in the canonical
+declaration.*
+
 ## 5.4 The declaration point is load-bearing
 
 Ledger entry 6 proved the single-declaration rule is not bookkeeping — it
