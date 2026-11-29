@@ -14,6 +14,23 @@
 > It also added a wax seal — not to stop tampering, but to prove afterward
 > whether anything was tampered with.
 
+![Ephemeral Agents v2 — the work order: the self-sufficient envelope, its two V2 additions, and the queue-direct slot](../../assets/the-work-order-envelope.jpg)
+
+*The chapter in one picture: the message-v1 envelope with its field zones
+(who, what, the target, the requester) and its two clocks — `ttl_s`, born
+with its death certificate, and `max_turns`, bounding reasoning effort. The
+two V2 additions ride the envelope's face: the `priority` stamp
+(high/normal/low, declared by the requester, validated by the manager,
+enforced by the queue) and the `approval_hash` wax seal — tamper-evidence,
+not prevention. Below, the posting path: the registrar composes, validates,
+and seals; the work order travels queue-direct into the private `ea-tasks`
+slot with its priority shelf, while the shared topic exchange stands
+crossed out beside it — retired after the first-start-wins race. Accuracy
+notes on a stylized render: the field values shown (the task id, the
+`ttl_s` and `max_turns` numbers, the `agent_ref` example) are illustrative —
+the TTL default is deployment configuration, and which body runs the work
+is estate configuration, not a property of the request.*
+
 ## 4.1 What V2 does not change
 
 The work order's core properties carry forward untouched. `task_id` is still
