@@ -189,6 +189,28 @@ Run these in order while one request executes:
 | at end | execution VM | executor container gone; queue empty; **the first organization's dashboards still 200** | zero survivors **and** coexistence untouched |
 | at end | gateway | report `status: success` with artifact pointer | the human report loop — the only access an engineer needs |
 
+![Ephemeral Agents v2 — the live evaluation: one request watched at seven checkpoints, each observation tagged with the claim it verifies](../../assets/the-live-evaluation-timeline.jpg)
+
+*The checklist, as one sweep. The rail is a single request's life as the
+evaluator sees it: at `t=0` the front door answers with a task id and no
+credentials asked; at `t≈1 s` the message lands in `ea-tasks` and drains —
+queue-direct, validated before publish; at `t≈2 s` the Temporal UI shows
+exactly one workflow for the task; at `t≈3–4 s` the executor is up, booted
+in about a second and a half, its three files hydrated; during the run a
+coder task's commit lands on its own branch; and at the end two things are
+checked in the same glance — the executor container is gone and the queue
+is empty (zero survivors), while the first organization's dashboards still
+answer 200 (coexistence untouched). The report comes back through the
+gateway, and that is the only access an engineer needs. Every tag under a
+station is the claim the observation verifies — which is the checklist's
+method: the evaluator is not watching a system work, they are verifying
+the record, live. Accuracy notes on a stylized render: the timing labels
+are the checklist's targets (measured windows, rounded for the eye), the
+sample task id and commit message are illustrative, the file chips
+abbreviate the three hydration files' real names, and the viewport icons
+compress each step's real commands, which live in the table above and the
+deploy tree's evidence paths.*
+
 ## Claim-by-claim verification (against the findings report)
 
 Each headline claim of `version 2/V2-findings-report.md`, and how you
