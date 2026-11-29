@@ -147,6 +147,26 @@ at all. The first build's exchange route remains exactly as it was, serving the 
 publishes. The race is removed at the publish point, without touching a
 single byte of the first organization's data.
 
+![Ephemeral Agents v2 — the shared-exchange race and its fix: two bridges bound to one wildcard, first-start wins, and the queue-direct path that bypasses the exchange](../../assets/the-shared-exchange-race.jpg)
+
+*The race, as one picture. BEFORE: a single task the second organization
+publishes to the shared topic exchange becomes two copies — a wildcard
+binding delivers a copy of every matching message to every queue bound to
+it — and whichever bridge is connected first starts, wins. Two of this
+build's own tasks were executed by the first organization's pipeline:
+correct messages, wrong organization, and the smoke tests stayed green
+because they asserted that a report came back, not who produced it.
+AFTER: the fix that D-routing wrote — the manager publishes queue-direct,
+through the default exchange with the queue name as the routing key; no
+wildcard binding exists for anyone to share, and the first organization's
+stacks remain untouched and verifiable throughout. Accuracy notes on a
+stylized render: the exchange, the two bindings, and the two pipelines are
+the only cast — the rest of the estate is out of frame; the copy-splitting
+at the hub is illustrative, and the AFTER lane is drawn reaching the
+second organization's bridge for compactness, while in the deployed system
+the manager's publish terminates at the `ea-tasks` queue itself, with the
+bridge as its subscriber.*
+
 The fix earned two ledger entries of its own before it worked, both
 instructive:
 
