@@ -126,6 +126,27 @@ Two things changed around the shape, though:
    a gate with one. 14/14 green at the pre-build gap-closure commit
    (`f451791`).
 
+![Ephemeral Agents v2 — the roster is the catalog: one source of truth, hydrated by the ephemeral worker and consulted by the resident Chief of Staff](../../assets/one-catalog-two-consumers.jpg)
+
+*The chapter in one picture. The roster repository is the organization's
+single catalog: role folders carrying the three hydration files, and the
+machine-readable index whose wrapped shape is canonical and byte-checked.
+Its two consumers read the same source without forking it: the ephemeral
+worker, which hydrates from its `agent_ref` folder at boot — becoming the
+role in about a second, then self-reporting what it loaded — and the
+resident Chief of Staff, which reads the index to pick the role it
+proposes and composes the work order, but never maintains a copy of the
+catalog. The rule strip is the staffing model's economics: a roster edit
+is a text edit, and it reaches every future worker at its next spawn —
+no rebuild, no redeploy, no second source of truth. Accuracy notes on a
+stylized render: the folder example is illustrative `eph-*` naming, the
+"~1 s" boot figure is the measured hydration target, the left panel's
+"transitional hydration" label means *transient* — the worker is
+ephemeral, not transitional — and the filing-cabinet metaphor stands in
+for what is, in the deployed system, a plain git repository with a parser
+that tolerates prose noise but not shape drift.*
+
+
 ## 6.5 Design decisions and alternatives (V2 delta)
 
 **Decision: the roster is the one catalog (D-catalog-realization).**
