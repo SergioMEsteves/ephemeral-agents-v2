@@ -164,6 +164,24 @@ They will, sometimes, and the rule for who wins is short:
 > tier of it — is never the door: only your approval, through the
 > gateway and the manager, can start work.
 
+![Ephemeral Agents v2 — the card's journey: proposed, owner-approved, submitted through the desk's one door, in-flight, and reported — with the approval hash as the wax seal and the report event as the closer](../../assets/the-cards-journey.jpg)
+
+*The two specials in one picture. A card's journey is fixed: the Chief of
+Staff proposes and the card waits; you approve, and the exact
+specification text is pinned with a hash — the wax seal, which is
+tamper-*evidence*, not tamper-prevention; the sealed card passes through
+the desk's one door — submission, where the manager checks the seal
+before any work starts; the work runs on the queue, scoped and timed; and
+the card reaches *reported* when the report event arrives — never because
+a worker said it was done. The wall in the middle is the rule this
+special teaches: the desk is never the door. Chatting never starts work;
+only approval does, and only through the slot. Special 2 zooms into the
+moment this picture draws at the seal — what "approved" means. Accuracy
+notes on a stylized render: the card, wall, and stations are a metaphor
+for what the deployed system realizes as a kanban card, a hash-checked
+approval, and a report event; the three-truths ribbon compresses this
+special's tracker/queue/board distinction.*
+
 ---
 
 *Where this is written down: `adr-0001-cos-work-board.md` (the owner's
