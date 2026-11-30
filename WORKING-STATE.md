@@ -5,8 +5,8 @@
 > the same turn a decision is made or a step completes. Context lives HERE
 > (cheap, read once) — not in the conversation (expensive, resent every turn).
 
-*Last updated: 2026-11-29 (twenty-fourth) — book diagram series complete;
-rendered PDF edition published at the repo root*
+*Last updated: 2026-11-29 (twenty-fifth) — project template +
+upload-incorporate path design recorded (PLANNED, build not started)*
 
 *Prior: 2026-11-23 (seventeenth) — Second-Edition reorganization
 complete; deploy-v2 transform
@@ -674,3 +674,20 @@ this update written but UNCOMMITTED pending the owner's commit call
   in ch11 and the ch14 build-order drawing — the last art debt before the
   book is declared final; the ch11 `two-organizations-one-estate` prose
   gap is now partially covered by the new race figure.
+
+## Twenty-fifth update (2026-11-29) — project template design recorded
+
+- **New design doc, PLANNED:** `version 2/V2-project-template-design.md` —
+  the clean project scaffold (`project-template/`, stamped by
+  `deploy-v2/init-project.sh`) plus the upload-and-incorporate path
+  (desktop upload → CoS → fixed routing table → project repo commit/push).
+  Governing rule restated: the desktop is stateless across its N gateway
+  connections — it is never a project-data source; staged local files
+  become project data only when incorporated into the project repo.
+- **Decisions recorded:** D-template-scaffold, D-init-script,
+  D-project-manifest, D-incorporation-path, D-incorporation-routing,
+  D-template-not-platform-tree, D-standards-hygiene (decision-log entry
+  2026-11-29).
+- **Open:** OQ-T1 (adopter roster: separate repo proposed), OQ-T2
+  (reports: pointer convention proposed). Build P1–P5 with a TP-TEMPLATE
+  gate; build not started, awaiting the owner's go.
