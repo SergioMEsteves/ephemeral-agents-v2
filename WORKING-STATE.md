@@ -5,7 +5,10 @@
 > the same turn a decision is made or a step completes. Context lives HERE
 > (cheap, read once) — not in the conversation (expensive, resent every turn).
 
-*Last updated: 2026-11-23 (seventeenth) — Second-Edition reorganization
+*Last updated: 2026-11-29 (twenty-fourth) — book diagram series complete;
+rendered PDF edition published at the repo root*
+
+*Prior: 2026-11-23 (seventeenth) — Second-Edition reorganization
 complete; deploy-v2 transform
 COMPLETE: 33-file tree ea-named end-to-end (paths repointed to
 `deploy-v2/mN`, broker user `ea:`, ea-tasks queue family, ea labels,
@@ -639,3 +642,35 @@ revisions ch14/ch16 at P6. Build plan P0–P6 with TP gates in the ADR
 (P5 = first clean 5-VM deployment, target < 1 h). ADR + decision-log +
 this update written but UNCOMMITTED pending the owner's commit call
 (ADR-0003 also still untracked).
+
+## Twenty-fourth update — book diagram series + rendered PDF edition (2026-11-29)
+
+- **Nine figures placed in the textbook** (owner-generated renders via the
+  Gemini image generator, each briefed, spec-verified, and slotted with a
+  dating-free caption ending in "Accuracy notes on a stylized render"):
+  ch4 work-order envelope (`f46c533`), ch5 queue family + two clocks
+  (`0a9e69b`), ch6 one catalog / two consumers (`a98530b`), ch8 credential
+  lifecycle — eight moments + trust map; header corrected from seven to
+  eight moments at the owner's call (`d56a023`), ch11 the shared-exchange
+  race before/after (`d521cb3`), ch12 failure-taxonomy histogram
+  (`3d6501c`), ch15 live-evaluation timeline (`f874c9c`), ch16
+  estates-that-clone + offboard mirror (`2a571b2`), and Special 1–2 the
+  card's journey, placed at the end of Special 1 as the hinge into
+  Special 2 (`20452d6`). The book now carries 18 figures.
+- **Rendered PDF edition** committed at the repo root:
+  `ephemeral-agents-v2-book.pdf` — 111 pages, cover with publish date
+  (November 28, 2026), all 16 chapters + 4 specials + the 18 figures;
+  README "Read the book" bullet links to it (`3fb9f14`). The loose
+  workstation copy was removed after a hash-verified match. The PDF is a
+  build artifact: rebuild + re-commit it whenever chapters change (build
+  recipe preserved in the assistant's `book-pdf-build` skill).
+- **Status correction carried over:** the twenty-third update's
+  "written but UNCOMMITTED pending the owner's commit call" note for
+  ADR-0003/ADR-0004 is resolved — both were committed as `dd0a7af`
+  (2026-11-25). The stale "Last updated" header (which still read
+  seventeenth/2026-11-23 while the file held up to the twenty-third
+  update) is corrected by this update.
+- **Still open (owner-drawn):** the `build-order-and-estate` diagram slot
+  in ch11 and the ch14 build-order drawing — the last art debt before the
+  book is declared final; the ch11 `two-organizations-one-estate` prose
+  gap is now partially covered by the new race figure.
