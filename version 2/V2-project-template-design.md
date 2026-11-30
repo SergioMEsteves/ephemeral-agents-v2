@@ -40,9 +40,9 @@ things:
 |----|----------|-----------|
 | D-template-scaffold | Ship a `project-template/` directory in the repo: a clean, fill-in project workspace shape an adopter copies (or stamps out via the init script) as their project repo. | Adopters need a defined "a place for everything" starting point; today the platform's own tree is the only shape, and it mixes platform + platform-project record. |
 | D-init-script | Provide `deploy-v2/init-project.sh` that stamps the scaffold into a new repo (renames placeholders, writes project.yaml, git-inits) instead of instructing manual copy-paste. | One command removes copy-drift; the install inputs pattern (inputs.yaml + renderer) already established declared-configuration as this system's way. |
-| D-project-manifest | The scaffold's root carries a `project.yaml` (manifest: project name, repo URL, declared single/multi-repo, agent source repos, CoS/VM endpoints by reference). | The multi-repo exception is already "declared, not assumed" — the manifest is where that declaration lives, and the CoS/manager read it for routing and repo targets. |
+| D-project-manifest | The scaffold's root carries a `project.yaml` (manifest: project name, repo URL, declared single/multi-repo, `project_type` (code, legal, business, research, custom) + the declared deliverable layout, agent source repos, CoS/VM endpoints by reference). | The multi-repo exception is already "declared, not assumed" — the manifest is where that declaration lives, and the CoS/manager read it for routing and repo targets. Declaring the project type makes the scaffold domain-neutral: only the deliverable layout varies per domain. |
 | D-incorporation-path | Uploaded material enters the project ONLY via: desktop upload → CoS → CoS classifies per the incorporation routing table → CoS (or a directed work package) commits it to the project repo → repo push. Direct agent-side workstation reads are not the incorporation path. | Enforces desktop statelessness and single-source-of-truth in one move; the CoS is already the judgment layer at intake. |
-| D-incorporation-routing | The CoS incorporates uploaded material by class: standards → `standards/`, decisions → `adr/` (as draft ADRs for owner sign-off), tests/results → `tests/`, agent files → the agent source repo (roster), documents/knowledge → the knowledge source repo (llm-wiki-style), code → `src/` or the declared code repo. Each incorporation is a commit with an attribution line naming the uploader and session date. | A fixed routing table makes "into the project properly" deterministic and auditable; ambiguous uploads are a clarification question, never a guess. |
+| D-incorporation-routing | The CoS incorporates uploaded material by class: standards → `standards/`, decisions → `adr/` (as draft ADRs for owner sign-off), requirements (business docs, behavioral specs) → `requirements/`, verification material → `verification/`, finished work products → `deliverables/` per the declared project_type layout, agent files → the agent source repo (roster), documents/knowledge → the knowledge source repo. Each incorporation is a commit with an attribution line naming the uploader and session date. The same table routes agent-produced output (a BA agent's requirements document lands in `requirements/` exactly as an uploaded one would) — the CoS incorporates, agents never write directly. | A fixed routing table makes "into the project properly" deterministic and auditable across every domain the system serves; ambiguous uploads are a clarification question, never a guess. |
 | D-template-not-platform-tree | The adopter's project repo contains ONLY the scaffold; the platform (`services/`, `deploy-v2/`) is deployed from the ephemeral-agents-v2 repo, not copied into the project. | One project = one repo applies to the PROJECT; the platform is shared machinery deployed per estate, and copying it per-project recreates divergence. |
 | D-standards-hygiene | Uploaded company material is incorporated as the owner's own content with no re-identification requirement — but the project repo is the adopter's, so the platform's de-identification rule applies to the PLATFORM repo only. | The adopter's standards/UI guides are legitimately theirs to store; the no-IP/no-handle rule governs what this project publishes, not what adopters publish in their own repos. |
 
@@ -51,25 +51,54 @@ things:
 ```
 <project-repo>/
 ├── project.yaml            # manifest: name, repo URL, single/multi-repo declaration,
-│                           # agent + knowledge source repos, CoS/VM endpoint references
+│                           # project_type (code | legal | business | research | custom)
+│                           # + the declared deliverable layout, agent + knowledge source
+│                           # repos, CoS/VM endpoint references
 ├── README.md               # project front door (what this project is, how to work with it)
 ├── decision-log.md         # dated decision entries (the standing convention, carried here)
 ├── WORKING-STATE.md        # current position, for any resumer (human or agent)
 ├── issue-ledger.md         # numbered issues: symptom → wrong assumption → root cause → rule
+│
+├── requirements/           # the "what and why" layer — universal across domains
+│   ├── business/           # Business Requirements Documentation from the BA agents
+│   │                       # (objectives, scope, constraints — legal, business, code,
+│   │                       # or research: the shape is the same)
+│   ├── behavioral/         # Behavioral Specifications per feature/case/study
+│   │                       # (structured, verifiable contracts + acceptance criteria;
+│   │                       # a legal spec = obligations/filings, a research spec =
+│   │                       # hypothesis/method, a coding spec = "the system shall…")
+│   └── traceability.md     # business requirement → behavioral spec → work packages →
+│                           # verification evidence → deliverable
+├── verification/           # the "prove it" layer — universal
+│   ├── tests/              # coding: test definitions + recorded runs (dated)
+│   ├── compliance/         # legal/business: compliance checks, met/not-met evidence
+│   └── review/             # research/QA: peer review, QA evidence, validation runs
+├── deliverables/           # the project's actual outputs — layout DECLARED by project_type
+│                           #   code → src/, docs/, migrations/
+│                           #   legal → filings/, opinions/, correspondence/
+│                           #   business → analyses/, models/, presentations/
+│                           #   research → data/, findings/, publications/
 ├── standards/              # company design standards, UI styling guides, conventions
 │   ├── design/
 │   ├── ui-styling/
 │   └── coding/
 ├── adr/                    # the project's own architectural decision records
-├── tests/                  # test definitions AND recorded test results (dated runs)
 ├── reports/                # task reports returned by the system (/reports/<task_id>.json mirrors)
-├── src/                    # the project's code (or a pointer to a declared code repo)
 └── docs/                   # everything else the project accumulates
 ```
 
 Every folder in the scaffold ships with a short `README.md` in plain language: what belongs here,
 what does not, and one realistic example line — the same teaching pattern as the install-inputs
-checklist (`# EXAMPLE:` comments).
+checklist (`# EXAMPLE:` comments). Folder READMEs are written domain-neutrally, with one example
+per major domain type (code, legal, business, research).
+
+**Domain neutrality is the design rule:** the system serves legal, business-analysis, coding, and
+research projects alike. The scaffold fixes the universal lifecycle — intent → requirements →
+specifications → work → verification → deliverables — and makes ONLY the deliverable layout a
+declared, per-project choice (`project_type` in `project.yaml`). Work packages carry a
+`behavioral_spec` reference into `requirements/behavioral/` regardless of domain (a "draft the
+complaint" package and an "implement the endpoint" package differ only in agent_ref and spec ref),
+and the traceability chain makes a legal project as auditable as a coding one.
 
 ## 5. The upload-and-incorporate path (failure behaviors included)
 

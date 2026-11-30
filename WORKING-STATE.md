@@ -691,3 +691,12 @@ this update written but UNCOMMITTED pending the owner's commit call
 - **Open:** OQ-T1 (adopter roster: separate repo proposed), OQ-T2
   (reports: pointer convention proposed). Build P1–P5 with a TP-TEMPLATE
   gate; build not started, awaiting the owner's go.
+- **Same-day revision (owner review):** the scaffold was made
+  DOMAIN-NEUTRAL — the system serves legal, business-analysis, coding, and
+  research projects. New layers: `requirements/` (business docs + behavioral
+  specs + traceability.md, universal), `verification/` (tests | compliance |
+  review), `deliverables/` (layout declared by `project_type` in
+  project.yaml: code | legal | business | research | custom). Top-level
+  `src/` and `tests/` removed. Routing table and decision-log addendum
+  updated (D-requirements-layer, D-verification-layer,
+  D-deliverables-declared).

@@ -844,3 +844,34 @@ unnecessary. Decisions recorded in the rewritten
   separate repo proposed), OQ-T2 (reports mirrored vs pointer convention —
   pointers proposed). Build plan P1–P5 with a TP-TEMPLATE gate in the design
   doc; build not started.
+
+## 2026-11-29 — Domain-neutral scaffold revision (same-day addendum)
+
+- **Trigger (owner):** the system serves legal, business-analysis, coding,
+  and research projects — the first scaffold draft was coding-shaped
+  (top-level `src/`, `tests/`).
+- **Decision:** the scaffold fixes the universal lifecycle — intent →
+  requirements → specifications → work → verification → deliverables — and
+  makes ONLY the deliverable layout a declared per-project choice via
+  `project_type` in `project.yaml` (code | legal | business | research |
+  custom).
+- **D-requirements-layer (added):** `requirements/` with `business/` (BA
+  agents' Business Requirements Documentation, any domain),
+  `behavioral/` (Behavioral Specifications — verifiable contracts and
+  acceptance criteria per feature/case/study), and `traceability.md`
+  (business requirement → behavioral spec → work packages → verification
+  evidence → deliverable). Work packages' existing `behavioral_spec` field
+  references these specs regardless of domain.
+- **D-verification-layer (added):** `tests/` generalizes to
+  `verification/` (tests/ for code, compliance/ for legal/business
+  met-not-met evidence, review/ for research/QA evidence).
+- **D-deliverables-declared (added):** top-level `src/` removed;
+  `deliverables/` layout declared by project_type (code → src/…; legal →
+  filings/, opinions/, correspondence/; business → analyses/, models/;
+  research → data/, findings/, publications/).
+- **Routing table updated:** requirements → `requirements/`, verification
+  material → `verification/`, finished work → `deliverables/<declared>`.
+  Agent-produced output follows the same table — the CoS incorporates, agents
+  never write directly.
+- Full revised scaffold in `version 2/V2-project-template-design.md` §4
+  (committed with this entry).
