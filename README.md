@@ -51,7 +51,9 @@ gated follow-up, sandbox rungs trigger-gated.
 - **Read the book:** `version 2/book/` — the system in plain language: the
   architecture, the work order, the executors, the front door, two
   organizations on one estate, building from scratch, and the Evaluator's
-  Guide.
+  Guide. A rendered PDF edition of the full book (cover page, all sixteen
+  chapters and the four specials, with the diagrams) lives at the repo
+  root: [`ephemeral-agents-v2-book.pdf`](ephemeral-agents-v2-book.pdf).
 - **Deploy:** `deploy-v2/RUNBOOK-V2-BUILD.md` — the staged build from a bare
   PVE host: chassis (m0) → adapter (m1) → lifecycle (m2) → executors (m3) →
   memory (m4) → front-of-house + CoS (m5), each stage gated before the next.
