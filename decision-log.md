@@ -813,3 +813,34 @@ unnecessary. Decisions recorded in the rewritten
   (TP-P5) → P6 N+1 onboarding + book ch14/ch16 revisions (TP-P6).
 - **Status:** ADR written but UNCOMMITTED (owner to call commit/push;
   ADR-0003 remains untracked pending its own go).
+
+## 2026-11-29 — Project template + upload-incorporate path (plan recorded)
+
+- **Decision (owner, this session):** the repo gains a clean project
+  scaffold for adopters plus the defined route by which their material
+  becomes project data. Full record and build plan:
+  `version 2/V2-project-template-design.md` (PLANNED, committed this day).
+- **D-template-scaffold:** ship `project-template/` — a fill-in project
+  workspace (project.yaml manifest, decision log, WORKING-STATE, issue
+  ledger, standards/, adr/, tests/, reports/, src/, docs/) with plain-language
+  per-folder READMEs; adopters start their project from it, not from the
+  platform's own tree.
+- **D-init-script:** `deploy-v2/init-project.sh` stamps the scaffold into a
+  new repo (declared-configuration pattern, same as inputs.yaml + renderer).
+- **D-incorporation-path:** uploaded material enters the project ONLY via
+  desktop upload → CoS → classification per a fixed routing table →
+  owner-confirmed commit → project repo push. The desktop stays stateless —
+  it is a courier, never a filing cabinet; the project repo is the single
+  source of truth (D4).
+- **D-incorporation-routing:** standards → standards/, decisions → adr/
+  (draft ADRs), tests → tests/, agent files → the agent source repo,
+  knowledge → the knowledge source repo, code → src/ or the declared code
+  repo. Ambiguous uploads get one clarifying question; credential-shaped
+  content is refused and routed to the vault channel; amendments supersede,
+  never overwrite.
+- **D-template-not-platform-tree:** the project repo holds only the
+  scaffold; the platform deploys from this repo per the role-script model.
+- **Open:** OQ-T1 (roster as separate adopter repo vs agents/ folder —
+  separate repo proposed), OQ-T2 (reports mirrored vs pointer convention —
+  pointers proposed). Build plan P1–P5 with a TP-TEMPLATE gate in the design
+  doc; build not started.
