@@ -875,3 +875,33 @@ unnecessary. Decisions recorded in the rewritten
   never write directly.
 - Full revised scaffold in `version 2/V2-project-template-design.md` §4
   (committed with this entry).
+
+## 2026-12-01 — The user manual: a standalone deliverable for the non-technical end user
+
+- **Trigger (owner):** the technical book serves the installer/operator;
+  the system's end users — non-technical — had no document of their own.
+  The owner specified generalized scenarios (business analyst, business
+  manager building project requirements, legal counsel, researcher, and
+  further non-technical personas) as illustrations of flexibility, not
+  per-use-case how-tos.
+- **Decision (owner):** the manual is its OWN book — not chapters or
+  specials interwoven into the technical book — in its own folder
+  `version 2/user-manual/`, a sibling of `book/`. Markdown only until
+  the owner has read, reviewed, and approved the content; rendering
+  (PDF/DOCX) comes after approval.
+- **Delivered (same day, owner-approved):** README + 7 chapters —
+  welcome; getting started; how work happens (ask → plan → review in
+  the plan of record → approve → workers → report); asking for what you
+  want; five scenario narratives; staying in charge; when something
+  feels off. All guarantees are grounded in the design record
+  (desk-never-door, ask-before-submit, version-pinned approval,
+  report-closes-work, desktop statelessness, library-as-source-of-truth)
+  translated to user-level language with zero infrastructure exposure.
+- **D-user-manual-versioning:** the manual carries its own version line,
+  independent of the repo's other records. **v0.9** = markdown content
+  approved by the owner (2026-12-01). **v1.0** gates on the owner
+  creating and inserting the manual's images, then reviewing the
+  illustrated result. No rendered edition exists at v0.9.
+- **Companion-record updates:** WORKING-STATE twenty-sixth update
+  records the deliverable; the status header in
+  `user-manual/README.md` carries the version and its gate.

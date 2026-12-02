@@ -5,7 +5,11 @@
 > the same turn a decision is made or a step completes. Context lives HERE
 > (cheap, read once) — not in the conversation (expensive, resent every turn).
 
-*Last updated: 2026-11-29 (twenty-fifth) — project template +
+*Last updated: 2026-12-01 (twenty-sixth) — user manual added as a
+standalone deliverable at VERSION 0.9 (owner-approved markdown;
+images pending — 1.0 gates on the owner's inserted images)*
+
+*Prior: 2026-11-29 (twenty-fifth) — project template +
 upload-incorporate path design recorded (PLANNED, build not started)*
 
 *Prior: 2026-11-23 (seventeenth) — Second-Edition reorganization
@@ -54,6 +58,14 @@ verdict feasible/useful/successful, recommends build start). Design-side
 record now complete; the declare-start gate stands.*
 
 ## Current position
+
+- **User manual (2026-12-01, twenty-sixth):** standalone deliverable at
+  `version 2/user-manual/` (README + 7 chapters, sibling of `book/`),
+  written for the non-technical end user of the Hermes Desktop + CoS.
+  Status **VERSION 0.9** — markdown content owner-approved; owner will
+  create and insert the manual's images, gating the move to 1.0.
+  No PDF/DOCX yet by owner decision. Versioning decision in
+  `decision-log.md` (2026-12-01 entry).
 
 - **V2 build phase: OPEN.** Repo-side half of the `ea-` rename micro-gate
   done (2026-11-11, `d2afc5d`): mapping table at
