@@ -1,0 +1,58 @@
+# Chapter 3 — How work happens
+
+> **In plain terms.** Every piece of work follows the same fixed journey: you ask, the Chief of Staff proposes an itemized plan, you review the plan and approve it, the approved pieces are carried out one at a time by short-lived workers, and reports come back to you. Nothing can skip a step — and only you can press the "go" button.
+
+## The five steps
+
+### 1. You ask
+
+You describe what you need in the Desktop chat, in ordinary language. At this moment nothing has been scheduled, submitted, or started — there is nothing to start yet. A request is a conversation opener, not an order.
+
+### 2. The Chief of Staff plans
+
+It breaks your request into **work packages** — each one a single, concrete job for one specialist: what is to be done, by which kind of worker, in what order, and how urgent it is. Packages that depend on other packages are sequenced. It publishes the complete plan to the **plan of record** — the work-tracking list where your organization keeps planned work.
+
+### 3. You review — in the plan, not in chat
+
+The plan sits in the tracker as a list of concrete items you can read one by one. This is deliberate. A list is hard to approve without reading; a flowing chat is easy to nod along with. Take the review seriously: this is the moment you are deciding what will happen.
+
+Three responses are possible at this step:
+
+- **Approve.** You say yes to that list, as written. See step 4.
+- **Request changes.** The Chief of Staff produces a **new version** of the plan. The old version is void — it can never be submitted, even by accident. What you approved is always a specific version.
+- **Ask questions first.** "Why is package 3 before package 2?" is a fair question, and asking it costs nothing.
+
+### 4. You approve — and work begins
+
+Approval is the only "go" button in the system. When you approve:
+
+- Your approval is recorded _before_ anything is submitted, so your "yes" survives even if a machine fails in the same second.
+- The approved, ready-to-run pieces are submitted, one at a time, through the system's front door — where a strict checker (a plain program, not an AI) verifies each package against fixed rules before allowing it to proceed. Nothing reaches the workers except through that door.
+- Each piece is pinned with a **fingerprint** computed from its exact text, so what runs is provably what was approved — it cannot be silently swapped between attempts. (Stated honestly: the fingerprint proves the work was not altered in transit; the approval loop itself is what prevents unapproved work. Chapter 6 covers what this means for you.)
+
+### 5. Workers run; reports come home
+
+For each approved package, a **worker** is created — a specialist built for that one job. It does the work, writes its report, and ceases to exist. It holds no ongoing access, keeps nothing, and cannot start anything else.
+
+The Chief of Staff collects the reports, rolls the results up, and gives you **one human answer**: what was done, what was produced, and where each result lives. A piece of work counts as done only when its report has arrived. If a report never arrives — a task ran too long, a worker failed mid-job — you are told it failed, with the last known state. **Silence is never taken for success**, and no card is ever quietly closed.
+
+## What this looks like in time
+
+Small approved work can complete in minutes. A plan with many sequential packages runs over hours, and you do not need to watch it: work proceeds package by package without further input from you _within the plan you approved_. You are free to close the Desktop; the reports accumulate and the Chief of Staff will roll them up for you.
+
+What you will _not_ see is work beyond the approved plan. If, mid-run, the situation changes and a different piece of work is needed, the Chief of Staff comes back to you with a new proposal rather than expanding its own mandate.
+
+## The journey in one line each
+
+| Step    | Who acts     | The rule                                            |
+| ------- | ------------ | --------------------------------------------------- |
+| Ask     | You          | Chat starts nothing.                                |
+| Plan    | The CoS      | The full plan goes to the plan of record.           |
+| Review  | You          | Read the list; approve, change it, or question it.  |
+| Approve | You          | The only "go" button; pinned to a specific version. |
+| Work    | The workers  | One job each, then they vanish.                     |
+| Report  | The pipeline | The report — not the worker — closes the work.      |
+
+---
+
+_Next: <!---->_[_Chapter 4 — Asking for what you want_](ch4-asking-for-what-you-want.md)_, how to make steps 1–3 go well._
