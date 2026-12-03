@@ -57,6 +57,17 @@ Approval is the only "go" button in the system. When you approve:
 
 ### 5. Workers run; reports come home
 
+![Report = the receipt — the worker hands its report to the system's record and leaves; the record, not the worker, stamps the card REPORTED; a worker cannot close its own card, and no report is never quietly closed](../../assets/ephemeral-agents-v2-the-receipt.png)
+
+*Why a report — not the worker — closes the work. The worker finishes
+its one task, hands its report to the system's record, and leaves;
+the card flips to "reported" only when the report arrives through that
+record. The crossed-out path below is just as important: a worker can
+never stamp its own card, and if no report ever comes, the item is
+surfaced to you as unresolved — never quietly closed. Accuracy note:
+the checkpoint arch is a metaphor for the system's verification
+pipeline; "REPORTED" is the card's final state.*
+
 For each approved package, a **worker** is created — a specialist built for that one job. It does the work, writes its report, and ceases to exist. It holds no ongoing access, keeps nothing, and cannot start anything else.
 
 The Chief of Staff collects the reports, rolls the results up, and gives you **one human answer**: what was done, what was produced, and where each result lives. A piece of work counts as done only when its report has arrived. If a report never arrives — a task ran too long, a worker failed mid-job — you are told it failed, with the last known state. **Silence is never taken for success**, and no card is ever quietly closed.
