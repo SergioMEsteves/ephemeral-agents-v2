@@ -141,7 +141,24 @@ func (s *Service) Spawn(ctx context.Context, cfg taskconfig.TaskConfig) (taskcon
 
 	switch exec {
 	case "hermes":
-		env = append(env, "GITHUB_READ_TOKEN="+s.m3Env["GITHUB_READ_TOKEN"])
+		// Read tokens are minted per spawn from the GitHub App (contents:read,
+		// TTL <= 1 h) so nothing long-lived needs manual renewal. A static
+		// GITHUB_READ_TOKEN / LLM_WIKI_READ_TOKEN in m3.env still wins (rollback).
+		roTok, wikiTok := s.m3Env["GITHUB_READ_TOKEN"], s.m3Env["LLM_WIKI_READ_TOKEN"]
+		if (roTok == "" || wikiTok == "") && s.appConfigured() {
+			tok, err := s.issueTokenScoped("read", s.m3Env["EA_READ_TOKEN_REPOS"])
+			if err != nil {
+				return taskconfig.SpawnResponse{}, fmt.Errorf("issue read token (§1c): %w", err)
+			}
+			if roTok == "" {
+				roTok = tok
+			}
+			if wikiTok == "" {
+				wikiTok = tok
+			}
+		}
+		env = append(env, "GITHUB_READ_TOKEN="+roTok)
+		passThrough["LLM_WIKI_READ_TOKEN"] = wikiTok
 		for k, v := range passThrough {
 			if v != "" {
 				env = append(env, k+"="+v)
@@ -357,13 +374,25 @@ func (s *Service) repoURLPrefix() string {
 	return "https://github.com/"
 }
 
-func (s *Service) issueToken() (string, error) {
-	if s.m3Env["GITHUB_APP_ID"] == "" || s.m3Env["INSTALLATION_ID"] == "" {
+func (s *Service) issueToken() (string, error) { return s.issueTokenScoped("", "") }
+
+func (s *Service) appConfigured() bool {
+	return s.m3Env["GITHUB_APP_ID"] != "" && s.m3Env["INSTALLATION_ID"] != ""
+}
+
+// issueTokenScoped mints an installation token; perms "read" narrows it to
+// contents:read, repos (comma list of repo names) narrows the repo set.
+// Empty args = the installation's full grant (coder path, unchanged).
+func (s *Service) issueTokenScoped(perms, repos string) (string, error) {
+	if !s.appConfigured() {
 		return "", fmt.Errorf("GitHub App not configured (GITHUB_APP_ID/INSTALLATION_ID absent) — §1c required for coder tasks")
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "/opt/ea/deploy-v2/m3/issue-token.sh").Output()
+	cmd := exec.CommandContext(ctx, "/opt/ea/deploy-v2/m3/issue-token.sh")
+	cmd.Env = append(os.Environ(), "TOKEN_PERMS="+perms, "TOKEN_REPOS="+repos,
+		"GITHUB_APP_ID="+s.m3Env["GITHUB_APP_ID"], "INSTALLATION_ID="+s.m3Env["INSTALLATION_ID"])
+	out, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("issue-token.sh: %w", err)
 	}
@@ -377,6 +406,7 @@ func m3FromEnv() map[string]string {
 		"HINDSIGHT_URL", "LLM_WIKI_REPO_URL", "LLM_WIKI_READ_TOKEN",
 		"MODEL_API_KEY", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL", "GITHUB_READ_TOKEN",
 		"GITHUB_APP_ID", "INSTALLATION_ID", "EA_IMAGE_HERMES", "EA_IMAGE_CODER",
+		"EA_READ_TOKEN_REPOS", // optional: comma list narrowing the per-spawn read token
 		"MODEL_DEFAULT", // coder model id (z-ai/glm-5.3-flash) — was missing → empty --model at spawn
 		"EA_GITHUB_URL_PREFIX", // REPO_URL org prefix (repo_target is repos/<repo>, org-relative)
 	}

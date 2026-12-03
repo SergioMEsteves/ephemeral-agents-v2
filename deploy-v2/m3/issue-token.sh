@@ -50,12 +50,26 @@ case "${1:-}" in
     ;;
   "")
     jwt="$(jwt)"
+    # optional narrowing (lifecycle per-spawn read tokens): TOKEN_PERMS=read ->
+    # contents:read only; TOKEN_REPOS=a,b -> only those repos of the installation
+    body=""
+    if [ -n "${TOKEN_PERMS:-}${TOKEN_REPOS:-}" ]; then
+      body="{"
+      [ "${TOKEN_PERMS:-}" = "read" ] && body="$body\"permissions\":{\"contents\":\"read\",\"metadata\":\"read\"}"
+      if [ -n "${TOKEN_REPOS:-}" ]; then
+        [ "$body" = "{" ] || body="$body,"
+        body="$body\"repositories\":[\"$(printf '%s' "$TOKEN_REPOS" | sed 's/,/","/g')\"]"
+      fi
+      body="$body}"
+    fi
     # POST /app/installations/{id}/access_tokens -> installation token (TTL 1 h max)
     resp="$(curl -s -X POST \
       -H "Authorization: Bearer $jwt" \
       -H "Accept: application/vnd.github+json" \
+      ${body:+-d "$body"} \
       "$API/app/installations/$INSTALLATION_ID/access_tokens")"
-    tok="$(printf '%s' "$resp" | python3 -c 'import json,sys;print(json.load(sys.stdin).get("token",""))')"
+    # no python3 here: the lifecycle image (debian-slim + curl) runs this script
+    tok="$(printf '%s' "$resp" | tr -d '\n' | sed -n 's/.*"token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
     [ -n "$tok" ] || { printf '%s\n' "$resp" >&2; echo "token issuance failed" >&2; exit 1; }
     # record for --revoke-last (the lifecycle reap step revokes this token, M3 §1c)
     printf '%s' "$tok" > "$STATE_FILE"; chmod 600 "$STATE_FILE"

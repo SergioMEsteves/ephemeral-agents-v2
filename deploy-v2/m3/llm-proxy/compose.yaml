@@ -1,0 +1,27 @@
+# llm-proxy — deploy-tree home (V2 ledger #22: never a bare `run` again).
+# Staged to /opt/ea/llm-proxy/ on vm-xb (durable, never /tmp). The provider key
+# lives ONLY in /opt/ea/secrets/llm-proxy.env (0600): LLM_UPSTREAM, LLM_UPSTREAM_KEY.
+name: ea-llm-proxy
+services:
+  llm-proxy:
+    image: docker.io/library/node:22-alpine
+    command: ["node", "/app/proxy.js"]
+    env_file:
+      - /opt/ea/secrets/llm-proxy.env
+    volumes:
+      - "/opt/ea/llm-proxy/proxy.js:/app/proxy.js:ro"
+    ports:
+      - "9999:9999"
+    networks:
+      default:
+        aliases: [llm-proxy]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9999/api/hello"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+networks:
+  default:
+    external: true
+    name: ea-net
