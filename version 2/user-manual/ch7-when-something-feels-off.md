@@ -24,6 +24,14 @@ A genuinely stuck item ends one of two ways: a report arrives late, or the item 
 
 ## The connection is down
 
+![Testing your connection — a schematic settings panel with the Test button on your project's connection row, fanning out to the three possible outcomes: Reachable, Timeout/unreachable, and Unauthorized](../../assets/ephemeral-agents-v2-connection-test-panel.png)
+
+*The one technical surface you may ever need to touch. Run the **Test**
+button on your project's connection row; one of the three outcomes on
+the right tells you what to do next — and only the first one is yours
+to act on. (Schematic, as the panel itself says: your screens may look
+slightly different.)*
+
 If chat will not respond, or sessions behave oddly:
 
 1. **Run the Test.** Settings → Gateways → your project → **Test**.
