@@ -36,6 +36,17 @@ Three responses are possible at this step:
 - **Request changes.** The Chief of Staff produces a **new version** of the plan. The old version is void — it can never be submitted, even by accident. What you approved is always a specific version.
 - **Ask questions first.** "Why is package 3 before package 2?" is a fair question, and asking it costs nothing.
 
+![The lifecycle of an approval in four panels: a revised plan is posted, you read it in the list, you approve this version with the seal, and every other version is void](../../assets/ephemeral-agents-v2-approval-plan-zoom-in.png)
+
+*The moment of approval, in four snapshots. The plan is posted as a
+versioned list; you read it where plans live — the list, not the chat;
+your "yes" is sealed onto one exact version; and every other version is
+crumpled and stamped void, unable to ever be submitted. The strip at the
+bottom is the rule to carry: your "yes" attaches to one exact version —
+change the plan and the old yes is void. Accuracy note: the wax seal and
+stamp are a metaphor for what the deployed system realizes as a
+version-pinned approval and its recorded fingerprint.*
+
 ### 4. You approve — and work begins
 
 Approval is the only "go" button in the system. When you approve:
