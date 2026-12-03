@@ -1251,3 +1251,15 @@ authored with the owner's personal Gmail. The workstation git identity
 (local and global) is set to the noreply address so future commits
 cannot regress. Author name fields are kept as-is (metadata labels,
 not attribution); AUTHORSHIP.md remains the intellectual-authority record.
+
+## 2026-12-03 — D-clock-sync: estate time sync is an asserted install prerequisite
+
+Edge-case closure (E4, clock skew): TTL/reaper math, token expiry, TLS
+handshakes, and Temporal timeouts assume synchronized clocks, but nothing
+asserted synchronization — the chassis stage installed chrony without
+verifying it. Decision (ADR-0005 addendum D-clock-sync): the m0 chassis
+stage now hard-fails if chronyd is not running, waits up to 30s for NTP
+convergence (WARN-only when the estate cannot reach time sources — an
+air-gapped estate records its own time source), and ea-diagnostics
+re-asserts NTPSynchronized on every sweep (already present). Owner
+directive context: edge-case resolution plan v2, Track A slice 1.

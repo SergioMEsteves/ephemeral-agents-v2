@@ -203,6 +203,24 @@ provision_vms() {
     # machine is provisioned above (no QID existed).
     ssh "$h" "cur=\$(hostnamectl --static 2>/dev/null); echo \"§1   hostname: \${cur:-unknown} (kept — owner-supplied)\""
     ssh "$h" "command -v chronyd >/dev/null || { sudo apt-get update && sudo apt-get install -y chrony; }; sudo systemctl enable --now chrony"
+    # D-clock-sync (ADR-0005 addendum): TTL/reaper math assumes synchronized
+    # clocks — the install must ASSERT time sync, not just install the daemon.
+    # Hard-fail if chronyd is not running; wait up to 30s for NTP to converge
+    # and WARN (not fail) if the estate's network can't reach time sources —
+    # the diagnostics layer re-asserts this on every sweep.
+    ssh "$h" "systemctl is-active --quiet chronyd" \
+      || { log "§1   FAIL: chronyd not active on $hn — time sync is an install prerequisite (D-clock-sync)"; return 1; }
+    sync=""
+    for _ in 1 2 3 4 5 6; do
+      sync="$(ssh "$h" "timedatectl show -p NTPSynchronized --value 2>/dev/null")"
+      [ "$sync" = "yes" ] && break
+      sleep 5
+    done
+    if [ "$sync" = "yes" ]; then
+      log "§1   clock: NTP synchronized on $hn"
+    else
+      warn "§1   clock on $hn still not NTP-synchronized after 30s — TTL/reaper math assumes synced clocks; check time-source reachability (ea-diagnostics re-asserts)"
+    fi
     ssh "$h" "id poc >/dev/null 2>&1 || sudo useradd -m -s /bin/bash poc; sudo usermod -aG sudo poc"
     case "$h" in
       "$VM_XA")        ipkey=XA ;;
