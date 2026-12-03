@@ -1,0 +1,19 @@
+# ea-watchdog.timer — 5-minute watchdog cadence (ADR-0005 D-watchdog)
+#
+# Staged verbatim (no placeholders) and `systemctl enable --now`-ed by
+# install-selfheal.sh. The interval matches the escalation budget: a degraded
+# spine is visible on the dashboard within one cycle of the failure.
+[Unit]
+Description=EA watchdog 5-minute cadence (ADR-0005 D-watchdog)
+Documentation=file:/opt/ea/version-2/adr-0005-operational-resilience.md
+
+[Timer]
+# Boot-time offset lets ea-stack.service finish before the first probe, so the
+# first cycle does not self-heal a stack that is merely still coming up.
+OnBootSec=10min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Unit=ea-watchdog.service
+
+[Install]
+WantedBy=timers.target

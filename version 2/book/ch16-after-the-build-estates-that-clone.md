@@ -246,7 +246,44 @@ gives, at template speed.
   authenticate project N+1, even when "N+1" is the same humans on the
   same machines.
 
-## 16.7 The one-line summary
+## 16.7 Operating N pairs on one estate
+
+The cloning scheme's real payoff is not one estate reused — it is *many
+project pairs* sharing one server. That multiplies the operational
+surface, and ADR-0005 answers each multiplication with a per-pair
+mechanical answer:
+
+- **Per-pair self-healing.** Boot units, watchdogs, compose namespaces,
+  and resource caps are per pair (`ea-<project>-*`): each pair's VMs run
+  their own boot bring-up unit and watchdog, so one pair's Xb crash is
+  invisible to the other pairs, and a reboot of one pair's execution VM
+  re-runs *its* bring-up — no shared bring-up sequence to forget.
+- **Per-pair resource caps.** Every pair's compose carries memory/CPU
+  limits and the pids cap (`EA_PIDS_LIMIT`, 512 by default) per service,
+  so a noisy or crashed pair cannot starve its neighbors — capacity
+  isolation is a deployment requirement, not an optimization.
+- **Spine degradation is a defined state.** The shared spine — registry,
+  vault, memory store — degrades by *policy*, not by surprise: registry
+  down stops new executor spawns while in-flight work completes; vault
+  down stops new credential minting while running work completes
+  (staged derived envs keep containers booting); hindsight down means
+  executors hydrate without memory while reports still flow, and the
+  CoS works offline-tolerant. Never is a shared service a single point
+  of *total* outage.
+- **The drills that keep it true.** REBOOT-DRILL (a pair rebooted to
+  green with zero manual commands — broker explicitly asserted) and
+  N-PAIR-REBOOT (two pairs rebooted together, isolation asserted) are
+  standing gate cases (`deploy-v2/resilience/GATES.md`), run per VM and
+  per estate, not once. The triage table for the day something still
+  slips through lives in `deploy-v2/RUNBOOK-V2-INCIDENT.md`.
+
+The same rule from the build applies at scale: coexistence rules
+(`ea-*` names, own volumes, own ports, compose-declared network
+membership) are what make N pairs safe to run beside each other — and
+the resilience layer is what makes N pairs safe to *reboot* beside each
+other.
+
+## 16.8 The one-line summary
 
 **Build once, gate it, strip it, freeze it.** Every project after the
 first one is a clone plus a re-mint — and when a project ends, the

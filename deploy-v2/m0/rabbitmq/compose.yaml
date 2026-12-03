@@ -15,6 +15,10 @@ services:
       RABBITMQ_DEFAULT_USER: ea
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS}   # from .env (gitignored, generated: openssl rand -hex 16)
     volumes: ["rabbitmq-data:/var/lib/rabbitmq"]
+    # ADR-0005 D-healthchecks: the broker MUST be in the engine restart path —
+    # it was the 2026-12-03 outage (durable queues mean nothing if the process
+    # is down). restart policy + healthcheck are the engine-level self-heal.
+    restart: unless-stopped
     networks:
       ea-net:
         aliases: [rabbitmq]   # bridge/worker/lifecycle resolve "rabbitmq" on ea-net

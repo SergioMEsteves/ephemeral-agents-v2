@@ -25,6 +25,12 @@ services:
       - "/var/run/docker.sock:/var/run/docker.sock"   # rw: lifecycle spawns/reaps containers
       - "/var/ea/tasks:/var/ea/tasks"               # per-task log volume (§4 retention)
     restart: unless-stopped
+    healthcheck:
+      # LISTEN is 0.0.0.0:8090 — the lifecycle API is the real probe (same
+      # shape as the project/xa compose probes).
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8090'"]
+      interval: 10s
+      retries: 12
     # deploy gate (deploy-v2/m2/install.sh): the service entrypoint RUNS `docker image inspect ea/executor-stub:1.0.0`
     # on boot and refuses to serve until the pinned image exists locally (the no-pull rule, enforced).
   worker:
@@ -40,6 +46,9 @@ services:
       RABBITMQ_URL: "amqp://ea:${RABBITMQ_PASS:?set RABBITMQ_PASS in .env}@rabbitmq:5672/"
     depends_on: [lifecycle]
     restart: unless-stopped
+    # ADR-0005 D-healthchecks: the worker is a pure Temporal poller with no
+    # HTTP endpoint and no in-container probe (same documented gap as the
+    # topic-bridge) — the ea-watchdog asserts worker liveness on the VM.
 # shared external network (ea-net) — M0 containers carry the rabbitmq/temporal
 # aliases; same wiring as M1 (created/connected by deploy-v2/m1/install.sh and by
 # deploy-v2/m2/install.sh's §3 — idempotent)

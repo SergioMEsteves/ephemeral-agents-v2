@@ -17,6 +17,9 @@ services:
       POSTGRES_PWD: ${TEMPORAL_DB_PASS}
       POSTGRES_SEEDS: postgres
     depends_on: [postgres]
+    # ADR-0005 D-healthchecks: the 2026-11-12 incident was this stack orphaned
+    # by `restart: no` — engine-level restart is mandatory now.
+    restart: unless-stopped
     # ea-net membership is REQUIRED — worker/bridge/lifecycle resolve
     # "temporal" on the shared execution network. The baseline build had this as a manual
     # `docker network connect`, which every compose recreation silently
@@ -37,6 +40,9 @@ services:
       POSTGRES_USER: temporal
       POSTGRES_PASSWORD: ${TEMPORAL_DB_PASS}
     volumes: ["temporal-pg-data:/var/lib/postgresql/data"]
+    # ADR-0005 D-healthchecks: the 2026-12-03 cold-start race (temporal coming
+    # up before postgres finished init) is contained by restart + healthcheck.
+    restart: unless-stopped
     networks:
       ea-net:
         aliases: [postgres]

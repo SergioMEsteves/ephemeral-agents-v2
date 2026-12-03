@@ -1,0 +1,30 @@
+# ea-watchdog.service — one watchdog cycle (ADR-0005 D-watchdog)
+#
+# Staged by install-selfheal.sh with __EA_ROLE__ / __EA_STACK_HOME__ /
+# __EA_BRINGUP_CMD__ substituted. Triggered exclusively by ea-watchdog.timer
+# (every 5 min). Never enabled directly.
+#
+# The watchdog runs the role's smoke assertions (the comm-check assertion
+# shape, local to this VM), applies ONE self-heal attempt on failure, re-probes,
+# and on persistent failure writes /var/lib/ea-watchdog/degraded-<role> and
+# escalates to the system logger for the dashboard/CoS surface.
+[Unit]
+Description=EA watchdog cycle — role __EA_ROLE__ (ADR-0005 D-watchdog)
+Documentation=file:/opt/ea/version-2/adr-0005-operational-resilience.md
+After=network-online.target
+# The watchdog may be triggered while ea-stack.service is still mid-bring-up
+# (boot is slow, timer fires at 5 min): probe failures during that window are
+# expected, and the watchdog's single self-heal attempt is harmless against an
+# already-running bring-up (compose up -d is convergent).
+
+[Service]
+Type=oneshot
+ExecStart=__EA_STACK_HOME__/deploy-v2/resilience/ea-watchdog.sh --role __EA_ROLE__
+# Watchdog failures must not look like system failures in `systemctl --failed`
+# (the escalation channel is the logger + marker file, not the unit state);
+# keep the unit green and let the probe verdict speak.
+SuccessExitStatus=0
+TimeoutStartSec=600
+# The script handles its own logging; journald capture of stdout is enough.
+StandardOutput=journal
+StandardError=journal

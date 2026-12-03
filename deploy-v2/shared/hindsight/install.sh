@@ -228,6 +228,15 @@ services:
       hindsight-pg:
         condition: service_healthy
     restart: unless-stopped
+    healthcheck:
+      # /healthz is the API's own probe (install §-wait and the smoke suite
+      # S1 both key on it). The image (debian-slim, Dockerfile.api installs
+      # only ca-certificates) ships no curl/wget — a TCP connect on the
+      # listen port via bash is the in-container equivalent.
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8081'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
     ports:
       - "${HINDSIGHT_PORT}:8081"   # dedicated memory VM — 8081, no coexistence shift
 volumes:

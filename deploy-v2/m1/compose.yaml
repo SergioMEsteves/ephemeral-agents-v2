@@ -21,6 +21,12 @@ services:
     # depends_on cannot reach across projects. The bridge reconnects on start
     # (restart: unless-stopped); M1 §0's prereq checks are the real gate.
     restart: unless-stopped
+    # ADR-0005 D-healthchecks: the bridge has NO HTTP endpoint (it is a pure
+    # AMQP consumer), so there is no in-container probe to run — a healthcheck
+    # here would need curl/pgrep the image does not ship. Its liveness signal
+    # is connection-level: a dead bridge shows up as undelivered tasks, and the
+    # ea-watchdog (per-VM, ADR-0005 D-watchdog) asserts queue drain + bridge
+    # process existence on the VM instead. Documented gap, not an omission.
     logging:
       driver: json-file
       options:

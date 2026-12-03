@@ -12,6 +12,17 @@
 #   - EA_NETWORK: the spawn network — podman mode pins the pasta egress alias
 #     (EA_NETWORK=pasta:-o,<PODMAN_ALIAS>) so the OUTPUT-chain allow-list sees it
 name: ea-${PROJECT_NAME}-xb
+#
+# ADR-0005 D-pair-crash-domain — per-pair resource caps. Every service in
+# THIS pair's compose carries its own memory/CPU limit and pids cap, so one
+# pair can never starve a neighbor on a shared estate. Defaults are sane for
+# a single pair; raise via hosts.env / .env when sizing grows:
+#   EA_PIDS_LIMIT   per-service pids cap (ADR default 512 — matches the
+#                   executor/container budget the lifecycle needs)
+#   EA_MEM_*_LIMIT  per-service memory caps (values below sized for ~2G
+#                   headroom over the observed steady state per service)
+#   EA_CPU_*_LIMIT  CPU cores (2 for executor-facing services, modest
+#                   otherwise — CPU is throttled, not reserved)
 services:
   rabbitmq:
     container_name: ea-${PROJECT_NAME}-rabbitmq
@@ -33,6 +44,12 @@ services:
       interval: 15s
       retries: 12
     restart: unless-stopped
+    pids_limit: ${EA_PIDS_LIMIT:-512}
+    deploy:
+      resources:
+        limits:
+          memory: ${EA_MEM_RABBITMQ_LIMIT:-1g}
+          cpus: "${EA_CPU_RABBITMQ_LIMIT:-1.0}"
   temporal:
     container_name: ea-${PROJECT_NAME}-temporal
     image: "${TEMPORAL_IMAGE:-temporalio/auto-setup:1.27.0}"
@@ -54,6 +71,12 @@ services:
       interval: 15s
       retries: 12
     restart: unless-stopped
+    pids_limit: ${EA_PIDS_LIMIT:-512}
+    deploy:
+      resources:
+        limits:
+          memory: ${EA_MEM_TEMPORAL_LIMIT:-1g}
+          cpus: "${EA_CPU_TEMPORAL_LIMIT:-1.0}"
   postgres:
     container_name: ea-${PROJECT_NAME}-temporal-pg
     image: "${POSTGRES_IMAGE:-postgres:16}"
@@ -71,6 +94,12 @@ services:
       interval: 10s
       retries: 12
     restart: unless-stopped
+    pids_limit: ${EA_PIDS_LIMIT:-512}
+    deploy:
+      resources:
+        limits:
+          memory: ${EA_MEM_POSTGRES_LIMIT:-1g}
+          cpus: "${EA_CPU_POSTGRES_LIMIT:-1.0}"
   topic-bridge:
     container_name: ea-${PROJECT_NAME}-topic-bridge
     image: "ea/topic-bridge:${IMAGE_TAG}"
@@ -81,6 +110,15 @@ services:
       ea-net:
         aliases: [topic-bridge]
     restart: unless-stopped
+    # ADR-0005 D-healthchecks: no HTTP endpoint (pure AMQP consumer — same
+    # documented gap as the m1-era compose); the ea-watchdog asserts bridge
+    # liveness on the VM instead.
+    pids_limit: ${EA_PIDS_LIMIT:-512}
+    deploy:
+      resources:
+        limits:
+          memory: ${EA_MEM_BRIDGE_LIMIT:-256m}
+          cpus: "${EA_CPU_BRIDGE_LIMIT:-0.5}"
   lifecycle:
     container_name: ea-${PROJECT_NAME}-lifecycle
     image: "ea/lifecycle:${IMAGE_TAG}"
@@ -112,6 +150,14 @@ services:
       interval: 10s
       retries: 12
     restart: unless-stopped
+    # Executor-facing service: 2 CPU cores per the ADR's modest-cap rule —
+    # the lifecycle API is on the hot path of every spawn/reap.
+    pids_limit: ${EA_PIDS_LIMIT:-512}
+    deploy:
+      resources:
+        limits:
+          memory: ${EA_MEM_LIFECYCLE_LIMIT:-512m}
+          cpus: "${EA_CPU_EXEC_LIMIT:-2.0}"
   worker:
     container_name: ea-${PROJECT_NAME}-worker
     image: "ea/worker:${IMAGE_TAG}"
@@ -123,6 +169,17 @@ services:
       LIFECYCLE_API: "http://lifecycle:8090"
       RABBITMQ_URL: "amqp://ea:${RABBITMQ_PASS}@rabbitmq:5672/"
     restart: unless-stopped
+    # ADR-0005 D-healthchecks: pure Temporal poller, no HTTP endpoint (same
+    # documented gap as the m1-era compose) — the ea-watchdog asserts worker
+    # liveness on the VM instead.
+    # Executor-facing service: 2 CPU cores per the ADR's modest-cap rule —
+    # the worker drives every activity execution.
+    pids_limit: ${EA_PIDS_LIMIT:-512}
+    deploy:
+      resources:
+        limits:
+          memory: ${EA_MEM_WORKER_LIMIT:-512m}
+          cpus: "${EA_CPU_EXEC_LIMIT:-2.0}"
 volumes:
   rabbitmq-data: {}
   temporal-pg-data: {}

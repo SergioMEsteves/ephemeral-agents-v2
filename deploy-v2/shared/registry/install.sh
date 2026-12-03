@@ -218,6 +218,16 @@ services:
       - ./data:/data:rw        # estate images (2.2G in the live registry — never wiped)
       - ./certs:/certs:ro      # internal-CA leaf (0600 key on host)
       - ./auth:/auth:ro        # bcrypt htpasswd (from the vault read)
+    healthcheck:
+      # GET /v2/ returns 401 unauthenticated BY DESIGN (basic auth) — the
+      # probe asserts that 401 arrives: endpoint up, TLS + auth chain alive
+      # (curl /v2/ with the auth pair would need the password inside the
+      # compose env, which the no-secrets-in-compose rule forbids).
+      # registry:2 is alpine/busybox — wget is present, curl is not.
+      test: ["CMD-SHELL", "wget -S -T 5 -O /dev/null http://127.0.0.1:5000/v2/ 2>&1 | grep -q '401 Unauthorized'"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
 YAML
   remote "cd /opt/ea/deploy-v2/shared/registry && docker compose up -d"
   local i

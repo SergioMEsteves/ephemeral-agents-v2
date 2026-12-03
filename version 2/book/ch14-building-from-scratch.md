@@ -230,7 +230,61 @@ was hidden in a workaround.
    complete; the standing-authorization convention (owner-delegated,
    all-PASS-with-evidence) is recorded in the decision log.
 
-## 14.8 Closing the loop
+## 14.8 Reboots are non-events — the self-healing layer
+
+The build's own history taught the reboot lesson the hard way. Three
+production incidents, all in the bring-up half of the estate — the half
+no milestone gate had covered, because gates test work *while it flows*,
+not the morning after a power cut:
+
+- **2026-11-11** — the hindsight Postgres was orphaned by a reboot and
+  sat dead for ~38 hours: durable storage, nobody running it.
+- **2026-11-12** — the temporal stack carried `restart: no`, so the
+  container engine watched it die and did nothing it was allowed to.
+- **2026-12-03** — the broker was missing from the restart path entirely,
+  and temporal came up before its Postgres finished cold-starting: the
+  queue durable in theory, absent in the morning.
+
+Every fix up to that point had been *procedural* — a runbook paragraph
+that worked when a human remembered it. ADR-0005 made the fixes
+mechanical, and the principle is the one this chapter's rules already
+enforce everywhere else: **a rule a human must remember is not yet a
+rule.** The self-healing layer has three parts:
+
+1. **The boot unit** (`ea-stack.service`, systemd oneshot) runs the role
+   script's bring-up after the container engine is ready. The restart
+   scripts were already idempotent and dependency-ordered — proven
+   during the build — so they became the boot hook. A reboot re-runs the
+   same bring-up you ran on day one.
+2. **Engine-level healing**: every long-running service carries
+   `restart: unless-stopped` (mandatory, no exceptions — the 11-12
+   incident is why) and a healthcheck, so a mid-run crash is restarted
+   and *visible as unhealthy* without any human or agent in the loop.
+   The per-pair compose also carries resource caps (memory, CPU, pids)
+   so one pair can never starve a neighbor on a shared estate.
+3. **The watchdog** (`ea-watchdog`, per VM, cron */5) runs the smoke
+   assertions, self-heals once per cycle, and — if still failing —
+   records a failure marker and escalates to the dashboard. Silent
+   self-heal is logged; persistent failure is *loud*. The
+   one-attempt-per-cycle bound is deliberate: a crash loop escalates
+   instead of hammering.
+
+The operator's mental model changes accordingly: after a reboot you
+**CHECK**, you don't **REBUILD** (`RUNBOOK-V2-INCIDENT.md` is the triage
+table, and it is the fallback path, not the primary one). And because a
+mechanism that has never been drilled is a hope, not a property, the TP
+battery gained two standing gates — REBOOT-DRILL: a full pair reboot
+that must come back green with *zero manual commands* (the broker case
+asserted explicitly — the 12-03 defect would have been caught years
+earlier by this gate); and N-PAIR-REBOOT: two pairs on one estate
+rebooted together, asserting per-pair isolation and no cross-pair
+interference (`deploy-v2/resilience/GATES.md` carries the case
+definitions). The three incidents stay in the ledger as their lessons —
+durable storage is worthless if the process serving it is optional;
+restart policies are infrastructure, not hygiene; and ordering that
+lives only in a human's head does not survive a cold start.
+
+### Closing the loop
 
 With the estate standing, the system described in Part II is running
 *twice*: the `ea-` organization fully gated and signed, the first organization untouched beside it. The build from scratch is deliberately

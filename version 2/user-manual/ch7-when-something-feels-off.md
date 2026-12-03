@@ -68,6 +68,28 @@ plan together, from the current state, with nothing hidden.*
 
 There is no scenario in which stopping costs you work: everything already completed is in the library, and everything already recorded is in the plan of record. Stop first; reconstruct second.
 
+## What happens if a report never arrives
+
+If a report is long overdue — past the point where Chapter 4's patience
+rule can explain it — here is what the system does, and what you do:
+
+- **The system itself may be running degraded.** A machine it depends on
+  may be briefly down; in that state work in flight finishes, but new
+  work cannot start. This is a designed state, not a mystery.
+- **Tell the Chief of Staff.** One sentence is enough: "Package 3's
+  report never arrived." The CoS is built to surface infrastructure
+  problems rather than paper over them, and it will tell you whether
+  the work is retrying or genuinely stalled.
+- **Work resumes automatically.** The machines heal themselves — they
+  restart their own services and recover from crashes and reboots
+  without anyone's help. Most of these episodes end on their own, and
+  the delayed report arrives.
+- **You never touch a VM.** There is nothing behind the scenes for you
+  to fix, restart, or check. If the stall persists after the Chief of
+  Staff has confirmed it is infrastructure, escalate to the person who
+  deployed the system — that is the next section's rule, and it is the
+  only case where "a report never arrived" becomes their call.
+
 ## When to escalate to a human
 
 Contact the person who deployed the system when:

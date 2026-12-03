@@ -5,12 +5,11 @@
 > the same turn a decision is made or a step completes. Context lives HERE
 > (cheap, read once) — not in the conversation (expensive, resent every turn).
 
-*Last updated: 2026-12-02 (twenty-seventh) — ADR-0004 deployment layer
-BUILT VM-free (shared spine + project pair role scripts + deploy.sh +
-comm-check + teardown-project + renderer projects section); GitHub confirmed
-as the validation-run integration; NO new VMs / teardown until the router is
-replaced; comm-check validated live 9/3 (xb stack down — restart pending
-owner call)*
+*Last updated: 2026-12-03 (twenty-ninth) — vm-xb stack RESTORED live
+(restart-stack hardened+pushed 40c5c7f); ADR-0005 operational resilience
+ACCEPTED and built VM-free (resilience scripts/units/watchdog, incident
+runbook, compose healthchecks/caps, book+manual revisions); router-gated:
+R3/R4 reboot drills + ADR-0004 P1–P6*
 
 *Prior: 2026-11-29 (twenty-fifth) — project template +
 upload-incorporate path design recorded (PLANNED, build not started)*
@@ -762,3 +761,15 @@ this update written but UNCOMMITTED pending the owner's commit call
   against the live stack: all steps converge, verify green, EXIT=0.
 - Note: `podman compose` on vm-xb delegates to the docker-compose provider
   (podman-compose shim) — cosmetic warnings only.
+
+## Twenty-ninth update — ADR-0005 operational resilience built VM-free (2026-12-03)
+
+- Owner directive: many-pair estates need built-in reboot/crash self-healing.
+  ADR-0005 ACCEPTED (D-self-heal-boot, D-healthchecks, D-watchdog,
+  D-pair-crash-domain, D-spine-degradation, D-reboot-gates) and implemented
+  VM-free: deploy-v2/resilience/ (boot units, watchdog, install-selfheal,
+  GATES.md WP-R1/WP-R2), RUNBOOK-V2-INCIDENT.md, compose healthcheck/cap
+  amendments across m0–m2 + shared + project/xb, book ch14/ch16 + manual ch7
+  revisions. Verified: bash -n, yaml.safe_load ×7, systemd-analyze,
+  check-only ×5 roles, watchdog live-tested (probe → self-heal → marker →
+  recover). R3/R4 reboot drills router-gated; converge with ADR-0004 P5.

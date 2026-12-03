@@ -957,3 +957,47 @@ unnecessary. Decisions recorded in the rewritten
 - **Not yet done (gated on the router):** P1–P6 execution — live smoke
   suites, the full system-test suite, teardown execution, the first clean
   5-VM deployment, N+1 onboarding.
+
+## 2026-12-03 — ADR-0005 operational resilience: self-healing estates (built VM-free)
+
+- **Trigger (owner):** for company deployments running many project pairs,
+  reboots/VM crashes must not depend on a human remembering a runbook —
+  preventative, built-in self-healing is required. The V2 record already
+  proves the data half (durable queues, ephemeral executors, reaper); the
+  bring-up half failed three times in operation (11-11 hindsight-pg orphan
+  ~38 h; 11-12 temporal orphaned by `restart: no`; 12-03 broker missing from
+  the restart path + temporal/postgres cold-start race). Every prior fix was
+  procedural; this ADR makes them mechanical.
+- **ADR-0005 ACCEPTED (owner):** D-self-heal-boot (boot-time bring-up unit
+  wrapping the proven converged restart scripts), D-healthchecks (every
+  long-running service probed; `restart: unless-stopped` mandatory),
+  D-watchdog (5-min per-VM probe → one self-heal attempt → degrade marker +
+  escalation), D-pair-crash-domain (per-pair boot units/watchdogs/resource
+  caps — one pair's crash invisible to others; noisy-neighbor caps),
+  D-spine-degradation (shared-spine failure = DEGRADED not DEAD, per-service
+  semantics recorded), D-reboot-gates (REBOOT-DRILL and N-PAIR-REBOOT added
+  as standing TP cases — the 12-03 broker gap is exactly what the drill
+  catches).
+- **Built (VM-free):** `deploy-v2/resilience/` (install-selfheal.sh with
+  --check-only/--uninstall, systemd unit templates validated with
+  systemd-analyze, ea-bringup.sh, ea-watchdog.sh — probe/self-heal/marker/
+  RECOVERED semantics live-tested, cron fallback for systemd-less hosts,
+  README with the degradation table + drill procedures, GATES.md with the
+  WP-R1/WP-R2 case definitions); `RUNBOOK-V2-INCIDENT.md` (role-keyed
+  triage: symptom → first command → verify → escalate); compose amendments
+  across m0/m1/m2 + shared/infisical + project/xb (restart policies,
+  healthchecks incl. bash-TCP fallbacks for curl-less images, per-service
+  pids/memory/CPU caps env-overridable) — heredoc composes inside the
+  hindsight/registry install scripts amended in place (they have no
+  standalone compose.yaml); book ch14 §14.8 rewritten ("reboots are
+  non-events", incidents kept as ledger lessons), ch16 §16.7 N-pair
+  operations added, user manual ch7 degradation section added.
+- **Verified:** bash -n ×3 (+ amended install scripts), yaml.safe_load ×7
+  composes, systemd-analyze on rendered units, --check-only for all 5 roles,
+  marker-path + engine-rule alignment fixes applied (GATES + runbook aligned
+  to `/var/lib/ea-watchdog/degraded-<role>`; runbook carries the rootless
+  podman login-shell engine rule). Marker path discrepancy between two
+  subagent deliverables caught in verification and aligned.
+- **Router-gated (R3/R4):** live boot-unit install + REBOOT-DRILL per VM +
+  N-PAIR-REBOOT drill; these close before ADR-0004 P5 (the waves converge on
+  the clean 5-VM deployment).
