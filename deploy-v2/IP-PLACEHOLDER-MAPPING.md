@@ -37,3 +37,13 @@ Rules:
 - The placeholder form is the ranged literal (not `<vm-xa-ip>` prose
   placeholders) so render/validate paths in scripts and compose examples
   remain honest and greppable.
+
+Addendum (2026-12-03, second-wave sweep): the first build wave's dated
+evidence (h1 egress ruleset/probe, m2 install log, decision-log and issue
+ledger prose) reintroduced five real-LAN literals post-sweep; these were
+mapped to their role placeholders (execution → 192.0.2.11, memory →
+192.0.2.12, registry → 192.0.2.13, pasta alias → 192.0.2.15) and the
+workstation home path `<home>/...` was rewritten to `<repo-root>`
+/ `<home>` across evidence logs — in tracked files and full git history.
+Rule: every dated entry appended after a sweep gets the same real-IP and
+home-path grep before commit; a sweep covers only what existed at sweep time.

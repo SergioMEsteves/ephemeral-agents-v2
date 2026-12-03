@@ -918,3 +918,19 @@ this update written but UNCOMMITTED pending the owner's commit call
 - Verified: renderer valid + hosts.env re-rendered (ROSTER_REF present),
   contract suite 16/16, `deploy.sh --check-only` OK on all touched
   scripts, clone-command branch logic exercised for ref-set and ref-empty.
+
+## Thirty-seventh update — second-wave de-identification sweep (2026-12-03)
+
+- Owner-directed full security/PII pass found: zero credentials anywhere
+  (token/key/PEM scans clean, byte-level), but 20 real-LAN literals
+  (192.0.2.13/.223/.224/.250 + the /24) in 6 dated evidence/record
+  files, and 144 `<home>/...` home-path occurrences in 8 evidence
+  logs — post-dating the 2026-11-23 publication sweep.
+- Fixed placeholder-forward (role-consistent per IP-PLACEHOLDER-MAPPING
+  addendum) in tracked files, then across full git history via git
+  filter-repo --replace-text; zero LAN-literal-family and <home> matches
+  in the rewritten object database outside the one documented historical
+  Go binary (deploy/m0/go-sdk-smoke — untouched ELF evidence, paths are
+  Go build-cache strings; per the 2026-11-23 audit disposition).
+- Attribution records (README Authorship, AUTHORSHIP.md, NOTICE, LICENSE,
+  skill author fields) deliberately retained per owner directive.
