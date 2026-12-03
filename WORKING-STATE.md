@@ -838,3 +838,20 @@ this update written but UNCOMMITTED pending the owner's commit call
 - Verified: self-test, onboard --check-only, end-to-end stamp (legal type +
   git), RFC 5737 clean. Open: Infisical scope-create endpoint shape +
   Hindsight scope-key API (O4); O4 live onboarding router-gated.
+
+## Thirty-fourth update — PDF editions rebuilt/rendered (2026-12-03)
+
+- **Book PDF rebuilt** (`ephemeral-agents-v2-book.pdf`, ~9.95 MB, 120 pages)
+  with all of this wave's content: ADR-0004/0005/0006/0007 material, the
+  operator Special 5, the resilience/incident/diagnostics content, and the
+  updated ch14/ch16. Build recipe re-created from the book-pdf-build skill
+  (scratch script had been pruned); verified per the skill: image XObjects
+  embedded, zero markdown-leak pages across all 120, two pages visually
+  inspected.
+- **User manual PDF rendered for the first time**
+  (`version 2/user-manual/ephemeral-agents-v2-user-manual.pdf`, ~1.66 MB,
+  32 pages): README + ch1–7, the owner-placed figures included (embedded
+  with downscale/JPEG-q85 compression — repo PNG assets untouched), v0.9
+  cover note carried (1.0 gates on the owner's review of the illustrated
+  result). Same verification: zero markdown leaks, sample page visually
+  inspected.
