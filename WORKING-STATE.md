@@ -949,3 +949,14 @@ this update written but UNCOMMITTED pending the owner's commit call
   vault+board backup (P-2) before any vault-touching drill, gateway auth
   fix (P-3) before the E2 live drill, disposable test pair + snapshots
   (P-4). Never recorded as closed until the drills sign.
+
+## Thirty-ninth update — GitHub repo renamed to ephemeral-agent-org (2026-12-03)
+
+- Owner-approved discovery triage: the repo renamed from
+  `ephemeral-agents-v2` to **`ephemeral-agent-org`** (the -v2 suffix read
+  as an internal sequel and diluted the search term; GitHub redirects the
+  old URL, releases/tags/topics/watchers follow). Description rewritten to
+  lead with the new name; 12 topics set; README front-door badges added;
+  release v2.0.0 cut with honest proven/in-validation notes. The local
+  clone's origin URL updated; no tracked file hardcoded the old repo URL.
+- Owner-side remaining: social preview upload (UI-only), promotion post.
