@@ -171,57 +171,12 @@ build_and_load() {
   ok "§1 build + load"
 }
 
-# ---------------------------------------------------------------- §2 deploy
-deploy_lifecycle() {
-  log "§2 — deploy lifecycle + worker on $VM_XB"
-  confirm "deploy lifecycle + worker on $VM_XB (compose up -d)"
-  if [ "$CHECK_ONLY" = "1" ]; then return 0; fi
-  ssh "$VM_XB" "sudo mkdir -p /opt/ea/deploy-v2/m2 && sudo chown -R poc:poc /opt/ea"
-  rsync -az "$M2/compose.yaml" "$VM_XB:/opt/ea/deploy-v2/m2/compose.yaml"
-  # engine=podman: the lifecycle's docker.sock mount becomes the poc user's
-  # rootless podman.sock (docker-compatible API) — the container's DOCKER_HOST
-  # (unix:///var/run/docker.sock) is unchanged; only the host-side socket
-  # source differs. The repo compose file stays docker; this rewrites the
-  # staged copy only.
-  if [ "$ENGINE" = "podman" ]; then
-    ssh "$VM_XB" "sudo sed -i \"s|/var/run/docker.sock:/var/run/docker.sock|/run/user/\$(id -u poc)/podman/podman.sock:/var/run/docker.sock|\" /opt/ea/deploy-v2/m2/compose.yaml"
-  fi
-  # RABBITMQ_PASS feeds compose interpolation (${RABBITMQ_PASS} in compose.yaml);
-  # sourced from the M0 rabbitmq .env — one password, one source of truth.
-  # NOTE: the M2-era compose.yaml is the stub-only state — the M3-era executor
-  # config (EA_IMAGE_HERMES/CODER via ${EA_REGISTRY}, EA_EXECUTOR_DEFAULT,
-  # m3.env env_file, m3 mounts) is written by the M3 install (M3 §2' — EA_IMAGE
-  # is a config switch per executor type; the stub pin stays until the M3
-  # executor tags pass, M3 §6 rollback rule) and EA_EXECUTOR_DEFAULT by the M5
-  # install. The M2 gate must never run the hermes executor (M3-era env is not
-  # staged yet).
-  local rmp; rmp="$(grep '^RABBITMQ_PASS=' "$REPO_ROOT/deploy-v2/m0/rabbitmq/.env" | cut -d= -f2)"
-  [ -n "$rmp" ] || die "RABBITMQ_PASS missing — run deploy-v2/m0/install.sh §3 first"
-  printf '%s\n' "RABBITMQ_PASS=$rmp" | ssh "$VM_XB" 'umask 077; cat > /opt/ea/deploy-v2/m2/.env && chmod 600 /opt/ea/deploy-v2/m2/.env'   # stdin + 600: secret not in argv/logs
-  xb_own_staged /opt/ea/deploy-v2/m2/compose.yaml /opt/ea/deploy-v2/m2/.env
-  ssh "$VM_XB" "cd /opt/ea/deploy-v2/m2 && $(xb_engine) compose up -d"
-  # no-pull deploy gate: pinned image must exist locally before serving
-  ssh "$VM_XB" "$(xb_engine) image inspect ea/executor-stub:$IMAGE_TAG >/dev/null" \
-    || die "no-pull gate: pinned image ea/executor-stub:$IMAGE_TAG missing on $VM_XB (re-run §1)"
-  # pre-deploy gate: lifecycle /health inside the container
-  local i
-  for i in $(seq 1 40); do
-    if ssh "$VM_XB" "$(xb_engine) exec ea-m2-worker-1 bash -c 'exec 3<>/dev/tcp/lifecycle/8090 && printf \"GET /health HTTP/1.0\r\nHost: lifecycle\r\n\r\n\" >&3 && head -1 <&3 | grep -q \" 200 \"'" >/dev/null 2>&1; then
-      break
-    fi
-    sleep 3
-    if [ "$i" = "40" ]; then die "lifecycle /health never came up (M2 §6: docker socket mount / DOCKER_HOST)"; fi
-  done
-  log "§2   worker registered check"
-  ssh "$VM_XB" "temporal operator workflow-type list 2>/dev/null || true"
-  ok "§2 lifecycle + worker deployed, no-pull gate green"
-}
-
-# ---------------------------------------------------------------- §3 gate tests
-gate_tests() {
-  log "§3 — verification suite V1..V5 (the M2 gate tests) -> $EVIDENCE/m2-tests.txt"
-  local out="$EVIDENCE/m2-tests.txt"
-  if [ "$CHECK_ONLY" = "1" ]; then log "check-only: skip gate tests"; return 0; fi
+# ---------------------------------------------------------------- drain helper
+# Must run BEFORE the worker first starts: M1's gate tests leave TaskWorkflows
+# pending with no worker; a freshly started worker picks them up within seconds
+# and spawns one executor each (38 on the 2026-12-03 podman run), which then
+# overlap V5 and fail zero-survivors. Draining only at gate time was too late.
+drain_pending() {
   # Drain leftover ea-tasks workflow state BEFORE the V-suite. On a fresh
   # estate, M1's gate tests dispatch workflows into Temporal while no worker
   # exists; they sit pending, and the M2 worker deployed in §2 consumes the
@@ -245,6 +200,66 @@ print(len(ws)); print("\n".join(w.get("workflowId","") for w in ws))' 2>/dev/nul
     done
     log "§3   drain done (leftover M1-era workflows removed)"
   fi
+}
+
+# ---------------------------------------------------------------- §2 deploy
+deploy_lifecycle() {
+  log "§2 — deploy lifecycle + worker on $VM_XB"
+  confirm "deploy lifecycle + worker on $VM_XB (compose up -d)"
+  if [ "$CHECK_ONLY" = "1" ]; then return 0; fi
+  ssh "$VM_XB" "sudo mkdir -p /opt/ea/deploy-v2/m2 && sudo chown -R poc:poc /opt/ea"
+  rsync -az "$M2/compose.yaml" "$VM_XB:/opt/ea/deploy-v2/m2/compose.yaml"
+  # engine=podman: the lifecycle's docker.sock mount becomes the poc user's
+  # rootless podman.sock (docker-compatible API) — the container's DOCKER_HOST
+  # (unix:///var/run/docker.sock) is unchanged; only the host-side socket
+  # source differs. The repo compose file stays docker; this rewrites the
+  # staged copy only.
+  if [ "$ENGINE" = "podman" ]; then
+    ssh "$VM_XB" "sudo sed -i \"s|/var/run/docker.sock:/var/run/docker.sock|/run/user/\$(id -u poc)/podman/podman.sock:/var/run/docker.sock|\" /opt/ea/deploy-v2/m2/compose.yaml"
+  fi
+  # Per-task log dir (bind source for lifecycle + every spawned executor).
+  # Docker's root daemon auto-creates a missing bind source; rootless podman
+  # cannot (mkdir /var/ea: permission denied) — pre-create it, owned by the
+  # engine user so container-root (= poc on the host) can write task logs.
+  ssh "$VM_XB" "sudo mkdir -p /var/ea/tasks && { [ \"$ENGINE\" = podman ] && sudo chown -R poc:poc /var/ea || true; }"
+  # RABBITMQ_PASS feeds compose interpolation (${RABBITMQ_PASS} in compose.yaml);
+  # sourced from the M0 rabbitmq .env — one password, one source of truth.
+  # NOTE: the M2-era compose.yaml is the stub-only state — the M3-era executor
+  # config (EA_IMAGE_HERMES/CODER via ${EA_REGISTRY}, EA_EXECUTOR_DEFAULT,
+  # m3.env env_file, m3 mounts) is written by the M3 install (M3 §2' — EA_IMAGE
+  # is a config switch per executor type; the stub pin stays until the M3
+  # executor tags pass, M3 §6 rollback rule) and EA_EXECUTOR_DEFAULT by the M5
+  # install. The M2 gate must never run the hermes executor (M3-era env is not
+  # staged yet).
+  local rmp; rmp="$(grep '^RABBITMQ_PASS=' "$REPO_ROOT/deploy-v2/m0/rabbitmq/.env" | cut -d= -f2)"
+  [ -n "$rmp" ] || die "RABBITMQ_PASS missing — run deploy-v2/m0/install.sh §3 first"
+  printf '%s\n' "RABBITMQ_PASS=$rmp" | ssh "$VM_XB" 'umask 077; cat > /opt/ea/deploy-v2/m2/.env && chmod 600 /opt/ea/deploy-v2/m2/.env'   # stdin + 600: secret not in argv/logs
+  xb_own_staged /opt/ea/deploy-v2/m2/compose.yaml /opt/ea/deploy-v2/m2/.env
+  drain_pending
+  ssh "$VM_XB" "cd /opt/ea/deploy-v2/m2 && $(xb_engine) compose up -d"
+  # no-pull deploy gate: pinned image must exist locally before serving
+  ssh "$VM_XB" "$(xb_engine) image inspect ea/executor-stub:$IMAGE_TAG >/dev/null" \
+    || die "no-pull gate: pinned image ea/executor-stub:$IMAGE_TAG missing on $VM_XB (re-run §1)"
+  # pre-deploy gate: lifecycle /health inside the container
+  local i
+  for i in $(seq 1 40); do
+    if ssh "$VM_XB" "$(xb_engine) exec ea-m2-worker-1 bash -c 'exec 3<>/dev/tcp/lifecycle/8090 && printf \"GET /health HTTP/1.0\r\nHost: lifecycle\r\n\r\n\" >&3 && head -1 <&3 | grep -q \" 200 \"'" >/dev/null 2>&1; then
+      break
+    fi
+    sleep 3
+    if [ "$i" = "40" ]; then die "lifecycle /health never came up (M2 §6: docker socket mount / DOCKER_HOST)"; fi
+  done
+  log "§2   worker registered check"
+  ssh "$VM_XB" "temporal operator workflow-type list 2>/dev/null || true"
+  ok "§2 lifecycle + worker deployed, no-pull gate green"
+}
+
+# ---------------------------------------------------------------- §3 gate tests
+gate_tests() {
+  log "§3 — verification suite V1..V5 (the M2 gate tests) -> $EVIDENCE/m2-tests.txt"
+  local out="$EVIDENCE/m2-tests.txt"
+  if [ "$CHECK_ONLY" = "1" ]; then log "check-only: skip gate tests"; return 0; fi
+  drain_pending   # idempotent second pass (normally a no-op; see deploy_lifecycle)
   local R2="$M2/tests/run-task.sh"
   local v4pid t004 survivors
   local RUNID="$(date +%H%M%S)"
