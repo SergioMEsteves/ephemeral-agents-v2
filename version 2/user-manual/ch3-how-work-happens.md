@@ -4,6 +4,20 @@
 
 ## The five steps
 
+![How work happens — the five-station journey: your request, the plan, your approval at the one gate, the work, and the report that closes it](../../assets/ephemeral-agents-v2-the-cards-journey-user-edition.png)
+
+*The whole system in one picture, and the map for this chapter. Your
+request opens the journey; the Chief of Staff turns it into a concrete,
+itemized plan; your approval is the seal that pins one exact version;
+and only then does the work pass through the single gate — the one
+opening in the wall — carried out by workers who do their one job and
+leave. The work counts as finished when the report arrives, never
+before. Accuracy note: the render stylizes the machinery — the "gateway"
+in the picture is the wall's one gate (the system's front door, Chapter
+6), and the workers' conveyor is a metaphor for one-at-a-time execution.
+The dashed arrow matters most: chat alone, however enthusiastic, never
+starts work.*
+
 ### 1. You ask
 
 You describe what you need in the Desktop chat, in ordinary language. At this moment nothing has been scheduled, submitted, or started — there is nothing to start yet. A request is a conversation opener, not an order.
@@ -55,4 +69,4 @@ What you will _not_ see is work beyond the approved plan. If, mid-run, the situa
 
 ---
 
-_Next: <!---->_[_Chapter 4 — Asking for what you want_](ch4-asking-for-what-you-want.md)_, how to make steps 1–3 go well._
+_Next: _[_Chapter 4 — Asking for what you want_](ch4-asking-for-what-you-want.md)_, how to make steps 1–3 go well._

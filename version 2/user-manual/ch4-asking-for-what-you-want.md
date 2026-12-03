@@ -58,4 +58,4 @@ This is more common than beginners expect, and the system handles it well: descr
 
 ---
 
-_Next: <!---->_[_Chapter 5 — Scenarios_](ch5-scenarios.md)_, what this rhythm looks like in several kinds of professional work._
+_Next: _[_Chapter 5 — Scenarios_](ch5-scenarios.md)_, what this rhythm looks like in several kinds of professional work._

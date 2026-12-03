@@ -41,4 +41,4 @@ If chat does not respond, or the session behaves oddly, the first resort is alwa
 
 ---
 
-_Next: <!---->_[_Chapter 3 — How work happens_](ch3-how-work-happens.md)_, the cycle you just glimpsed, explained._
+_Next: _[_Chapter 3 — How work happens_](ch3-how-work-happens.md)_, the cycle you just glimpsed, explained._

@@ -95,4 +95,4 @@
 
 ---
 
-_Next: <!---->_[_Chapter 6 — Staying in charge_](ch6-staying-in-charge.md)_, the guarantees behind everything you just read._
+_Next: _[_Chapter 6 — Staying in charge_](ch6-staying-in-charge.md)_, the guarantees behind everything you just read._

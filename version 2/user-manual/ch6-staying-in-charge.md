@@ -37,6 +37,13 @@ Two design choices worth knowing as a user, because they shape what you can trus
 
 ## Your standing powers
 
+![The five-station journey seen from the "staying in charge" side — the gate opens only from your side](../../assets/ephemeral-agents-v2-the-cards-journey-user-edition.png)
+
+*The journey from Chapter 3, seen from the control side. Everything in
+the picture above — the gate, the seal, the report — exists to keep you
+in charge of it: the gate opens only to your approval, and the report
+is the only stamp that closes the work.*
+
 At any point — mid-plan, mid-run, mid-anything — you can:
 
 - **Stop.** "Stop this work" halts the conversation's course; nothing further is submitted from the current plan.
@@ -46,4 +53,4 @@ At any point — mid-plan, mid-run, mid-anything — you can:
 
 ---
 
-_Next: <!---->_[_Chapter 7 — When something feels off_](ch7-when-something-feels-off.md)_._
+_Next: _[_Chapter 7 — When something feels off_](ch7-when-something-feels-off.md)_._

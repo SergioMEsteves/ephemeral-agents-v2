@@ -63,4 +63,4 @@ Everything else — requests, plans, approvals, revisions, reports — is yours 
 
 ---
 
-_Return to: <!---->_[_README_](README.md)_<!----> for the reading map._
+_Return to: _[_README_](README.md)_ for the reading map._

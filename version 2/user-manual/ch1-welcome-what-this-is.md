@@ -43,6 +43,13 @@ Three habits, learned early, make everything smoother:
 
 One honest sentence about the machinery, because you will meet the word: the Chief of Staff runs on a **server** — a computer in your organization's machine room, not on your laptop. Your Desktop is a window onto that server, connected with a single access key your administrator gave you. If your Desktop ever fails to connect, that is a Chapter 7 topic, not something you need to understand more deeply than that.
 
+![Closing recap — the five-station journey from Chapter 3: request, plan, approval, work, report](../../assets/ephemeral-agents-v2-the-cards-journey-user-edition.png)
+
+*The chapter in one picture: everything you read above rides on this
+five-station journey, whose full walk-through is
+[Chapter 3](ch3-how-work-happens.md). The gate is the point — only your
+approval opens it.*
+
 ---
 
-_Next: <!---->_[_Chapter 2 — Getting started_](ch2-getting-started.md)_, your first conversation._
+_Next: _[_Chapter 2 — Getting started_](ch2-getting-started.md)_, your first conversation._
