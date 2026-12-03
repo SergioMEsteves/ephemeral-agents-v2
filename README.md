@@ -54,6 +54,9 @@ gated follow-up, sandbox rungs trigger-gated.
   Guide. A rendered PDF edition of the full book (cover page, all sixteen
   chapters and the four specials, with the diagrams) lives at the repo
   root: [`ephemeral-agents-v2-book.pdf`](ephemeral-agents-v2-book.pdf).
+- **Read the user manual:** `version 2/user-manual/` — for the non-technical
+  end user of the Desktop + Chief of Staff. A rendered PDF edition lives at
+  the repo root: [`ephemeral-agents-v2-user-manual.pdf`](ephemeral-agents-v2-user-manual.pdf) (VERSION 0.9).
 - **Deploy:** `deploy-v2/RUNBOOK-V2-BUILD.md` — the staged build from a bare
   PVE host: chassis (m0) → adapter (m1) → lifecycle (m2) → executors (m3) →
   memory (m4) → front-of-house + CoS (m5), each stage gated before the next.

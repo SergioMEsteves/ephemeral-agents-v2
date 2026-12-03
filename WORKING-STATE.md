@@ -855,3 +855,8 @@ this update written but UNCOMMITTED pending the owner's commit call
   cover note carried (1.0 gates on the owner's review of the illustrated
   result). Same verification: zero markdown leaks, sample page visually
   inspected.
+
+- Follow-up (same day, owner call): the user manual PDF moved to the repo
+  root beside the book PDF (`ephemeral-agents-v2-user-manual.pdf`) — both
+  rendered editions now sit at the top level; README links both; the
+  build-script output path updated to match.
