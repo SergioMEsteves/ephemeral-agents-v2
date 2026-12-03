@@ -21,6 +21,15 @@ It NEVER remediates: diagnostics are read-only; fixes belong to the
 watchdog (ADR-0005 D-watchdog) and the operator runbook
 (`deploy-v2/RUNBOOK-V2-INCIDENT.md`).
 
+## Report persistence (always)
+
+Every run leaves a timestamped report. On-VM runs default to
+`/var/lib/ea-diagnostics/`; when running Tier B **from the CoS**, always pass
+`--out <repo>/deploy-v2/diagnostics/ea-diag-<topic>-<UTCtimestamp>.log` so
+the report lands in the project repo (the paper trail for support and
+post-mortems). Copy the report into the conversation as a summary of the
+verdict table plus the evidence lines; attach the full file when escalating.
+
 ## Hard rules (never violate)
 
 1. **Tier order is fixed: A → B → C.** Always run Tier A first, even if the

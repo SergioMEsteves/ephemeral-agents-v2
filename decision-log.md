@@ -1043,3 +1043,41 @@ unnecessary. Decisions recorded in the rewritten
   resilience README tiers index. Rendered hosts.env now carries VM_VAULT
   (the local inputs.yaml vault address is the real LAN one; tracked files
   keep RFC 5737).
+
+## 2026-12-03 (third) — diagnostics persistence + spine coverage; ADR-0006 image lifecycle DRAFTED
+
+- **Owner directive:** diagnostics must cover the shared-spine VMs and
+  persist a paper trail; all operational discussion points land in the book
+  and manual; the image-refresh gap (executor images are pinned snapshots —
+  ea/hermes-ephemeral bundles Hermes v0.23.0, ea/claude-coder pins
+  CLAUDE_CODE_VERSION=2.1.318, and no procedure exists to produce a new tag)
+  must be addressed.
+- **Diagnostics hardened (live-validated on the spine):** role-specific
+  sweeps added (registry GC-cron presence; hindsight dual-port healthz —
+  shared-era 8081 + coexistence-era 8082, pass-on-either; vault
+  /api/healthz); docker sudo fallback in engine autodetect (hindsight's
+  engine is root-owned, no group access for the ssh user); every run now
+  persists a timestamped report (default /var/lib/ea-diagnostics on the VM,
+  --out override; EA_NO_SAVE=1 disables). deploy-v2/diagnostics/ created
+  (runtime reports gitignored, deliberate evidence commits per the evidence
+  convention); the ea-diagnostics skill now instructs Tier B to point --out
+  into the repo's diagnostics dir. Live spine validation: vm-hindsight
+  self-report truthful (services green via the sudo fallback, dual-port
+  healthz PASS, persistence saved).
+- **ADR-0006 DRAFTED (owner review pending): image lifecycle.** Proposals:
+  D-img-versioning (immutable MAJOR.MINOR.PATCH tags, digest evidence),
+  D-img-refresh (refresh.sh — cache-bust per ledger 17, trivy, gate-before-
+  push), D-img-rollout (per-pair, one at a time, instant rollback),
+  D-img-cadence (event-driven: security/capability/floor — no calendar),
+  D-img-nonexec (platform images follow repo code changes, not refresh
+  cadence), D-img-gate (REFRESH-DRILL standing case). Build I1–I2 VM-free;
+  I3 live drill after the R3 reboot drill. Open: OQ-I1 tag scheme,
+  OQ-I2 refresh authorization.
+- **Registry verification recorded (owner question):** the initial-deploy
+  teardown CANNOT remove the executor images — teardown touches no registry
+  artifacts; the no-pull rule requires the pinned images for every
+  subsequent pair. Live catalog: 11 ea/* repos incl. ea/hermes-ephemeral:1.0.0
+  and ea/claude-coder:1.0.0. Caveat recorded: the workstation's local
+  .env.registry password is stale vs the live registry (401 from the
+  workstation; the registry VM's staged 0600 copy works) — re-sync at next
+  registry interaction, or let vault-first (ADR-0004) obsolete it.

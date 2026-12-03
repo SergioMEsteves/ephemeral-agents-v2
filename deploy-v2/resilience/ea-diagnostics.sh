@@ -127,15 +127,18 @@ container() {
   if [ "$ENGINE" = "podman" ]; then
     sudo -u "$ENGINE_USER" -i podman "$@"
   else
-    docker "$@"
+    $DOCKER_CMD "$@"
   fi
 }
 # Engine autodetect (no role config staged yet, or wrong default): if the
 # configured engine's query fails, try the other path before giving up.
 # Ledger: the execution VM is rootless podman — a docker default there must
 # self-correct, or every diagnostic reads as total failure.
+DOCKER_CMD="docker"
 detect_engine() {
-  if docker ps >/dev/null 2>&1; then ENGINE=docker; return 0; fi
+  if docker ps >/dev/null 2>&1; then ENGINE=docker; DOCKER_CMD="docker"; return 0; fi
+  # docker present but permission-denied for this user (no docker group) — sudo
+  if sudo -n docker ps >/dev/null 2>&1; then ENGINE=docker; DOCKER_CMD="sudo -n docker"; return 0; fi
   if sudo -u "$ENGINE_USER" -i podman ps >/dev/null 2>&1; then ENGINE=podman; return 0; fi
   return 1
 }
@@ -306,6 +309,37 @@ EOF
   fi
 }
 
+# ------------------------------------------------- section (c2): role-specific
+sweep_role_specific() {
+  case "$CONF_ROLE" in
+    registry)
+      if [ -f /etc/cron.d/ea-registry-retain ] || crontab -l 2>/dev/null | grep -q registry-retain; then
+        add PASS role "registry GC retain cron present"
+      else
+        add DEGRADED role "registry GC retain cron" "absent — unbounded tag growth (runbook §4)"
+      fi
+      ;;
+    hindsight)
+      # two candidate ports: the shared-era 8081 and the coexistence-era 8082
+      # (the first deployment's store lives on 8082; new estates use 8081)
+      code1="$(curl -s --max-time 6 -o /dev/null -w '%{http_code}' http://localhost:${PORT_HINDSIGHT:-8081}/healthz 2>/dev/null)"
+      code2="$(curl -s --max-time 6 -o /dev/null -w '%{http_code}' http://localhost:${PORT_HINDSIGHT_ALT:-8082}/healthz 2>/dev/null)"
+      if [ "$code1" = 200 ] || [ "$code2" = 200 ]; then
+        add PASS role "hindsight local /healthz → 200 (port ${code1:+${PORT_HINDSIGHT:-8081}}${code2:+ ${PORT_HINDSIGHT_ALT:-8082}})"
+      else
+        add FAIL role "hindsight local /healthz" "→ ${code1:-none}/${code2:-none} on both ports — memory store degraded (hydrate-without-memory boots; runbook §4)"
+      fi
+      ;;
+    vault)
+      code="$(curl -sk --max-time 6 -o /dev/null -w '%{http_code}' https://localhost:${PORT_VAULT:-443}/api/healthz 2>/dev/null)"
+      case "$code" in
+        200) add PASS role "vault local /api/healthz → 200" ;;
+        *)   add FAIL role "vault local /api/healthz" "→ HTTP ${code:-none} — vault degraded: no NEW credential minting (runbook §4)" ;;
+      esac
+      ;;
+  esac
+}
+
 # ------------------------------------------------- section (d): substrate
 sweep_substrate() {
   local v used tot
@@ -449,7 +483,17 @@ $ev"
 == runbook pointers ==
 $rb"
   printf '%s\n' "$body"
-  [ -n "$OUT" ] && printf '%s\n' "$body" > "$OUT"
+  # Persistence (D-diagnostic-tiers): every run leaves a timestamped trail.
+  # Default home /var/lib/ea-diagnostics (writable on any VM); the caller
+  # (CoS skill / operator) may override with --out — the Tier-B flow points
+  # --out at the project repo's deploy-v2/diagnostics/ so the trail lands
+  # where the evidence convention can adopt it. EA_NO_SAVE=1 disables.
+  if [ -z "$OUT" ] && [ "${EA_NO_SAVE:-}" != "1" ]; then
+    local diag_dir="${EA_DIAG_DIR:-/var/lib/ea-diagnostics}"
+    mkdir -p "$diag_dir" 2>/dev/null || diag_dir="/tmp"
+    OUT="$diag_dir/ea-diag-${CONF_ROLE:-unknown}-$(date -u +%Y%m%dT%H%M%SZ).log"
+  fi
+  [ -n "$OUT" ] && { printf '%s\n' "$body" > "$OUT" 2>/dev/null || true; [ -f "$OUT" ] && printf 'saved: %s\n' "$OUT"; }
   if printf '%s' "$ranked" | grep -q '^FAIL'; then exit 2
   elif printf '%s' "$ranked" | grep -q '^DEGRADED'; then exit 1
   else exit 0
@@ -468,6 +512,7 @@ fi
 
 sweep_services
 sweep_watchdog
+sweep_role_specific
 [ "$QUICK" = 1 ] || sweep_substrate
 [ "$QUICK" = 1 ] || sweep_work
 [ "$MODE" = "full" ] && sweep_connectivity

@@ -28,3 +28,7 @@ deploy-v2/teardown-evidence/
 deploy-v2/comm-check-evidence/
 deploy-v2/project/hosts.env.*
 !deploy-v2/project/hosts.env.example
+
+# diagnostic reports: runtime-ignored; committed deliberately as evidence
+deploy-v2/diagnostics/*
+!deploy-v2/diagnostics/README.md

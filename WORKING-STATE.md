@@ -789,3 +789,16 @@ this update written but UNCOMMITTED pending the owner's commit call
   in-container temporal probe, two-sample restart-loop check).
 - Remaining router-gated: R3/R4 drills (which also stage the boot units +
   watchdog the diagnostics reference).
+
+## Thirty-first update — diagnostics hardened on the spine; ADR-0006 drafted (2026-12-03)
+
+- Diagnostics: role-specific sweeps (registry GC cron, hindsight dual-port
+  healthz, vault healthz), docker sudo fallback, default report persistence
+  (/var/lib/ea-diagnostics, --out override), deploy-v2/diagnostics/ paper
+  trail (gitignored runtime, deliberate evidence commits), skill Tier-B
+  --out instruction. Live-validated on vm-hindsight (truthful sweep + save).
+- Registry permanence verified for the owner: teardown never touches the
+  registry; ea/hermes-ephemeral:1.0.0 + ea/claude-coder:1.0.0 live-verified
+  resident (11 ea/* repos). Workstation .env.registry password stale — noted.
+- ADR-0006 image lifecycle DRAFTED for owner review (I1–I2 VM-free on go;
+  I3 live drill post-R3). Open: OQ-I1 tag scheme, OQ-I2 refresh authorization.
