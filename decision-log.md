@@ -1235,3 +1235,19 @@ and consume business requirements and specifications, in BOTH directions
 - **Pre-rewrite backup branches:** `backup-pre-rafa-20261203` in each local
   clone (post-rewrite refs — created just before filtering; old hashes remain
   in local reflogs only).
+
+## 2026-12-03 — attribution policy: commits attribute to the owner only
+
+Owner directive (restated): the assistant performs all writing under the
+owner's direction and approval — it is a tool, not an author — so commit
+attribution must point at the owner only. Every commit's author/committer
+email in this repository is now `arvisdev@users.noreply.github.com`
+(git filter-repo email-only rewrite, force-pushed; no file content or
+commit-message changes). This closes the recurrence found today: commits
+made after the December 3 morning rewrite still carried
+`hermes@nousresearch.com` from the workstation's git config, which
+re-exposed the Rafa-Ross attribution path, plus one historical commit
+authored with the owner's personal Gmail. The workstation git identity
+(local and global) is set to the noreply address so future commits
+cannot regress. Author name fields are kept as-is (metadata labels,
+not attribution); AUTHORSHIP.md remains the intellectual-authority record.
