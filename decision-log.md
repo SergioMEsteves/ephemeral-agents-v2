@@ -1208,3 +1208,30 @@ and consume business requirements and specifications, in BOTH directions
   is a per-project declarable setting — added to the configuration-topic queue.
 - **Build impact:** lands with the project-template build (P1–P5, TP-TEMPLATE
   gate); build not started.
+
+## 2026-12-03 (second) — Rafa-Ross contributor attribution root-caused and removed (both repos)
+
+- **Symptom:** GitHub listed `Rafa-Ross` as a contributor on both repos despite
+  past "removal" passes claiming success.
+- **Wrong assumption (past passes):** that contributor identity is driven by the
+  commit AUTHOR NAME or by scrubbing IPs/hashes. It is not.
+- **Root cause:** GitHub attributes a commit to whatever account has VERIFIED
+  the commit's email address. `hermes@nousresearch.com` (Hermes's commit
+  email) is a verified email on the GitHub account `Rafa-Ross` — so every
+  commit signed with it (105 in the first-build repo, 55 in this repo) was
+  attributed to that account. The counts matched the per-email commit counts
+  exactly; confirmed via the commits API (`author.login: Rafa-Ross` on a
+  hermes-mail commit, `arvisdev` on a noreply commit).
+- **Rule now followed:** GitHub-facing commit metadata uses ONLY
+  `arvisdev@users.noreply.github.com` (the standing convention) — the email,
+  not the name, is the attribution key. Author name "Hermes Agent" stays
+  (authorship honesty per AUTHORSHIP.md; the name does not affect attribution).
+- **Fix:** `git filter-repo` email-callback rewrite in BOTH repos
+  (email-only; all trees and messages byte-identical), force-pushed
+  (this repo: `439302d` → `14ed6a7`; first-build repo: `c2649a7` → `6f3c41a`).
+  Verified: commits API attributes 196/196 and 130/130 commits to `arvisdev`;
+  zero `hermes@nousresearch.com` remains in either history. The
+  `/contributors` endpoint is GitHub-side cached and may lag up to ~24h.
+- **Pre-rewrite backup branches:** `backup-pre-rafa-20261203` in each local
+  clone (post-rewrite refs — created just before filtering; old hashes remain
+  in local reflogs only).
