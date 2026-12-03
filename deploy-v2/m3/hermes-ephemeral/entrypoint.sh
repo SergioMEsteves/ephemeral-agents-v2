@@ -30,21 +30,36 @@ TASK_PROMPT="${TASK_PROMPT:-}"   # lifecycle may omit it (spec-composed work pac
 
 START_MS="$(date +%s%3N)"   # container start (B1 boot-time origin)
 mkdir -p /work
-fail() { # fail <reason>  -> self-report with error, exit 2 (M2 surfaces + reaps)
-  printf '{"task_id":"%s","role":"","skills":[],"spec_received":false,"error":"%s","sources":{"agent_repo":false,"llm-wiki":"not-configured","hindsight":false}}\n' \
-    "$TASK_ID" "$1" > /work/self-report.json
+fail() { # fail <reason> [<detail>] -> structured self-report, exit 2 (M2 surfaces + reaps)
+  # E2 roster-drift: roster/pull failures carry status=failed + a distinct
+  # reason (roster_pull_failed / stale_ref) + detail naming the failed
+  # file/URL, through the SAME self-report channel the harness reads
+  # (D-stale-ref-policy) — roster drift is a first-class failure class.
+  local reason="$1" detail="${2:-}"
+  python3 - "$TASK_ID" "$reason" "$detail" <<PY > /work/self-report.json
+import json, sys
+task_id, reason, detail = sys.argv[1], sys.argv[2], sys.argv[3]
+print(json.dumps({
+    "task_id": task_id, "status": "failed", "reason": reason, "detail": detail,
+    "role": "", "skills": [], "spec_received": False,
+    "error": f"{reason}: {detail}",
+    "sources": {"agent_repo": False, "llm-wiki": "not-configured", "hindsight": False}}))
+PY
   exit 2
 }
 
 # 1. clone the agent roster (agent-roster; read token), then scrub the token from env
-[ -n "$AGENT_REPO_URL" ] || fail "AGENT_REPO_URL missing"
+[ -n "$AGENT_REPO_URL" ] || fail "roster_pull_failed" "AGENT_REPO_URL missing at spawn"
 CLONE_URL="${AGENT_REPO_URL/https:\/\//https:\/\/x-access-token:$GITHUB_READ_TOKEN@}"
+# SAFE_URL: the clone URL with the embedded token redacted — the ONLY form
+# allowed into reports/logs (a failure report must never carry the token).
+SAFE_URL="$(printf '%s' "$CLONE_URL" | sed "s#x-access-token:[^@]*@#x-access-token:<redacted>@#")"
 git clone --depth 1 "$CLONE_URL" /work/agents \
-  2>/dev/null || fail "agent repo unreachable or token rejected"
+  2>/dev/null || fail "roster_pull_failed" "clone failed (unreachable or token rejected): $SAFE_URL"
 unset GITHUB_READ_TOKEN
 
 # 2. resolve AGENT_REF via index.json -> load the agent's markdowns
-[ -f /work/agents/index.json ] || fail "index.json missing"
+[ -f /work/agents/index.json ] || fail "roster_pull_failed" "/work/agents/index.json missing after clone of $SAFE_URL"
 folder="$(python3 -c "
 import json,sys
 idx=json.load(open('/work/agents/index.json'))
@@ -53,10 +68,10 @@ for a in idx if isinstance(idx,list) else idx.get('agents',[]):
     if a.get('ref')==ref:
         print(a.get('folder','')); break
 else: sys.exit(1)
-")" || fail "index miss: AGENT_REF '$AGENT_REF' not in index.json"
-[ -n "$folder" ] || fail "index entry for '$AGENT_REF' has no folder"
+")" || fail "stale_ref" "AGENT_REF '$AGENT_REF' not in /work/agents/index.json (roster drift)"
+[ -n "$folder" ] || fail "stale_ref" "index entry for '$AGENT_REF' has no folder"
 for f in persona.md skill-and-tools.md behavioral-spec.md; do
-  [ -f "/work/agents/$folder/$f" ] || fail "malformed persona: $folder/$f missing"
+  [ -f "/work/agents/$folder/$f" ] || fail "roster_pull_failed" "malformed persona: $folder/$f missing"
 done
 
 # 2b. llm-wiki hydration: shallow-clone the git repo at boot (optional —
@@ -90,7 +105,7 @@ persona_files=""
 for f in persona.md skill-and-tools.md behavioral-spec.md; do
   [ -f "/work/agents/$folder/$f" ] && persona_files="$persona_files $f"
 done
-[ -n "$persona_files" ] || fail "persona markdowns missing from catalog hydration"
+[ -n "$persona_files" ] || fail "roster_pull_failed" "persona markdowns missing from catalog hydration (folder '$folder')"
 
 HINDSIGHT_OK="$hindsight_ok"
 BOOT_MS="$(( $(date +%s%3N) - START_MS ))"   # true boot: container start -> self-report ready

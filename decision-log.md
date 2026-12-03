@@ -1263,3 +1263,26 @@ convergence (WARN-only when the estate cannot reach time sources — an
 air-gapped estate records its own time source), and ea-diagnostics
 re-asserts NTPSynchronized on every sweep (already present). Owner
 directive context: edge-case resolution plan v2, Track A slice 1.
+
+## 2026-12-03 — Edge-case Track A: D-stale-ref-policy + partial-decomposition rule
+
+Owner-approved edge-case resolution plan v2 (Track A, repo-only slices).
+
+D-stale-ref-policy (E2, platform design §9.8): a work package whose
+agent_ref no longer resolves at execution time FAILS with a distinct
+reason (roster_pull_failed / stale_ref) via the executor's structured
+self-report, is surfaced to the owner on the board, and is NEVER silently
+re-routed — re-selection is a judgment act returning to the CoS. The
+hermes-ephemeral entrypoint now emits the structured failure report; the
+claude-coder entrypoint has no roster-pull path (unchanged); the contract
+suite gained four exact-match-semantics checks against the live catalog
+(20/20 green); a report-token-leak hazard introduced mid-slice was caught
+and fixed byte-level (SAFE_URL redaction before any report write).
+
+Partial-decomposition rule (E3, V2-M1-cos-design §6.8 + assertion 13):
+the CoS reconciles from its own durable state (working board + per-package
+submit ledger) — approved/submitted packages stand, task_ids never
+regenerated, the remainder is re-proposed for owner approval, ambiguous
+state fails safe to no-submit, the tracker gains no new write path.
+Assertion 13 is LIVE-INJECTION (estate-gated); VM-free part = design text
++ corpus fixture F14 (14 fixtures, self-check clean) + CoS profile rule 12.

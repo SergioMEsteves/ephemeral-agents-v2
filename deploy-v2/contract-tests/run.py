@@ -135,6 +135,36 @@ def test_catalog():
     check("catalog", "spec-files-resolvable", not missing,
           f"{len(missing)} unresolvable spec_refs")
 
+    # E2 exact-match semantics (the manager's ref resolution rule), asserted
+    # against the LIVE index with expectations derived from it — nothing here
+    # hardcodes which agents exist. Exact match = full-string equality on the
+    # entry's ref/role; a shorthand or absent ref must resolve to zero.
+    def exact_matches(candidate, field="ref"):
+        return [e for e in entries if e.get(field) == candidate]
+
+    first = entries[0]
+    pos_ref = first.get("ref", "")
+    pos_role = first.get("role", "")
+    if pos_ref:
+        m = exact_matches(pos_ref)
+        check("catalog", "exact-ref-matches-one",
+              len(m) == 1 and m[0].get("ref") == pos_ref,
+              f"ref '{pos_ref}' matched {len(m)} entries (want exactly 1)")
+    else:
+        check("catalog", "exact-ref-matches-one", False, "first entry has no ref")
+    shorthand = pos_ref.split("/")[-1] if "/" in pos_ref else pos_ref
+    check("catalog", "shorthand-ref-matches-zero", len(exact_matches(shorthand)) == 0,
+          f"shorthand '{shorthand}' matched {len(exact_matches(shorthand))} entries (want 0)")
+    check("catalog", "absent-ref-matches-zero", len(exact_matches("ephemeral-org/does-not-exist")) == 0,
+          f"absent ref matched {len(exact_matches('ephemeral-org/does-not-exist'))} entries (want 0)")
+    if pos_role:
+        m = exact_matches(pos_role, field="role")
+        check("catalog", "exact-role-matches-one",
+              len(m) == 1 and m[0].get("role") == pos_role,
+              f"role '{pos_role}' matched {len(m)} entries (want exactly 1)")
+    else:
+        check("catalog", "exact-role-matches-one", False, "first entry has no role")
+
 
 # ----------------------------------------------------------------- spawn-env
 UNGUARDED = re.compile(r"\$\{[A-Za-z_][A-Za-z0-9_]*\}")  # ${VAR} without :- default

@@ -445,3 +445,31 @@ The build reproduces the staged process end-to-end, with its own record:
    table for evidence cross-referencing.
 3. Post-rename, the affected structural assertions re-run under `ea`
    names before any new feature lands.
+
+### 9.8 Stale-ref policy (D-stale-ref-policy, EA-analysis E2, owner-accepted)
+
+When a submitted work package reaches execution and its `agent_ref` no
+longer resolves against the roster (roster drifted between proposal and
+execution), the task **fails as a first-class failure class** — never a
+bare exit code, never a silent substitute. Concretely:
+
+1. **The executor reports it structurally.** The hermes-ephemeral
+   entrypoint's persona/roster-pull failures (clone unreachable,
+   index.json missing, `agent_ref` absent from index.json, persona
+   markdowns malformed/missing) are written through the same
+   `/work/self-report.json` channel the harness already reads, with
+   `status: "failed"`, a distinct `reason` — `roster_pull_failed`
+   (pull/catalog problems) or `stale_ref` (the ref is absent from the
+   index) — and a `detail` naming the exact file or URL that failed.
+   The manager surfaces `status=failed` tasks to the owner on the board.
+2. **Never silently re-routed.** A stale ref is NOT auto-retried against
+   a different agent or an approximate ref match. Re-selection is a
+   judgment act (the agent's persona and skills are not fungible), so it
+   returns to the CoS, which re-proposes against the current roster for
+   the owner to approve — the same path as any other proposal.
+3. **The contract suite pins the semantics** that make this policy
+   exact: the catalog contract asserts the manager's exact-match
+   resolution against the live index (exact ref → exactly one entry;
+   shorthand → zero; syntactically-valid-but-absent ref → zero; role
+   exact-match → exactly one), so a stale ref can only ever produce the
+   structured failure above, never an accidental partial match.
