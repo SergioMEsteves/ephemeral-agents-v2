@@ -23,7 +23,10 @@ services:
       ea-net:
         aliases: [rabbitmq]   # bridge/worker/lifecycle resolve "rabbitmq" on ea-net
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      # run as the rabbitmq user: a root healthcheck can create a root-owned
+      # .erlang.cookie before the entrypoint drops privileges (eacces crash;
+      # fires immediately under rootless podman). See m0/FIXES-2026-11-25.md §5.
+      test: ["CMD", "su-exec", "rabbitmq", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 15s
 volumes:
   rabbitmq-data: {}
