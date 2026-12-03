@@ -4,7 +4,14 @@
 
 ## The people in the picture
 
-It helps to hold one picture in your head — an office, not a machine.
+![The office picture — you in charge at your desk, the Chief of Staff planning and managing, the plan of record on the wall that you both look at, and workers passing one at a time through the doorway, only after your approval](../../assets/ephemeral-agents-v2-plan-of-four.png)
+
+*It helps to hold one picture in your head — an office, not a machine.
+You at your desk; the Chief of Staff at its planning desk; the plan of
+record on the wall where you both look at it; and the workers, each
+carrying one job through the doorway and leaving when it's done. The
+arrow says the most important thing in the manual: work reaches the
+workers only after your approval.*
 
 - **You** — the person in charge. Every piece of work in the system traces back to something you asked for and something you approved.
 - **The Chief of Staff (the CoS)** — your resident assistant. It listens, asks clarifying questions when your request is ambiguous, breaks big requests into an itemized plan, and manages that plan from start to finish. It is steady, literal, and careful. It does not improvise its way past your approval — that is a feature.
