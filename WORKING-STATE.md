@@ -860,3 +860,13 @@ this update written but UNCOMMITTED pending the owner's commit call
   root beside the book PDF (`ephemeral-agents-v2-user-manual.pdf`) — both
   rendered editions now sit at the top level; README links both; the
   build-script output path updated to match.
+
+- Fix (same day, owner-reported): duplicate chapter titles in both PDFs —
+  the injected chapter heading plus the source file's own H1 rendered twice.
+  Fix: strip each source file's first H1 at build time. A second, subtler
+  duplicate remained on chapter start pages (the running page header
+  repeated the title directly above the identical heading; WeasyPrint's
+  named-page :first suppression did not take) — resolved by dropping the
+  running header entirely (page numbers stay). Verified: zero
+  duplicate-title pages in both PDFs (programmatic sweep + visual check of
+  a chapter opener in each). Book now 118 pages, manual 32.
