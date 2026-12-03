@@ -55,7 +55,16 @@ An approved-but-wrong plan costs a full cycle to unwind. A questioned plan costs
 
 ## The emergency exit
 
-One instruction overrides everything: **"Stop. Do not submit anything further."** It works at any moment, in any state, and the system is built to honor it — nothing in flight beyond the currently approved and submitted packages continues, and nothing new is submitted. After a stop, you and the Chief of Staff figure out the next plan together, from the current state, with nothing hidden.
+![The stop lever — one bold red lever that works from any state; the conversation pauses, work in transit halts at the lever's reach, and the library stands untouched with everything already finished](../../assets/ephemeral-agents-v2-the-stop-lever.png)
+
+*One instruction overrides everything: **"Stop. Do not submit anything
+further."** It works at any moment, in any state, and the system is
+built to honor it — nothing in flight beyond the currently approved and
+submitted packages continues, and nothing new is submitted. The picture
+shows why stopping is safe: the halted conveyor, the paused
+conversation — and the library, untouched, holding everything already
+finished. After a stop, you and the Chief of Staff figure out the next
+plan together, from the current state, with nothing hidden.*
 
 There is no scenario in which stopping costs you work: everything already completed is in the library, and everything already recorded is in the plan of record. Stop first; reconstruct second.
 
