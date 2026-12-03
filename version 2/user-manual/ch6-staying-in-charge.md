@@ -24,6 +24,14 @@ A piece of work is done when **its report has arrived** — not when a worker sa
 
 ## Where your work lives
 
+![Your project library — a large central cabinet that you open directly, with the Chief of Staff beside it keeping only small sticky-note pointers into it](../../assets/ephemeral-agents-v2-work-library.png)
+
+*The library is the large, solid thing in the middle; the assistant's
+notes are the small sticky notes around it — pointers into the library,
+not a replacement for it. You reach in and take the work directly. The
+strip at the bottom is the sentence to remember: if every sticky note
+vanished, all the work would remain.*
+
 All deliverables — documents, drafts, analyses, code — live in your **project library** (the project's repository). The assistant keeps notes _about_ the work in its memory system; those notes are pointers ("what was learned, where the result lives"), not the work itself. The consequence for you is simple: **you always hold the work.** If the assistant's memory were lost tomorrow, every deliverable would still be in the library.
 
 The same principle governs what the system knows about your project: documents live in the library; the memory system stores pointers to them. Nothing important exists only inside the assistant's head.
