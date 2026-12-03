@@ -934,3 +934,18 @@ this update written but UNCOMMITTED pending the owner's commit call
   Go build-cache strings; per the 2026-11-23 audit disposition).
 - Attribution records (README Authorship, AUTHORSHIP.md, NOTICE, LICENSE,
   skill author fields) deliberately retained per owner directive.
+
+## Thirty-eighth update — edge-case Track A closed repo-side (2026-12-03)
+
+- Owner-approved edge-case resolution plan v2. Track A slices landed:
+  E4 clock sync (D-clock-sync, chassis asserts, ADR-0005 addendum,
+  commit e3b3aae), E2 roster drift (D-stale-ref-policy, structured
+  executor failure report with token redaction, contract suite 20/20,
+  four exact-match checks vs the live catalog), E3 partial-decomposition
+  (V2-M1-cos-design §6.8 rule + LIVE-INJECTION assertion 13, corpus F14,
+  CoS profile rule 12).
+- Track B (E1 soak, E5 fail-and-resume, E6 compound spine loss) remains
+  DESIGNED-AWAITING-DRILL: hard preconditions are the router swap (P-1),
+  vault+board backup (P-2) before any vault-touching drill, gateway auth
+  fix (P-3) before the E2 live drill, disposable test pair + snapshots
+  (P-4). Never recorded as closed until the drills sign.

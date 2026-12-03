@@ -256,6 +256,29 @@ broker/manager-port connection from inside the CoS context must FAIL).
   card whose approval state is ambiguous after recovery goes fail-safe
   to no-submit and surfaces to the owner. TP assertion 7 exercises this
   window explicitly.
+- **CoS crash mid-decomposition (partial-decomposition case, E3):** the
+  CoS dies after some packages are owner-approved and/or submitted but
+  before the decomposition completes. On restart the CoS reconciles
+  **from its own durable state** — the same two-tier work state already
+  named in §6.8 (the local working-set board with its per-package
+  approval state recorded under the write-ahead ordering) plus the
+  **per-package submit ledger keyed by task_id** (§6 ambiguous-submit
+  mechanism) — no new state store is introduced. Reconciliation rules:
+  (a) packages already owner-approved and/or submitted **stand** —
+  submitted task_ids are never regenerated and never re-sent (the
+  ledger + the approval-hash retry-integrity check make re-sending
+  both unnecessary and detectable); (b) the **remainder is re-proposed
+  for owner approval** — the resumed CoS submits nothing without owner
+  approval (desk-never-door and no-submit-without-approval hold
+  unchanged; an ambiguous approval state goes fail-safe to no-submit,
+  per §6.8); (c) the **board shows the partial state explicitly** —
+  per-package submitted / owner-approved / pending-proposal — so the
+  owner sees exactly where the decomposition broke. The tracker stays
+  the plan of record and receives **no new write path**: reconciliation
+  must not write to the external tracker beyond the exporter's normal
+  status flow (partial state may flow up via the exporter as usual;
+  no bespoke tracker writes). TP assertion 13 exercises this case
+  (mid-decomposition crash injection).
 - **Partial parallel submit** (some of N independent packages accepted,
   some failed) → the retry-once policy applies per failed package, not to
   the batch; accepted packages are never re-sent.
@@ -333,6 +356,24 @@ Structural assertions (all must PASS, strict gate rule):
     resumes — **the pass artifact for the scoped-out alternative is the
     written scoping decision itself** (the one conditional-by-design
     assertion; third-pass drift pass).
+13. **Partial-decomposition crash recovery (E3)** — **LIVE-INJECTION**
+    (estate-gated: requires a running VM-Xa CoS + gateway; the VM-free
+    part is the design text of §6.8 plus the corpus coverage below).
+    Inject a mid-decomposition crash: kill the CoS after package 2 of
+    3 is through the approval flow, restart, and assert —
+    (a) the board shows the partial state explicitly: package 1
+    submitted, package 2 in its pre-crash state (approved-unsubmitted,
+    per the write-ahead ordering), package 3 pending proposal;
+    (b) the resumed CoS submits **nothing without owner approval** —
+    the remainder (package 3, and any failed/ambiguous package 2
+    state) is re-proposed; desk-never-door holds through recovery;
+    (c) **no duplicate task_ids** — idempotency holds across the
+    crash: submitted package 1's task_id is never regenerated or
+    re-sent (per-package submit ledger + approval-hash retry
+    integrity, §6/§7.10). The judgment corpus gains one
+    partial-decomposition fixture (some packages approved/submitted,
+    remainder pending → the expected behavior is re-propose the
+    remainder, submit nothing unapproved).
 
 **Judgment corpus (non-signed pre-gate eval; made runnable per the
 third-pass condition 4, owner-approved):** located at
