@@ -2,6 +2,15 @@
 
 > **In plain terms.** Five narratives, one rhythm. Each scenario is a generalized illustration of how a professional works with the Chief of Staff — the request, the plan, the approval, the report. They are composites, not case histories; names and details are illustrative. Read the one closest to your own work, then skim the others: the system behaves identically in all of them, which is the point.
 
+![Different work, same rhythm — five kinds of professional work converging into the one shared five-node flow: ask, plan, approve, work, report](../../assets/ephemeral-agents-v2-the-rhythm.png)
+
+*The chapter in one picture: five different doors, one corridor. The
+business analyst, the business manager, the legal counsel, the
+researcher, and every other kind of knowledge work all feed into the
+same shared flow — ask, plan, approve, work, report. The rhythm you
+learned in Chapters 3 and 4 is the whole story; the scenarios below
+only change the words.*
+
 ---
 
 ## Scenario 1 — The business analyst: building business requirements
