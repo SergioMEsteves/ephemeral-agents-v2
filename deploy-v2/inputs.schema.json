@@ -4,7 +4,7 @@
   "title": "Estate install inputs",
   "type": "object",
   "additionalProperties": false,
-  "required": ["estate", "machines", "ssh", "github", "model", "config", "ports"],
+  "required": ["estate", "machines", "projects", "ssh", "github", "model", "config", "ports"],
   "properties": {
     "estate": {
       "type": "object",
@@ -17,17 +17,35 @@
     },
     "machines": {
       "type": "array",
-      "minItems": 4,
-      "maxItems": 4,
+      "minItems": 5,
+      "maxItems": 5,
       "items": {
         "type": "object",
         "additionalProperties": false,
         "required": ["role", "name", "ip", "vmid"],
         "properties": {
-          "role": {"enum": ["front_of_house", "execution", "memory", "registry"]},
+          "role": {"enum": ["front_of_house", "execution", "memory", "registry", "vault"]},
           "name": {"type": "string", "pattern": "^[a-z0-9-]+$"},
           "ip": {"type": "string", "format": "ipv4"},
           "vmid": {"type": "integer", "minimum": 100, "maximum": 999999999}
+        }
+      }
+    },
+    "projects": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "tier", "vmid_xa", "ip_xa", "vmid_xb", "ip_xb"],
+        "properties": {
+          "name": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+          "tier": {"enum": ["xlg", "xsm"]},
+          "vmid_xa": {"type": "integer", "minimum": 100, "maximum": 999999999},
+          "ip_xa": {"type": "string", "format": "ipv4"},
+          "vmid_xb": {"type": "integer", "minimum": 100, "maximum": 999999999},
+          "ip_xb": {"type": "string", "format": "ipv4"}
         }
       }
     },

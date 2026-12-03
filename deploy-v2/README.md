@@ -66,3 +66,24 @@ route there. If a milestone install fails, re-run it: every `install.sh` is
 idempotent (safe to re-run against a partially configured host). For
 post-reboot orphans, `restart-stack.sh` brings the stack back in dependency
 order.
+
+## Simplified deployment path (ADR-0004 role scripts)
+
+The milestone `m0–m5` scripts below are the **gate/evidence harnesses**. The
+deployment path is the role scripts (D-deploy-roles):
+
+```
+deploy-v2/shared/{infisical,hindsight,registry}/install.sh   # shared spine (one VM each)
+deploy-v2/project/{xa,xb}/install.sh                          # one project = one (Xa, Xb) pair
+deploy-v2/deploy.sh        # orchestrator: dependency order, --only, --project,
+                           # --emit-script <name> (standalone per-project .sh), --check-only
+deploy-v2/comm-check.sh    # communication check ONLY (subsequent projects: no full suite)
+deploy-v2/teardown-project.sh  # remove a project + its pair (--destroy-vms opt-in)
+```
+
+Configuration: add the `vault` machine and `projects:` entries to
+`deploy-v2/inputs.yaml`, then `python3 render-inputs.py inputs.yaml --render`
+(writes `m0/hosts.env` and per-project `project/hosts.env.<name>`). Secrets
+are read from self-hosted Infisical (D-secret-vault); staged `.env` files are
+derived artifacts. Each component is idempotent with its own smoke suite;
+evidence lands in that component's `evidence/` at run time.

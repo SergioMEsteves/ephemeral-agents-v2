@@ -22,3 +22,9 @@ services/manager/manager
 # runtime test state
 .last-task-ids
 __pycache__/
+
+# orchestrator-level runtime evidence (populated at deploy/teardown time)
+deploy-v2/teardown-evidence/
+deploy-v2/comm-check-evidence/
+deploy-v2/project/hosts.env.*
+!deploy-v2/project/hosts.env.example

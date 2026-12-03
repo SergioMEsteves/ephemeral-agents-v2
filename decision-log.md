@@ -905,3 +905,55 @@ unnecessary. Decisions recorded in the rewritten
 - **Companion-record updates:** WORKING-STATE twenty-sixth update
   records the deliverable; the status header in
   `user-manual/README.md` carries the version and its gate.
+
+## 2026-12-02 — Simplified-deployment workflow built VM-free (owner directive)
+
+- **Trigger (owner):** the deployment workflow was specified (initial
+  validation: shared spine → first project pair → full system-test suite →
+  test-project teardown; subsequent projects: a dedicated .sh per VM pair
+  deploying without the full suite, comm-check only). Inspection found the
+  workflow designed in ADR-0004 but NOT built. The estate router is failing
+  IP assignment (replacement purchased), so **no new VMs and no teardown**
+  until it is fixed — everything buildable VM-free was built now, and
+  read-only checks ran against the existing VMs.
+- **Decision (owner):** GitHub is the Git/tracker integration for the
+  validation run (ADO/Jira remain designed swap-ins via ADR-0001; not built).
+- **Built (this entry, no VM contact):**
+  - `deploy-v2/shared/infisical/` — vault component (compose + TLS + LAN-only
+    UFW + per-project scopes + smoke suite; bootstrap-credential exception
+    enforced structurally; exit 42 bootstrap handoff on first run).
+  - `deploy-v2/shared/hindsight/` + `deploy-v2/shared/registry/` — the m4 and
+    S1 stacks refit to the shared-role shape (final-era state, vault-first
+    credentials with warned staged fallback, smoke suites per ADR-0004 §4).
+  - `deploy-v2/project/{xa,xb}/` — pair role scripts emitting FINAL-era state
+    in one pass (executor default, podman pasta alias, H2 wrapper assertion,
+    egress firewall service, per-project `ea-<name>-*` naming, OQ4
+    probe-then-declare), smoke suites including the coded end-to-end
+    acceptance (`--skip-e2e` defers execution to validation time).
+  - `deploy-v2/deploy.sh` — orchestrator (dependency order, `--only`,
+    `--project`, `--emit-script`, `--check-only`, verdict table).
+  - `deploy-v2/comm-check.sh` — the communication check: shared spine, pair
+    reachability, pair↔spine paths, gateway, broker queue + consumer,
+    `git ls-remote` (GitHub). No work execution.
+  - `deploy-v2/teardown-project.sh` — project removal per the
+    single-project rule (drain → down → vault scope delete → scope retired →
+    opt-in `--destroy-vms`/`--purge-volumes` → evidence).
+  - `deploy-v2/render-inputs.py` — `vault` machine role + `projects:` section
+    (schema extended); renders per-project `project/hosts.env.<name>` and the
+    active `project/hosts.env`.
+- **Verified statically:** `bash -n` on all nine scripts; schema + renderer
+  `--check` exit 0; de-identification grep clean (RFC 5737 only in tracked
+  files); `deploy.sh --check-only` all OK; `--emit-script` wrapper generated
+  and syntax-checked.
+- **Validated live (read-only):** `comm-check.sh` ran against the existing
+  estate — 9 PASS / 3 FAIL, every FAIL a true condition (vault not yet
+  deployed; vm-xb execution stack down — zero docker containers, podman
+  socket inactive, the known reboot-orphan class; restart pending owner call).
+  vm-xa trio Up 5 days + gateway 200; hindsight 8082 200; registry TLS 401;
+  all four VMs reach the router gateway. vm-xb's `.250` pasta alias confirmed
+  — Infisical at `.210` stands.
+- **Placeholder correction:** vm-vault is `192.0.2.16` per
+  IP-PLACEHOLDER-MAPPING.md (a draft used `.14`, the earlier-registry row).
+- **Not yet done (gated on the router):** P1–P6 execution — live smoke
+  suites, the full system-test suite, teardown execution, the first clean
+  5-VM deployment, N+1 onboarding.

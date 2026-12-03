@@ -1,0 +1,83 @@
+# project/xa — front-of-house: gateway + manager + CoS (final-era state)
+# ADR-0004 D-deploy-roles: this compose is the role's owned final state —
+# it is NOT a milestone replay (the m5-era compose stays the gate harness).
+# Naming: compose project + container names derive from PROJECT_NAME
+# (hosts.env), so project pairs coexist on one estate.
+#
+# Every ${VAR} here is a derived artifact of an Infisical vault read, staged
+# 0600 by xa/install.sh (D-secret-vault). No secret value is committed.
+name: ea-${PROJECT_NAME}-xa
+services:
+  gateway:
+    container_name: ea-${PROJECT_NAME}-gateway
+    image: "ea/gateway:${IMAGE_TAG}"
+    ports:
+      - "${PORT_PIPELINE_GATEWAY:-8083}:8080"   # the request entry point (engineer's desktop)
+    environment:
+      LISTEN: "0.0.0.0:8080"
+      MANAGER_API: "http://manager:8086"
+    depends_on:
+      manager:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080'"]
+      interval: 10s
+      retries: 12
+    restart: unless-stopped
+  manager:
+    container_name: ea-${PROJECT_NAME}-manager
+    image: "ea/manager:${IMAGE_TAG}"
+    environment:
+      RABBITMQ_URL: "amqp://ea:${RABBITMQ_PASS:?vault-read RABBITMQ_PASS}@${BROKER_HOST:?vault-read IP_XB}:5672"
+      AGENT_LIST_REPO: "${AGENT_LIST_REPO:?vault-read ROSTER_REPO}"
+      GITHUB_READ_TOKEN: "${AGENT_LIST_READ_TOKEN}"   # App installation token — read-only, per-project scope
+      EA_TASKS_QUEUE: "ea-tasks"                      # queue-direct publish (default exchange)
+      RESPONSE_QUEUE: "ea-tasks.response"
+      REPO_TARGET: "${DEMO_REPO:?vault-read DEMO_REPO}"
+      REPORTS_DIR: "/reports"
+    volumes:
+      - "/opt/ea/reports:/reports"   # human-report artifacts land here
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8086'"]
+      interval: 10s
+      retries: 12
+    restart: unless-stopped
+  # CoS — persistent Chief-of-Staff Hermes profile (final-era compose shape:
+  # the full M1 §5 allow-list + owner-amended keys + D12 durable state volume).
+  # Credentials are vault-sourced (D-secret-vault); a recreate never re-mints
+  # them by hand — re-run the install script and the vault read re-stages.
+  cos:
+    container_name: ea-${PROJECT_NAME}-cos
+    image: "ea/hermes-ephemeral:${IMAGE_TAG}"
+    entrypoint: /profile/cos-entrypoint.sh
+    init: true
+    ports:
+      - "${PORT_COS_BACKEND:-8084}:8080"   # the desktop's named remote connection (8083 is the gateway)
+    environment:
+      MODEL_API_BASE: "http://${IP_XB}:9999"
+      MODEL_API_TOKEN: "${LLM_PROXY_COS_TOKEN:?vault-read LLM_PROXY_COS_TOKEN}"
+      OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:?vault-read OPENROUTER_API_KEY}"
+      MODEL_DEFAULT: "${MODEL_DEFAULT:?source m0/hosts.env}"
+      ANTHROPIC_BASE_URL: "http://${IP_XB}:9999"
+      ANTHROPIC_API_KEY: "${LLM_PROXY_COS_TOKEN}"
+      GATEWAY_SESSION_TOKEN: "${COS_SESSION_TOKEN:?vault-read COS_SESSION_TOKEN}"
+      HERMES_DASHBOARD_SESSION_TOKEN: "${COS_SESSION_TOKEN}"   # same value — the bundled session-token provider's public-bind key
+      GATEWAY_API_TOKEN: "${COS_API_TOKEN:?vault-read COS_API_TOKEN}"
+      GATEWAY_URL: "http://gateway:8080"
+      HINDSIGHT_URL: "http://${IP_HINDSIGHT}:8082"
+      HINDSIGHT_WRITE_TOKEN: "${HINDSIGHT_WRITE_TOKEN:?vault-read HINDSIGHT_WRITE_TOKEN}"
+      # D12: profile home (board/sessions/skills) on the bind mount, not the
+      # container FS — a recreate otherwise wipes the board.
+      HERMES_HOME: "/state"
+      AGENTS_MD: "/profile/AGENTS.md"
+    volumes:
+      - "/opt/ea/cos/profile:/profile:ro"
+      - "/opt/ea/cos/profile/git-credentials:/root/.git-credentials:ro"
+      - "/opt/ea/cos/state:/state"
+      - "/opt/ea/cos/roster:/work/roster:ro"
+      - "/opt/ea/repos:/work/repos"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8080'"]
+      interval: 10s
+      retries: 12
+    restart: unless-stopped

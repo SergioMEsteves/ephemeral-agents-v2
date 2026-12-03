@@ -5,9 +5,12 @@
 > the same turn a decision is made or a step completes. Context lives HERE
 > (cheap, read once) — not in the conversation (expensive, resent every turn).
 
-*Last updated: 2026-12-01 (twenty-sixth) — user manual added as a
-standalone deliverable at VERSION 0.9 (owner-approved markdown;
-images pending — 1.0 gates on the owner's inserted images)*
+*Last updated: 2026-12-02 (twenty-seventh) — ADR-0004 deployment layer
+BUILT VM-free (shared spine + project pair role scripts + deploy.sh +
+comm-check + teardown-project + renderer projects section); GitHub confirmed
+as the validation-run integration; NO new VMs / teardown until the router is
+replaced; comm-check validated live 9/3 (xb stack down — restart pending
+owner call)*
 
 *Prior: 2026-11-29 (twenty-fifth) — project template +
 upload-incorporate path design recorded (PLANNED, build not started)*
@@ -58,6 +61,30 @@ verdict feasible/useful/successful, recommends build start). Design-side
 record now complete; the declare-start gate stands.*
 
 ## Current position
+## Twenty-seventh update — ADR-0004 deployment layer built VM-free (2026-12-02)
+
+- Owner directive: the simplified-deployment workflow (initial validation →
+  teardown; subsequent projects = dedicated .sh + comm-check only) is
+  specified; the router's IP-assignment failure blocks all new VMs and
+  teardown until the replacement arrives — so the entire layer was authored
+  and statically verified with zero VM contact. GitHub = validation-run
+  integration (owner).
+- New: `deploy-v2/shared/{infisical,hindsight,registry}/`,
+  `deploy-v2/project/{xa,xb}/`, `deploy-v2/deploy.sh` (orchestrator),
+  `deploy-v2/comm-check.sh`, `deploy-v2/teardown-project.sh`;
+  `render-inputs.py` gained the `vault` role + `projects:` section and emits
+  per-project `project/hosts.env.<name>`.
+- Verified: bash -n ×9, renderer + schema green, de-identification clean,
+  `--check-only` all OK, `--emit-script` wrapper round-trip. comm-check ran
+  live (read-only): 9 PASS / 3 TRUE-FAIL (vault future; vm-xb stack DOWN —
+  zero containers + podman socket inactive; restart-stack.sh available on
+  owner call). Estate: xa trio Up 5 days (gateway 200), hindsight 8082 200,
+  registry TLS 401, all VMs reach the router. vm-xb `.250` pasta alias live
+  → Infisical `.210` confirmed.
+- Remaining (router-gated): P1–P6 execution — live smoke suites, the full
+  system-test suite, test-project teardown, first clean 5-VM deployment
+  (wall-clock target < 1 h), N+1 onboarding, book ch14/ch16 revisions.
+
 
 - **User manual (2026-12-01, twenty-sixth):** standalone deliverable at
   `version 2/user-manual/` (README + 7 chapters, sibling of `book/`),
