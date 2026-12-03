@@ -11,6 +11,14 @@ You do not need a template. You need four ingredients, in any order:
 3. **The boundaries.** What is in scope, what is out, what must not be touched? "Do not contact vendors; use only our internal material" saves a whole round of correction later.
 4. **What "done" looks like.** How will you judge the result? "It's done when the three options each have a cost estimate and a recommendation." Giving your own acceptance test is the single highest-value habit in this chapter.
 
+![Anatomy of a good request — a request document with its four ingredients flagged: the outcome, the context, the boundaries, and what "done" looks like](../../assets/ephemeral-agents-v2-example-of-a-good-request.png)
+
+*The four ingredients, annotated on the request itself. Each flagged
+block is one ingredient — the outcome, the context, the boundaries, and
+what "done" looks like — with the side legend giving the one-line
+version of each. You don't need a template or a special form: you need
+these four things present, in any order, stated plainly.*
+
 ### A before-and-after
 
 > **Thin:** "Prepare something on the onboarding process."
