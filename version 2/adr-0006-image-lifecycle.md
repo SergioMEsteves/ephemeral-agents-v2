@@ -1,7 +1,17 @@
 # ADR-0006 — Image Lifecycle: executor refresh, versioning, and per-pair rollout
 
-**Status:** DRAFT v1 — owner review required before build (the versioning
-policy and cadence below are proposals, not decisions).
+**Status:** ACCEPTED (owner, 2026-12-03) — D-img-check-cron added at
+acceptance (24h upstream probe, notify-only; the check is automatic, the
+adopt is gated). OQ-I1 resolved: plain MAJOR.MINOR.PATCH image tags, the
+bundled upstream versions recorded in image labels + per-pair evidence.
+OQ-I2 resolved: refreshes are agent-proposed with owner approval; PATCH-level
+upstream bumps carry standing auto-approval; minor/major bumps are always
+explicit. Hermes-side pinning gap recorded at acceptance: the executor
+Dockerfile's HERMES_INSTALLER_URL default installs whatever the installer
+serves at build time (latest-at-build, unpinned) — the same tag built months
+apart can carry different code. Fix mandated by this ADR: the Hermes
+installer URL is pinned to a revision at build time (or the installed
+version is captured and asserted), closing the same-tag/different-bytes hole.
 **Date:** 2026-12-03
 **Origin:** Owner question after the initial-deployment planning: "when the
 initial deploy is torn down, do the Hermes Agent and Claude Code images

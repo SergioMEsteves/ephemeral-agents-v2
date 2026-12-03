@@ -56,3 +56,17 @@ interference. **Acceptance criteria:**
 Workflow expectation: drill logged PASS with both pairs isolated and
 concurrent work green; a FAIL names the colliding namespace or the
 missing cap.
+
+## WP-I1 — REFRESH-DRILL (TP-I3, ADR-0006 D-img-gate)
+
+Purpose: keep the refresh path as proven as deployment.
+
+1. `ea-img-check.sh` detects (or is forced to report) drift; the notice
+   carries the recorded→upstream pair.
+2. `refresh.sh <image> <canary-tag>` builds with `--no-cache`, passes trivy,
+   and gates on ONE pair (pair smoke + one E2E, `status: success`).
+3. Assert the OLD tag still deploys (rollback path intact) AND the new tag
+   passes the pair smoke + E2E.
+4. **Any manual fix-up command during the drill = FAIL** (same rule as the
+   reboot drills). Gate failure leaves the registry untouched — that IS the
+   pass condition for the negative path.

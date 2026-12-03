@@ -1081,3 +1081,43 @@ unnecessary. Decisions recorded in the rewritten
   .env.registry password is stale vs the live registry (401 from the
   workstation; the registry VM's staged 0600 copy works) — re-sync at next
   registry interaction, or let vault-first (ADR-0004) obsolete it.
+
+## 2026-12-03 (fourth) — ADR-0006 ACCEPTED and built (I1+I2, VM-free)
+
+- **Owner decisions:** ADR-0006 ACCEPTED with D-img-check-cron added at
+  acceptance (24h upstream probe, notify-only — the check is automatic, the
+  adopt is gated). OQ-I1: plain MAJOR.MINOR.PATCH image tags, bundled
+  upstream versions recorded in labels + evidence. OQ-I2: agent-proposed
+  refresh with owner approval; PATCH-level bumps standing-approved; MINOR/
+  MAJOR explicit.
+- **Built:**
+  - `deploy-v2/images/ea-img-check.sh` — the 24h probe: Hermes latest via
+    the GitHub releases API (the official installer installs from the
+    NousResearch/hermes-agent repo and tracks releases — an installer-script
+    VERSION grep was tried first and correctly degraded, the installer
+    carries no version declaration), Claude Code via the npm registry
+    dist-tags. Compares against `deploy-v2/images/versions.env`; on drift
+    emits REFRESH-AVAILABLE (logger + marker for the watchdog/dashboard
+    channel); probe-degraded (UNKNOWN) is reported, never a false alarm.
+  - `deploy-v2/images/refresh.sh` — the only path to a new tag: cache-bust
+    build (ledger 17), trivy, gate-before-push on ONE pair (pair smoke +
+    E2E; failure leaves the registry untouched), push, versions.env update,
+    rollback = the previous tag. Authorization gate per OQ-I2.
+  - `deploy-v2/images/versions.env` — the tracked canonical pins, seeded
+    with the initial deploy's recorded baseline (hermes 0.23.0,
+    claude-code 2.1.318, both tags 1.0.0).
+  - README with the cron install line; REFRESH-DRILL case (WP-I1) added to
+    the gate battery in resilience/GATES.md.
+- **The probe is live and already truthful:** first run reports
+  REFRESH-AVAILABLE — hermes recorded 0.23.0 → upstream v0.23.6;
+  claude-code recorded 2.1.318 → upstream 2.1.335. Two real refresh
+  candidates queued for the post-router validation window (the refresh run
+  itself is I3, gated on estate access).
+- **Acceptance-record finding:** the hermes executor Dockerfile's installer
+  default is LATEST-at-build (unpinned) — the same tag built months apart
+  can carry different Hermes code. The fix is mandated in the ADR (pin the
+  installer revision at build time or capture+assert the installed version);
+  refresh.sh always pins. The role-script default inherits the pin from
+  versions.env at the next build-host pass.
+- **I3 (REFRESH-DRILL live)** waits for estate access (post-router); the
+  two pending upstream refreshes make it the natural first drill.

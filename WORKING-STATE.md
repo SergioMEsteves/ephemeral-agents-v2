@@ -802,3 +802,15 @@ this update written but UNCOMMITTED pending the owner's commit call
   resident (11 ea/* repos). Workstation .env.registry password stale — noted.
 - ADR-0006 image lifecycle DRAFTED for owner review (I1–I2 VM-free on go;
   I3 live drill post-R3). Open: OQ-I1 tag scheme, OQ-I2 refresh authorization.
+
+## Thirty-second update — ADR-0006 accepted; image lifecycle built (2026-12-03)
+
+- ADR-0006 ACCEPTED (+D-img-check-cron; OQ-I1 semver tags; OQ-I2 gated
+  refresh w/ PATCH standing). Built VM-free: images/ea-img-check.sh (24h
+  probe, live-truthful — reports hermes 0.23.0→v0.23.6 and claude-code
+  2.1.318→2.1.335 drift), images/refresh.sh (cache-bust + trivy +
+  gate-before-push + rollback), images/versions.env (tracked canonical pins,
+  baseline seeded), images/README.md (cron line), WP-I1 REFRESH-DRILL in
+  GATES.md. Hermes-side unpinned-installer finding recorded; pin fix
+  mandated. I3 live drill post-router; the two upstream refreshes queued as
+  its first exercise.
