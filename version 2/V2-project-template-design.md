@@ -5,7 +5,7 @@
 
 ## 1. Goal
 
-A cloner of `ephemeral-agents-v2` today gets the platform (services, deploy layer) bundled with the
+A cloner of `ephemeral-agent-org` today gets the platform (services, deploy layer) bundled with the
 platform project's own design record. An adopter who wants to run the system for **their own company
 project** has no clean starting point and no defined place for their content. This design adds two
 things:

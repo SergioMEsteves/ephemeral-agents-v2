@@ -1,4 +1,4 @@
-# ephemeral-agents-v2
+# ephemeral-agent-org
 *.env
 .env.*
 inputs.yaml

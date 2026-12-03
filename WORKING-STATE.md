@@ -1,4 +1,4 @@
-# WORKING-STATE.md — ephemeral-agents-v2 session bootstrap
+# WORKING-STATE.md — ephemeral-agent-org session bootstrap
 
 > **Read this first in every new session.** This file is the living continuity
 > record: current state, decisions, open questions, next actions. Update it in

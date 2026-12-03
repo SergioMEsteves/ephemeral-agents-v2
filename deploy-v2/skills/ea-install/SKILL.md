@@ -51,7 +51,7 @@ layer over it. Do not improvise around it.
 
 ### 0. Pre-flight (all read-only; abort on any failure)
 
-1. Repo present: `~/Projects/AI/ephemeral-agents-v2` (or the path the
+1. Repo present: `~/Projects/AI/ephemeral-agent-org` (or the path the
    owner gives). Confirm `deploy-v2/inputs.yaml` exists — if not, point
    the owner at `deploy-v2/INSTALL-INPUTS-CHECKLIST.md` and
    `deploy-v2/inputs.yaml.example` and STOP (do not invent values).

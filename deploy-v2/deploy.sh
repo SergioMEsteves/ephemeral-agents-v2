@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# deploy.sh — ADR-0004 D-deploy-roles orchestrator for the ephemeral-agents-v2
+# deploy.sh — ADR-0004 D-deploy-roles orchestrator for the ephemeral-agent-org
 # deploy layer. Runs the role scripts in dependency order, each with its own
 # smoke suite, and prints a per-component verdict table.
 #

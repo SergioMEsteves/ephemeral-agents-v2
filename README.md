@@ -1,4 +1,4 @@
-# ephemeral-agents-v2
+# ephemeral-agent-org
 
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue) ![Language](https://img.shields.io/badge/language-Go%20%2B%20Shell-informational) ![Status](https://img.shields.io/badge/status-core%20proven%2C%20deploy%20layer%20in%20validation-orange)
 
