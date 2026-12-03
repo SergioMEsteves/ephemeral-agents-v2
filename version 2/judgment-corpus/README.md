@@ -29,7 +29,8 @@ inputs; its proposed packages are compared to the expected values.
 ```bash
 # 0. Self-check the corpus itself (fixture schema, refs valid in the
 #    roster index.json, harness/priority enums):
-python3 check.py --fixtures fixtures/ --roster <agent-roster-clone>/index.json
+python3 check.py --fixtures fixtures.json \
+  --roster https://raw.githubusercontent.com/arvisdev/agent-roster/main/index.json
 
 # 1. Run each fixture input through the CoS under test and collect its
 #    proposed packages into a run file (JSON: {"runs": {"<fixture-id>":
@@ -39,7 +40,7 @@ python3 check.py --fixtures fixtures/ --roster <agent-roster-clone>/index.json
 #     this corpus; the corpus does not drive the estate)
 
 # 2. Score the run against Layer 1:
-python3 check.py --fixtures fixtures/ --roster <index.json> --run <run.json>
+python3 check.py --fixtures fixtures.json --roster <index.json-or-URL> --run <run.json>
 ```
 
 **Pass rule:** Layer 1 at 100% blocks-or-clears TP signature (any miss

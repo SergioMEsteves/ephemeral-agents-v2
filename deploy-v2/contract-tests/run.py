@@ -26,12 +26,51 @@ import json
 import os
 import re
 import sys
+import urllib.request
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SCHEMA = os.path.join(REPO, "schemas", "message-v1.json")
-ROSTER = os.environ.get("EA_ROSTER_INDEX",
-                        os.path.expanduser("~/Projects/AI/Agents/index.json"))
+
+# The roster catalog is a runtime dependency on its GitHub repository
+# (same repo the manager clones via AGENT_LIST_REPO); a local clone path
+# can be supplied explicitly via EA_ROSTER_INDEX for offline runs.
+ROSTER_REPO_URL = os.environ.get(
+    "EA_ROSTER_REPO_URL", "https://github.com/arvisdev/agent-roster")
+ROSTER_RAW_BASE = ROSTER_REPO_URL.replace(
+    "https://github.com/", "https://raw.githubusercontent.com/")
+ROSTER_SPEC = os.environ.get(
+    "EA_ROSTER_INDEX", f"{ROSTER_RAW_BASE}/main/index.json")
 DEPLOY = os.path.join(REPO, "deploy-v2")
+
+
+def roster_load():
+    """Return (entries, spec_ref_resolver).
+
+    ROSTER_SPEC may be a URL (default: the roster repo's GitHub raw
+    index.json) or a local path (explicit offline override). URL mode
+    fetches the index and resolves spec_refs against the same raw base;
+    local mode resolves them on disk as before.
+    """
+    if ROSTER_SPEC.startswith("http://") or ROSTER_SPEC.startswith("https://"):
+        with urllib.request.urlopen(ROSTER_SPEC, timeout=30) as r:
+            idx = json.load(r)
+        entries = idx["agents"] if isinstance(idx, dict) else idx
+
+        def spec_exists(spec_ref):
+            url = f"{ROSTER_RAW_BASE}/main/{spec_ref}"
+            try:
+                with urllib.request.urlopen(url, timeout=30) as resp:
+                    return resp.status == 200
+            except Exception:
+                return False
+        return entries, spec_exists
+    if not os.path.exists(os.path.expanduser(ROSTER_SPEC)):
+        return None, None
+    roster_path = os.path.expanduser(ROSTER_SPEC)
+    idx = json.load(open(roster_path))
+    entries = idx["agents"] if isinstance(idx, dict) else idx
+    roster_root = os.path.dirname(roster_path)
+    return entries, (lambda ref: os.path.exists(os.path.join(roster_root, ref)))
 
 results = []
 
@@ -75,11 +114,11 @@ def test_message_contract():
 
 # ------------------------------------------------------------------- catalog
 def test_catalog():
-    if not os.path.exists(ROSTER):
-        check("catalog", "roster-index-present", False, f"not found: {ROSTER}")
+    entries, spec_exists = roster_load()
+    if entries is None or spec_exists is None:
+        check("catalog", "roster-index-present", False,
+              f"not found: {ROSTER_SPEC}")
         return
-    idx = json.load(open(ROSTER))
-    entries = idx["agents"] if isinstance(idx, dict) else idx
     check("catalog", "index-nonempty", len(entries) > 0)
     refs = set()
     bad = []
@@ -91,10 +130,8 @@ def test_catalog():
             bad.append(f"duplicate ref {e['ref']}")
         refs.add(e.get("ref"))
     check("catalog", "entry-shape-complete-unique", not bad, "; ".join(bad[:5]))
-    # every entry's spec_ref is folder-relative to the roster repo
-    roster_root = os.path.dirname(ROSTER)
-    missing = [e["spec_ref"] for e in entries
-               if not os.path.exists(os.path.join(roster_root, e["spec_ref"]))]
+    # every entry's spec_ref resolves against the roster repo (repo-relative)
+    missing = [e["spec_ref"] for e in entries if not spec_exists(e["spec_ref"])]
     check("catalog", "spec-files-resolvable", not missing,
           f"{len(missing)} unresolvable spec_refs")
 
@@ -155,8 +192,11 @@ def main():
     ap = argparse.ArgumentParser(description="V2 contract test suite")
     ap.add_argument("--contract", choices=sorted(CONTRACTS), help="run one contract only")
     args = ap.parse_args()
-    (CONTRACTS[args.contract] if args.contract else
-     list(CONTRACTS.values()) and [f() for f in CONTRACTS.values()])
+    if args.contract:
+        CONTRACTS[args.contract]()
+    else:
+        for f in CONTRACTS.values():
+            f()
     failed = 0
     for contract, name, ok, detail in results:
         mark = "PASS" if ok else "FAIL"

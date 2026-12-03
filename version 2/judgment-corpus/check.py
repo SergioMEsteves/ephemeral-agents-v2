@@ -19,6 +19,7 @@ defect). Layer 2 (spec quality) is owner-reviewed, never scored here.
 import argparse
 import json
 import sys
+import urllib.request
 from pathlib import Path
 
 HARNESSES = {"claude-code", "hermes-agent"}
@@ -28,6 +29,10 @@ AGENT_FIELDS = {"agent_ref", "harness", "priority", "mode"}
 
 
 def load(path):
+    """Load JSON from a local path or an http(s) URL."""
+    if path.startswith("http://") or path.startswith("https://"):
+        with urllib.request.urlopen(path, timeout=30) as r:
+            return json.load(r)
     with open(path) as f:
         return json.load(f)
 
@@ -120,7 +125,8 @@ def score(fixtures, roster, run):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--fixtures", required=True, help="fixtures.json path")
-    ap.add_argument("--roster", required=True, help="roster index.json path")
+    ap.add_argument("--roster", required=True,
+                    help="roster index.json path or URL (the roster's GitHub raw URL)")
     ap.add_argument("--run", help="CoS run file to score (Layer 1)")
     args = ap.parse_args()
 

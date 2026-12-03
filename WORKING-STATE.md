@@ -880,3 +880,21 @@ this update written but UNCOMMITTED pending the owner's commit call
   running header entirely (page numbers stay). Verified: zero
   duplicate-title pages in both PDFs (programmatic sweep + visual check of
   a chapter opener in each). Book now 118 pages, manual 32.
+
+## Thirty-fifth update — catalog dependency points at GitHub; contract-suite selector defect fixed (2026-12-03)
+
+- Owner directive: the roster catalog is a runtime dependency on its GitHub
+  repository, not the workstation clone. `deploy-v2/contract-tests/run.py`
+  now defaults `EA_ROSTER_INDEX` to the roster's GitHub raw `index.json`
+  (spec_refs verified over HTTP against the same repo) with a local-path
+  override for offline runs; `judgment-corpus/check.py` accepts a URL for
+  `--roster`; the corpus README examples updated (also fixing a wrong
+  `--fixtures fixtures/` example — the file is `fixtures.json`).
+- Latent defect found and fixed on the way (ledger 25): `run.py --contract`
+  selected the test function without calling it — single-contract runs
+  silently passed with zero checks. Dispatcher fixed; all four modes
+  verified (16/16 green full-run against GitHub; local override 3/3;
+  missing roster → FAIL + exit 1).
+- Verified live: contract suite green against
+  `raw.githubusercontent.com/arvisdev/agent-roster/main/index.json`
+  (22 entries), corpus self-check 13 fixtures / 0 errors against the URL.
