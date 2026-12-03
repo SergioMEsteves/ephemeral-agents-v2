@@ -928,7 +928,7 @@ this update written but UNCOMMITTED pending the owner's commit call
   logs — post-dating the 2026-11-23 publication sweep.
 - Fixed placeholder-forward (role-consistent per IP-PLACEHOLDER-MAPPING
   addendum) in tracked files, then across full git history via git
-  filter-repo --replace-text; zero LAN-literal-family and <home> matches
+  filter-repo --replace-text; zero real-LAN-literal and <home> matches
   in the rewritten object database outside the one documented historical
   Go binary (deploy/m0/go-sdk-smoke — untouched ELF evidence, paths are
   Go build-cache strings; per the 2026-11-23 audit disposition).
