@@ -1121,3 +1121,52 @@ unnecessary. Decisions recorded in the rewritten
   versions.env at the next build-host pass.
 - **I3 (REFRESH-DRILL live)** waits for estate access (post-router); the
   two pending upstream refreshes make it the natural first drill.
+
+## 2026-12-03 (fifth) — ADR-0007 ACCEPTED and built (O1–O3, VM-free)
+
+- **Owner directive:** circle-back on teardown of the initial set and the
+  build-out of project pairs 2, 3, 4… — each must start from a clean,
+  separate environment meeting the FULL agent-system requirements, and the
+  **project Git repository structure** is the core of that requirement
+  (owner-prompted: a repo without the manifest/behavioral-spec/verification
+  layers cannot accept agent work). Second exposure: the technical operator
+  was implicitly assumed to be the owner.
+- **ADR-0007 ACCEPTED:** D-scaffold (the stamped repo structure per the
+  committed template design §4), D-scaffold-validate (validated against the
+  MANAGER's actual manifest rules, not a shape copy), D-init
+  (init-project.sh), D-onboard (onboard-project.sh one-command flow, comm-
+  check only for projects 2+), D-clean-slate (mechanical zero-carryover TP
+  case), D-onboard-hitl (explicit AUTOMATED/HITL boundary: CoS proposes the
+  onboarding as work packages, owner approves — desk-never-door; HITL points
+  = declaration, plan approval, GitHub App install, Desktop paste),
+  D-operator + D-operator-docs (two trust tiers: operator build-host +
+  operator Desktop driving the skills from the operator's clone vs end-user
+  stateless Desktop + session token; book Special 5 + de-personalization).
+- **Built:**
+  - `project-template/` (23 files) + `validate-scaffold.py` (manager-rule
+    validator; --self-test stamps and validates a temp copy) +
+    `deploy-v2/init-project.sh` (stamp, placeholder substitution, validate,
+    optional git init, --check-only, refuses non-empty targets without
+    --force). Verified end-to-end: stamp of a legal-type project into a
+    temp dir → validator OK → git commit; negative test lists 4 failures;
+    idempotency + bad-type rejection behave as specified.
+  - `deploy-v2/onboard-project.sh` (steps a–h with an AUTOMATED/HITL column,
+    two explicit HITL pauses, --skip-pair/--attach-existing, evidence under
+    onboarding/evidence/) + `deploy-v2/onboarding/CLEAN-SLATE.md` (WP-O1:
+    fresh vault scope w/ prior-token 401 negative, zero cross-project
+    recall, namespace audit, no orphaned credentials, scaffold manifest-
+    valid) + RUNBOOK-V2-NEW-PROJECT re-aligned to the role-script path with
+    an honest status block.
+  - `version 2/book/special-5-the-operator-environment.md` (two-tier table,
+    from-nothing operator setup, credential boundaries, day-one
+    verification) + de-personalization pass (INSTALL-INPUTS-CHECKLIST,
+    check-workstation.sh echo text, RUNBOOK-V2-BUILD §1/S7) + book README
+    specials list.
+- **Verified:** bash -n ×3; validator --self-test OK; onboard --check-only
+  exit 0 with the verdict table; end-to-end stamp test green; RFC 5737
+  clean; evidence-dir gitignore confirmed.
+- **Open (recorded, resolved at O4):** exact Infisical scope-create endpoint
+  shape (verify against the deployed CE version); whether the Hindsight
+  scope-key registration has a real API or is convention-only. O4 (live
+  onboarding of project 2 + CLEAN-SLATE gate) is router-gated, converging
+  with ADR-0004 P6.

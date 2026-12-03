@@ -62,7 +62,7 @@ for host in "${ALL_HOSTS[@]}"; do
     target="poc@$host"
   fi
   ssh -o BatchMode=yes -o ConnectTimeout=10 "$target" true 2>/dev/null \
-    || fail "ssh key auth to '$target' failed — authorize your public key for that host (deploy-v2/README.md)"
+    || fail "ssh key auth to '$target' failed — authorize the operator's public key for that host (deploy-v2/README.md)"
   ok "ssh key auth to $target"
   # --- passwordless sudo (the VMs need it: netplan in m0, /etc/hosts in m4) ---
   if [[ "$host" != "$PVE_HOST" ]]; then

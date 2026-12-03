@@ -823,3 +823,18 @@ this update written but UNCOMMITTED pending the owner's commit call
   2.1.335) — drift detection is now running continuously, ahead of first
   deployment. The refresh runs themselves remain gated per ADR-0006 OQ-I2
   and are exercised at I3 (post-router).
+
+## Thirty-third update — ADR-0007 accepted; onboarding + operator track built (2026-12-03)
+
+- Owner circle-back: clean-slate project setup for pairs 2+ and the Git-repo
+  structure requirement; operator environment made explicit. ADR-0007
+  ACCEPTED (D-scaffold, D-scaffold-validate, D-init, D-onboard, D-clean-
+  slate, D-onboard-hitl, D-operator, D-operator-docs).
+- Built VM-free: project-template/ (23 files) + validate-scaffold.py
+  (manager-rule validator) + init-project.sh; onboard-project.sh +
+  onboarding/CLEAN-SLATE.md (WP-O1) + RUNBOOK-V2-NEW-PROJECT re-alignment;
+  book Special 5 (operator environment) + de-personalization of
+  INSTALL-INPUTS-CHECKLIST / check-workstation / RUNBOOK-V2-BUILD.
+- Verified: self-test, onboard --check-only, end-to-end stamp (legal type +
+  git), RFC 5737 clean. Open: Infisical scope-create endpoint shape +
+  Hindsight scope-key API (O4); O4 live onboarding router-gated.

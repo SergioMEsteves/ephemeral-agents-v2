@@ -1,0 +1,41 @@
+# project.yaml — the project manifest: the declared configuration the CoS
+# reads and the manager validates (V2-M1-cos-design.md §10; ADR-0007
+# D-scaffold). This file is the source of truth for the project's repo
+# layout and concurrency scope; changing it is a commit — versioned,
+# reviewable, in history.
+#
+# FIELDS THE MANAGER/PIPELINE READ:
+#   project             project name (any non-empty string)
+#   project_type        code | legal | business | research | custom
+#                       (declares the deliverables/ layout)
+#   isolation_tier      xlg | xsm  (xlg = dedicated VM; xsm = shared
+#                       small-project VM — ADR-0002)
+#   max_parallel_agents integer >= 1 — how many ephemeral agents may run
+#                       at once for this project (default 5)
+#   repos               declared repo layout; each entry: name, url, role
+#                       (primary | docs | infrastructure). Exactly ONE
+#                       primary. Multi-repo is a declared exception — a
+#                       submitted work package's repo_target must exist
+#                       here or the manager rejects it deterministically.
+#
+# Template values are placeholders: <project-name> and <project-type> are
+# substituted by deploy-v2/init-project.sh. No secrets belong in this
+# file — credentials live in the per-project vault scope (ADR-0004
+# D-secret-vault).
+
+project: <project-name>
+project_type: <project-type>
+isolation_tier: xlg
+max_parallel_agents: 5
+
+repos:
+  - name: <project-name>
+    url: github.com/example-corp/<project-name>
+    role: primary
+  # Multi-repo example (declare, don't assume — uncomment, rename, edit):
+  # - name: <project-name>-docs
+  #   url: github.com/example-corp/<project-name>-docs
+  #   role: docs
+  # - name: <project-name>-infra
+  #   url: github.com/example-corp/<project-name>-infra
+  #   role: infrastructure

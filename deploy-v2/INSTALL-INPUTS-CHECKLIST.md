@@ -25,7 +25,7 @@
 | # | Item | What to do | Used by | Staged at |
 |---|---|---|---|---|
 | B1 | PVE host reachable, `qm` available | The chassis stage provisions VMs from it | S0 | — |
-| B2 | **4 static LAN IPs** from your pool | One each for: front-of-house (CoS + gateway + manager), execution (broker, engine, workers), memory (Hindsight), registry (image store). Record the VMIDs next to them | every stage | `deploy-v2/m0/hosts.env` (copy from `hosts.env.example`; gitignored) |
+| B2 | **4 static LAN IPs** from the operator's pool | One each for: front-of-house (CoS + gateway + manager), execution (broker, engine, workers), memory (Hindsight), registry (image store). Record the VMIDs next to them | every stage | `deploy-v2/m0/hosts.env` (copy from `hosts.env.example`; gitignored) |
 | B3 | Name-resolution choice | PVE DNS entries vs `/etc/hosts` on every VM — pick one, record it in `deploy-v2/m0/decision-log.md`, never mix | cross-VM DNS (a dual-network DNS bug is a known ledger entry) | m0 decision-log |
 | B4 | SSH keypair + `poc` user | Key authorized on PVE + all VMs; `poc` user with passwordless sudo + docker group. Scripts SSH as `poc`, BatchMode only — no password prompts | every install script | VM `authorized_keys` |
 | B5 | Firewall plan | UFW on the VMs; note the ports that will be opened (gateway, CoS backend, registry, broker mgmt) per stage gates | S0/S1/S6 | applied per stage |
@@ -48,7 +48,7 @@
 | D2 | llm-proxy class tokens (executor / CoS) | S6 staging | `deploy-v2/m3/.env` / VM-Xa `cos.env` (0600) |
 | D3 | Hindsight write (CoS) / read (executors) tokens | S5 | `cos.env` / `deploy-v2/m4/.env` |
 | D4 | CoS session token (the Desktop's door key) | S6 | VM-Xa env (0600); pasted once into the Desktop connection (book Special 3) |
-| D5 | Dashboard publisher control choice | owner decision at build start | `deploy-v2/m2/.env` (HMAC if option A) |
+| D5 | Dashboard publisher control choice | operator decision at build start | `deploy-v2/m2/.env` (HMAC if option A) |
 
 ## E. Workstation tooling (build machine, not a VM)
 
@@ -81,11 +81,12 @@
 - [ ] (Recommended) Proxmox snapshot of the host/VMs immediately before stage 0 — trivial rollback if a stage goes sideways
 
 **Prefer not to type the build yourself?** Install the `ea-install`
-skill (`deploy-v2/skills/ea-install/` → your workstation agent's
-`~/.hermes/skills/`) and simply ask your Desktop agent to run the
-install — it executes this runbook stage by stage and stops at every
-gate for your approval. See book **Special 4** for the plain-language
-walkthrough.
+skill (`deploy-v2/skills/ea-install/` → the operator's workstation
+agent's `~/.hermes/skills/`) and simply ask the operator's Desktop
+agent to run the install — it executes this runbook stage by stage and
+stops at every gate for operator approval. See book **Special 4** for
+the plain-language walkthrough, and **Special 5** for the full
+operator-environment setup.
 
 **Then:** record everything in one file —
 `cp deploy-v2/inputs.yaml.example deploy-v2/inputs.yaml`, fill it in

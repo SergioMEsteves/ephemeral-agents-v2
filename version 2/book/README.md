@@ -71,6 +71,11 @@ parts:
   when to use the install skill, where it runs from (never a remote
   session), the setup, what a build day looks like, and what the agent
   will never do.
+- **The operator environment** — who the operator is against the end
+  user (the two-trust-tier split), setting up the build-host
+  workstation and the operator's own Desktop from nothing, the
+  credential separation rules, and the day-one verification
+  (ADR-0007, D-operator / D-operator-docs).
 
 ## Conventions
 
