@@ -814,3 +814,12 @@ this update written but UNCOMMITTED pending the owner's commit call
   GATES.md. Hermes-side unpinned-installer finding recorded; pin fix
   mandated. I3 live drill post-router; the two upstream refreshes queued as
   its first exercise.
+
+## Thirty-third update — 24h image-check cron live on the workstation (2026-12-03)
+
+- Owner approved. `ea-img-check.sh --quiet` installed as a daily 04:17 cron
+  on the build host (log: ~/.ea-imgcheck.log). Verified by a live run:
+  REFRESH-AVAILABLE (hermes 0.23.0 → v0.23.6; claude-code 2.1.318 →
+  2.1.335) — drift detection is now running continuously, ahead of first
+  deployment. The refresh runs themselves remain gated per ADR-0006 OQ-I2
+  and are exercised at I3 (post-router).
