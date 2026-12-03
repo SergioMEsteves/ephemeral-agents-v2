@@ -78,6 +78,7 @@ github:
     # (persona/skills/tools/constraints files + index.json); a valid seed
     # lives at deploy-v2/m5/agent-list-example/.
     roster: arvisdev/agent-roster
+    roster_ref: ""
     # EXAMPLE: wiki: acme-corp/llm-wiki  — the shared knowledge library.
     # May start nearly empty; executors shallow-clone it at boot.
     wiki: arvisdev/llm-wiki

@@ -173,7 +173,9 @@ def render_hosts_env(doc) -> str:
     ]
     g = doc["github"]
     lines += [f"GITHUB_ORG={g['org']}", f"GITHUB_APP_ID={g['app_id']}",
-              f"ROSTER_REPO={g['repos']['roster']}", f"WIKI_REPO={g['repos']['wiki']}",
+              f"ROSTER_REPO={g['repos']['roster']}",
+              f"ROSTER_REF={g['repos'].get('roster_ref', '')}",
+              f"WIKI_REPO={g['repos']['wiki']}",
               f"DEMO_REPO={g['repos']['demo']}", f"MODEL_PROVIDER={doc['model']['provider']}",
               f"MODEL_DEFAULT={doc['model']['default_model']}"]
     return "\n".join(lines) + "\n"
@@ -215,6 +217,7 @@ def render_project_hosts_env(doc, project) -> str:
         "",
         f"GITHUB_ORG={g['org']}",
         f"ROSTER_REPO={g['repos']['roster']}",
+        f"ROSTER_REF={g['repos'].get('roster_ref', '')}",
         f"WIKI_REPO={g['repos']['wiki']}",
         f"DEMO_REPO={g['repos']['demo']}",
         f"MODEL_PROVIDER={doc['model']['provider']}",

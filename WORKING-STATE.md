@@ -898,3 +898,23 @@ this update written but UNCOMMITTED pending the owner's commit call
 - Verified live: contract suite green against
   `raw.githubusercontent.com/arvisdev/agent-roster/main/index.json`
   (22 entries), corpus self-check 13 fixtures / 0 errors against the URL.
+
+## Thirty-sixth update — catalog contract documented; roster provenance pinned in deploy inputs (2026-12-03)
+
+- Owner directive follow-on (catalog stays an external dependency): the
+  catalog contract is now stated as the system's own fact in
+  `version 2/V2-agent-catalog-contract.md` — index.json shape, the
+  lowercase runtime trio vs the uppercase authoring set, exact-match
+  role/ref matching, per-component consumption, provenance pinning, and
+  the build-your-own path from `deploy-v2/m5/agent-list-example/`.
+  RUNBOOK-V2-BUILD and INSTALL-INPUTS-CHECKLIST now point at it instead
+  of "the roster repository's own layout doc".
+- Provenance pin: optional `roster_ref` (branch/tag/commit) added to
+  `github.repos` in inputs (schema + example + test + local inputs),
+  rendered as `ROSTER_REF` into both hosts.env files; the xa install
+  script clones the CoS roster checkout at that ref when set and records
+  `catalog: <repo>@<ref>` in the install log and the staged `.env`.
+  Empty ref = default branch, logged as `<default-branch>`.
+- Verified: renderer valid + hosts.env re-rendered (ROSTER_REF present),
+  contract suite 16/16, `deploy.sh --check-only` OK on all touched
+  scripts, clone-command branch logic exercised for ref-set and ref-empty.

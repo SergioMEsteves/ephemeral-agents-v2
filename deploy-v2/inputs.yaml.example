@@ -78,6 +78,10 @@ github:
     # (persona/skills/tools/constraints files + index.json); a valid seed
     # lives at deploy-v2/m5/agent-list-example/.
     roster: example-corp/agent-roster
+    # EXAMPLE: roster_ref: v1.2.0  — OPTIONAL pin (branch, tag, or commit) the
+    # catalog is validated against; recorded in the install log and staged
+    # .env as provenance. Leave empty to track the repo's default branch.
+    roster_ref: ""
     # EXAMPLE: wiki: acme-corp/llm-wiki  — the shared knowledge library.
     # May start nearly empty; executors shallow-clone it at boot.
     wiki: example-corp/llm-wiki

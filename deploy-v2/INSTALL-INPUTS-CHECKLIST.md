@@ -34,7 +34,7 @@
 
 | # | Item | What to do | Used by | Staged at |
 |---|---|---|---|---|
-| C1 | **Roster repo** (the agent catalog, e.g. `agent-roster`) | Must exist with its layout contract (persona/skills/tools/constraints files + `index.json`); seed example at `deploy-v2/m5/agent-list-example/` | CoS reads it; executors hydrate persona from it | read token → executor spawn env |
+| C1 | **Roster repo** (the agent catalog, e.g. `agent-roster`) | Must follow the catalog contract (`version 2/V2-agent-catalog-contract.md`: `index.json` + per-agent folders with the lowercase runtime trio); seed example at `deploy-v2/m5/agent-list-example/` | CoS reads it; executors hydrate persona from it | read token → executor spawn env |
 | C2 | **llm-wiki repo** (shared knowledge library) | Must exist (can start nearly empty) | executors shallow-clone at boot | read token → executor spawn env |
 | C3 | **Demo/target repo** | The repo coder-style tasks will actually edit; must have the GitHub App installed (A4) | coder executor clone → branch → push | per-task App tokens (auto) |
 | C4 | **Model/provider key** (e.g. OpenRouter) | Held by the llm-proxy only — the CoS and executors never hold it directly | llm-proxy signs model calls | `deploy-v2/m3/.env` (executor class) + VM-Xa `cos.env` (CoS class) |

@@ -38,7 +38,7 @@ Per-project replication is `RUNBOOK-V2-NEW-PROJECT.md`.
 | PVE host + 4 static LAN IPs (front-of-house, execution, memory, registry) | one pool; record the name-resolution choice (PVE DNS vs /etc/hosts) in `deploy-v2/m0/decision-log.md` |
 | SSH keypair; `poc` user authorized on PVE + all VMs, passwordless sudo | scripts SSH as `poc`, BatchMode only |
 | GitHub App (id + private key) | reuse the estate's `ephemeral-agents-poc` App if rebuilding the same org; a brand-new org needs a ~5-minute manual App setup |
-| Roster repo (`agent-roster` / `available-agent-list`) + read token | layout contract: the roster repository's own layout doc; example seed in `deploy-v2/m5/agent-list-example/` |
+| Roster repo (`agent-roster` / `available-agent-list`) + read token | catalog contract: `version 2/V2-agent-catalog-contract.md`; example seed in `deploy-v2/m5/agent-list-example/` |
 | llm-wiki repo + read token | shallow-cloned by executors at boot |
 | Embedding provider key (optional) | omit → zero-vector fallback (reads degenerate but work) |
 | TTL/cap values | `EA_TTL_DEFAULT`, team cap |

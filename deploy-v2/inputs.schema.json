@@ -73,6 +73,7 @@
           "required": ["roster", "wiki", "demo"],
           "properties": {
             "roster": {"type": "string", "pattern": "^[^/]+/[^/]+$"},
+            "roster_ref": {"type": "string"},
             "wiki": {"type": "string", "pattern": "^[^/]+/[^/]+$"},
             "demo": {"type": "string", "pattern": "^[^/]+/[^/]+$"}
           }

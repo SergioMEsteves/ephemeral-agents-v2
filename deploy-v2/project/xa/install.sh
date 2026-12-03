@@ -148,7 +148,15 @@ stage_assets() {
   ssh "$VM_XA" "sudo cp /tmp/AGENTS.md $STAGE_DIR/AGENTS.md && sudo cp /tmp/cos-entrypoint.sh $STAGE_DIR/cos-entrypoint.sh \
     && sudo mv $STAGE_DIR/AGENTS.md $STAGE_DIR/cos-entrypoint.sh /opt/ea/cos/profile/ \
     && sudo chmod 755 /opt/ea/cos/profile/cos-entrypoint.sh && rm -f /tmp/AGENTS.md /tmp/cos-entrypoint.sh"
-  ssh "$VM_XA" "test -d /opt/ea/cos/roster/.git || git clone --depth 1 https://github.com/${GITHUB_ORG:-arvisdev}/${ROSTER_REPO##*/}.git /opt/ea/cos/roster" \
+  # Roster catalog provenance: repo@ref is recorded in the install log and
+  # the staged .env so every gate names the catalog state it ran against.
+  log "catalog: ${ROSTER_REPO:-agent-roster}@${ROSTER_REF:-<default-branch>}"
+  local clone_cmd="test -d /opt/ea/cos/roster/.git || git clone --depth 1"
+  if [ -n "${ROSTER_REF:-}" ]; then
+    clone_cmd="$clone_cmd --branch $ROSTER_REF"
+  fi
+  clone_cmd="$clone_cmd https://github.com/${GITHUB_ORG:-arvisdev}/${ROSTER_REPO##*/}.git /opt/ea/cos/roster"
+  ssh "$VM_XA" "$clone_cmd" \
     || warn "roster checkout failed (CoS serves a stale roster until it succeeds)"
   rsync -az "$PROJ/xa/compose.yaml" "$VM_XA:$STAGE_DIR/compose.yaml"
 
@@ -163,6 +171,7 @@ stage_assets() {
     printf 'BROKER_HOST=%s\n' "$IP_XB"
     printf 'PORT_PIPELINE_GATEWAY=%s\nPORT_COS_BACKEND=%s\n' "$PORT_PIPELINE_GATEWAY" "$PORT_COS_BACKEND"
     printf 'AGENT_LIST_REPO=https://github.com/%s/%s.git\n' "${GITHUB_ORG:-arvisdev}" "${ROSTER_REPO:-arvisdev/agent-roster}"
+    printf 'ROSTER_REF=%s\n' "${ROSTER_REF:-}"
     printf 'DEMO_REPO=%s\n' "${DEMO_REPO:?DEMO_REPO not set in hosts.env}"
     printf 'MODEL_DEFAULT=%s\n' "${MODEL_DEFAULT:?MODEL_DEFAULT not set in hosts.env}"
     printf 'RABBITMQ_PASS=%s\n' "$(vault_get RABBITMQ_PASS)"
