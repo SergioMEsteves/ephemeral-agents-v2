@@ -199,10 +199,10 @@ github_side() {
       [ -n "$token" ] || die "issue-token.sh produced no token (check key + installation_id, M3 §1c)"
       # installation tokens are repo-scoped — verify against the catalog repo
       # (contents:read), not /user (which always 403s for an installation token)
-      local code; code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: token $token" "https://api.github.com/repos/arvisdev/${CATALOG_REPO:-agent-roster}/contents/")"
+      local code; code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: token $token" "https://api.github.com/repos/${GH_OWNER:-arvisdev}/${CATALOG_REPO:-agent-roster}/contents/")"
       [ "$code" = "200" ] || die "issued token did not authenticate (HTTP $code on catalog repo contents)"
       ssh "$VM_XB" "sudo bash -c 'set -a; . /opt/ea/secrets/m3.env; set +a; APP_KEY_PATH=/opt/ea/secrets/app-key.pem bash -s -- --revoke-last'" < "$M3/issue-token.sh" >/dev/null 2>&1 || true
-    code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: token $token" "https://api.github.com/repos/arvisdev/${CATALOG_REPO:-agent-roster}/contents/")"
+    code="$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: token $token" "https://api.github.com/repos/${GH_OWNER:-arvisdev}/${CATALOG_REPO:-agent-roster}/contents/")"
     log "§1   token revocation check: HTTP $code (expected 401/403)"
     [ "$code" != "200" ] || warn "token still valid after revoke — GitHub App installation tokens expire at 1 h max (M3 §7)"
   else
@@ -232,7 +232,8 @@ build_and_load() {
   docker save "ea/hermes-ephemeral:$IMAGE_TAG" "ea/claude-coder:$IMAGE_TAG" | ssh "$VM_XB" "$(xb_engine) load"
   # llm-proxy twin for the ea estate (M3 §2a): executors on ea-net reach
   # 'llm-proxy' via the network alias — the first organization's proxy (poc-net) stays untouched.
-  ssh "$VM_XB" "sudo mkdir -p /opt/ea/llm-proxy && sudo cp /opt/poc/llm-proxy/proxy.js /opt/ea/llm-proxy/proxy.js 2>/dev/null || true"
+  ssh "$VM_XB" "sudo mkdir -p /opt/ea/llm-proxy && sudo chown \"\$(id -un)\" /opt/ea/llm-proxy"
+  rsync -az "$M3/llm-proxy/compose.yaml" "$VM_XB:/opt/ea/llm-proxy/compose.yaml"
   rsync -az "$M3/llm-proxy/proxy.js" "$VM_XB:/opt/ea/llm-proxy/proxy.js"
   ok "§2 executor images built + loaded (llm-proxy staged)"
 }
@@ -259,6 +260,14 @@ stage_m3_secrets() {
   local missing_keys
   missing_keys="$(ssh "$VM_XB" "for k in GITHUB_APP_ID INSTALLATION_ID MODEL_DEFAULT; do grep -q \"^\$k=\" /opt/ea/secrets/m3.env || echo \$k; done" || true)"
   [ -z "$missing_keys" ] || die "m3.env missing keys (staged from the estate's secrets — verify /opt/ea/secrets/m3.env): $missing_keys"
+  if ssh "$VM_XB" "test -f /opt/ea/secrets/llm-proxy.env"; then
+    ssh "$VM_XB" "sudo chmod 600 /opt/ea/secrets/llm-proxy.env && sudo chown poc:poc /opt/ea/secrets/llm-proxy.env"
+    xb_own_staged /opt/ea/llm-proxy/compose.yaml /opt/ea/llm-proxy/proxy.js
+    ssh "$VM_XB" "cd /opt/ea/llm-proxy && $(xb_engine) compose up -d --force-recreate" || die "llm-proxy up failed"
+    ok "§2\" llm-proxy up from the deploy tree (/opt/ea/llm-proxy, :9999, alias llm-proxy)"
+  else
+    warn "no /opt/ea/secrets/llm-proxy.env — llm-proxy not started (CoS path needs it at S6)"
+  fi
   ok "§2\" M3 secrets staged (key + m3.env + token script; values never printed)"
 }
 
@@ -371,7 +380,7 @@ gate_tests() {
     # B4 coder real work
     if [ -n "${PROJECT_LOCAL_DIR:-}" ] && [ -d "$PROJECT_LOCAL_DIR" ]; then
       task_id="m3b-$(date +%H%M%S)"
-      if bash "$REPO_ROOT/deploy-v2/m2/tests/run-task.sh" "{\"task_id\":\"$task_id\",\"executor\":\"coder\",\"agent_ref\":\"ephemeral-org/eph-backend-engineer\",\"agent_repo_url\":\"https://github.com/$CATALOG_REPO\",\"repo_folder\":\"ephemeral-org/eph-backend-engineer\",\"task_prompt\":\"add a /healthz handler to the ea-demo Go service: respond 200 'ok' on /healthz\",\"behavioral_spec\":\"WP-C01\",\"repo_target\":\"repos/$PROJECT_REPO\",\"requester\":\"m3-b4\",\"ttl_s\":600}" >/dev/null 2>&1; then
+      if bash "$REPO_ROOT/deploy-v2/m2/tests/run-task.sh" "{\"task_id\":\"$task_id\",\"executor\":\"coder\",\"agent_ref\":\"ephemeral-org/eph-backend-engineer\",\"agent_repo_url\":\"https://github.com/${GH_OWNER:-arvisdev}/${CATALOG_REPO:-agent-roster}\",\"repo_folder\":\"ephemeral-org/eph-backend-engineer\",\"task_prompt\":\"add a /healthz handler to the ea-demo Go service: respond 200 'ok' on /healthz\",\"behavioral_spec\":\"WP-C01\",\"repo_target\":\"repos/$PROJECT_REPO\",\"requester\":\"m3-b4\",\"ttl_s\":600}" >/dev/null 2>&1; then
         git -C "$PROJECT_LOCAL_DIR" fetch origin "task/$task_id" 2>/dev/null || true
         if git -C "$PROJECT_LOCAL_DIR" log --oneline "origin/task/$task_id" >/dev/null 2>&1; then
           echo "B4 coder: commit exists on origin/task/$task_id : PASS"

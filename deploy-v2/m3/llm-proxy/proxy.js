@@ -3,9 +3,15 @@
 // - injects provider pinning so the anthropic-compat translation is deterministic
 // - SANITIZE: deletes the non-standard `is_error` field from tool_result content
 //   blocks (OpenRouter 422 "no such field: 'is_error'"); recursive over messages
-// - forwards everything else to https://openrouter.ai
+// - forwards everything else to LLM_UPSTREAM (default https://openrouter.ai)
+// - LLM_UPSTREAM_KEY (optional): the proxy signs upstream calls itself, so
+//   clients (CoS) never hold the provider key (M1 §5); else client x-api-key passes through
+// - provider pinning is OpenRouter-only (other routers reject the field)
 const http = require('http');
 const https = require('https');
+const UPSTREAM = (process.env.LLM_UPSTREAM || 'https://openrouter.ai').replace(/\/$/, '');
+const UPKEY = process.env.LLM_UPSTREAM_KEY || '';
+const IS_OR = /openrouter\.ai/.test(UPSTREAM);
 
 function sanitize(obj) {
   if (Array.isArray(obj)) { obj.forEach(sanitize); return obj; }
@@ -26,13 +32,13 @@ const H = http.createServer((req, res) => {
     let out = body;
     try {
       const j = JSON.parse(body.toString());
-      if (j.model && !j.provider) j.provider = { order: ['friendli'], allow_fallbacks: false };
+      if (IS_OR && j.model && !j.provider) j.provider = { order: ['friendli'], allow_fallbacks: false };
       if (Array.isArray(j.messages)) sanitize(j.messages);
       out = Buffer.from(JSON.stringify(j));
     } catch (e) {}
-    const up = https.request('https://openrouter.ai' + req.url, {
+    const up = https.request(UPSTREAM + req.url, {
       method: req.method,
-      headers: { 'content-type': 'application/json', 'x-api-key': req.headers['x-api-key'], 'anthropic-version': req.headers['anthropic-version'], 'accept': req.headers['accept'] }
+      headers: { 'content-type': 'application/json', 'x-api-key': UPKEY || req.headers['x-api-key'], 'anthropic-version': req.headers['anthropic-version'], 'accept': req.headers['accept'] }
     }, ur => {
       res.writeHead(ur.statusCode, { 'content-type': ur.headers['content-type'] || 'application/json' });
       ur.pipe(res);
@@ -41,4 +47,4 @@ const H = http.createServer((req, res) => {
     up.end(out);
   });
 });
-H.listen(9999, () => console.log('llm-proxy v3 up (sanitize)'));
+H.listen(9999, () => console.log('llm-proxy v3 up (sanitize) upstream=' + UPSTREAM + (UPKEY ? ' (server-side key)' : '')));
