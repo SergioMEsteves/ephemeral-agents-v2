@@ -739,3 +739,26 @@ this update written but UNCOMMITTED pending the owner's commit call
   `src/` and `tests/` removed. Routing table and decision-log addendum
   updated (D-requirements-layer, D-verification-layer,
   D-deliverables-declared).
+
+## Twenty-eighth update — vm-xb execution stack restored; restart-stack.sh hardened (2026-12-03)
+
+- Owner approved the restart. The first `restart-stack.sh` run surfaced two
+  defects (both fixed and committed with this update): (1) the broker compose
+  (`m0/rabbitmq`) was NOT in the restart path — rabbitmq stayed down and the
+  bridge had nothing to consume; the script now brings the broker FIRST
+  (step 0/5). (2) The verify block called the local-only `xb_engine` helper
+  remotely (`xb_engine: command not found`), masking verification.
+- Manual dependency-order recovery executed live: rabbitmq → temporal →
+  worker → bridge (the temporal-cold-postgres race reproduced once and
+  cleared on the converged re-run). Final state verified: 7 containers Up
+  (rabbitmq healthy, temporal healthy, postgres healthy, bridge, lifecycle,
+  worker, llm-proxy), `ea-tasks` 1 consumer / 0 backlog, `ea-tasks.response`
+  1 consumer, worker registered on the task queue, gateway :8083 → 200.
+- restart-stack.sh reworked: engine prefix resolved once and interpolated
+  locally (`sudo -u poc -i` LOGIN shell — bare sudo inherits an unreadable
+  HOME; `-i` alone resets cwd so the `cd` must ride inside), ssh one-liners
+  for all remote blocks (ssh collapses newlines), verify now asserts
+  containers + queues + worker and gates the OK line on exit code. Re-run
+  against the live stack: all steps converge, verify green, EXIT=0.
+- Note: `podman compose` on vm-xb delegates to the docker-compose provider
+  (podman-compose shim) — cosmetic warnings only.
