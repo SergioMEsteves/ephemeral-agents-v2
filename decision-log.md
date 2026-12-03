@@ -1001,3 +1001,45 @@ unnecessary. Decisions recorded in the rewritten
 - **Router-gated (R3/R4):** live boot-unit install + REBOOT-DRILL per VM +
   N-PAIR-REBOOT drill; these close before ADR-0004 P5 (the waves converge on
   the clean 5-VM deployment).
+
+## 2026-12-03 (second) — D-diagnostic-tiers: desktop-runnable estate diagnostics
+
+- **Trigger (owner):** when things go badly wrong the diagnostic must be
+  runnable from the user's Hermes Desktop — including when VM-Xa itself is
+  down (the CoS is unreachable precisely when Tier B is needed). Constraint
+  honored: the desktop stays stateless and holds no estate secrets.
+- **Decision (ADR-0005 addendum, owner): D-diagnostic-tiers.** Tier A —
+  `ea-reachcheck.sh` (workstation-local, ZERO credentials: ping/ARP + TCP +
+  /healthz classification per VM, router-vs-VM-vs-service verdict) answers
+  "which link is broken" and works precisely when VM-Xa is down. Tier B —
+  `ea-diagnostics.sh --full` via the CoS skill (`deploy-v2/skills/
+  ea-diagnostics/`): the full estate sweep (services + healthchecks +
+  restart counts, watchdog markers, queue family + temporal in-container,
+  substrate, connectivity). Tier C — `--self-report` on any reachable VM
+  via operator-authorized ssh (read-only). Diagnostics NEVER mutate;
+  remediation stays in the watchdog/runbook lane; reports name the
+  runbook section that applies.
+- **Built + verified:** both scripts bash -n clean and LIVE-VALIDATED
+  read-only against the estate: Tier A correctly classifies all 5 VMs
+  (xa reachable incl. CoS 302-to-login, xb reachable, hindsight partial —
+  legacy 8081 dead / live 8082 fine, registry alive via TLS-fallback
+  404-on-/healthz, vault on-link-but-down = Infisical not yet deployed);
+  Tier C on vm-xb reports the truthful state (work pipeline PASS, temporal
+  answered in-container, bridge/worker restart counters noted as historical
+  via two-sample check, watchdog not yet installed = R3).
+- **Live-validation defects found and fixed** (the value of running it for
+  real): `add_ev` appended `$2` while callers pass `$1` — evidence was
+  silently dropped; 401/302/404 misclassified as app-failing (auth and
+  redirects are alive); plain-HTTP probe against the TLS registry read 000/400
+  (https fallback added); `add_ev`/`BASH_SOURCE` unbound under `bash -s`;
+  engine autodetect now self-corrects docker→rootless podman; DLQ consumer
+  requirement removed (depth is the DLQ signal, consumers are not expected
+  by design); temporal probe moved in-container (:7233 is ea-net-internal —
+  a host-side CLI failure was a false alarm); restart-looping now requires a
+  RISING count (cumulative counts are history, not an active fault);
+  `ea-stack.service` not-installed reads as PASS with the R3 note.
+- **Docs:** RUNBOOK-V2-INCIDENT §6 (VM-Xa down: what is/isn't lost + tier
+  flow); user manual ch7 "If the Chief of Staff itself is unreachable";
+  resilience README tiers index. Rendered hosts.env now carries VM_VAULT
+  (the local inputs.yaml vault address is the real LAN one; tracked files
+  keep RFC 5737).

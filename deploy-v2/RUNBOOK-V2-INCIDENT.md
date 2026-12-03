@@ -151,3 +151,34 @@ asserted).**
 Both drills re-validate the compose healthcheck/cap amendments on the
 live estate before any clean 5-VM deployment (ADR-0005 §4); the case
 definitions live in `deploy-v2/resilience/GATES.md`.
+
+## 6. VM-Xa down (the front door is closed — what is and isn't lost)
+
+**What is NOT lost (say this first to the user):** approved work packages
+already on the queue stay queued (durable); in-flight executors on the
+execution VM run to completion and reap; the shared spine and every OTHER
+project pair keep running; when VM-Xa returns (reboot — the boot unit
+self-heals its stack), deferred report writes recover under the M2 retry
+semantics. No new work starts while Xa is down — that is the
+desk-never-door design holding, not a malfunction.
+
+**Diagnostics by tier (ADR-0005 D-diagnostic-tiers):**
+
+1. **Tier A — reachability (zero credentials, run from the workstation):**
+   `deploy-v2/resilience/ea-reachcheck.sh` — pings/ARPs every VM, TCP-probes
+   gateway :8083 and CoS :8084, classifies router vs VM vs service. This
+   works PRECISELY when VM-Xa is down and is the user's desktop first move.
+2. **Tier C — per-VM self-reports (operator-authorized ssh):** on each
+   reachable VM, `ea-diagnostics.sh --self-report` gives that VM's complete
+   local state; combined with Tier A's external view of Xa this is ~90% of
+   the full picture without Xa. Read-only; never holds estate secrets beyond
+   the operator's own ssh keys.
+3. **Tier B — the full sweep** needs VM-Xa alive (it is the CoS's own skill).
+   Once Xa returns, run it to confirm full recovery — and note anything the
+   interim self-reports flagged.
+
+**Escalate when:** Xa is UNREACHABLE at the network layer (Tier A says
+router/VM-down, not service-down) — that is a machine/hypervisor problem
+(PVE console, `qm status`), not a stack problem. If the service is simply
+down with the VM up, the boot unit/watchdog on Xa handles it; a watchdog
+degrade marker on Xa that survives two cycles is the escalation signal.

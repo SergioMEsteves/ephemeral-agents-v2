@@ -129,3 +129,14 @@ escalation line. Nothing requires watching a terminal.
   at deploy time and are never written to tracked files.
 - Idempotent: re-running `install-selfheal.sh` (and the bring-up commands) converges.
 - `--check-only` on both scripts: static validation only, no state changes.
+
+## Diagnostics tiers (D-diagnostic-tiers addendum)
+
+- Tier A — `ea-reachcheck.sh` (workstation/desktop-local, zero credentials):
+  which link is broken; works when VM-Xa is down.
+- Tier B — `ea-diagnostics.sh --full` (from VM-Xa, via the CoS skill
+  `deploy-v2/skills/ea-diagnostics/`): the full estate sweep.
+- Tier C — `ea-diagnostics.sh --self-report` (on any reachable VM,
+  operator-authorized ssh): per-VM truth when Xa is down.
+Diagnostics are strictly read-only; remediation stays with the
+watchdog/runbook. See RUNBOOK-V2-INCIDENT.md §6 for the Xa-down flow.

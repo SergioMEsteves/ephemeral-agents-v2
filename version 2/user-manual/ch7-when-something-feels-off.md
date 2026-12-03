@@ -42,6 +42,16 @@ If chat will not respond, or sessions behave oddly:
 
 Anything past "Test says Reachable" belongs to the person who deployed the system. That is the correct division of labor, not an avoidance: your tools end at the Test button, and Chapter 7 of the _technical_ book exists for whoever holds the other end.
 
+**If the Chief of Staff itself is unreachable:** your work is not lost.
+Anything already approved is saved and will be waiting; anything already
+being worked on finishes on its own. Nothing new starts until the system is
+back — that is the system protecting you, not losing your work. You can run
+the connection check yourself (it needs no special access and just reports
+what it can reach), and when the Chief of Staff returns it will confirm
+everything resumed. If the machine itself is down rather than the service,
+that is a call or message to whoever installed your system — the report of
+what you could and couldn't reach is exactly what they will ask for.
+
 ## Something looks wrong in the plan
 
 Plans are where you have the most leverage, so trust your discomfort:

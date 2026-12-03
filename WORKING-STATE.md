@@ -773,3 +773,19 @@ this update written but UNCOMMITTED pending the owner's commit call
   revisions. Verified: bash -n, yaml.safe_load ×7, systemd-analyze,
   check-only ×5 roles, watchdog live-tested (probe → self-heal → marker →
   recover). R3/R4 reboot drills router-gated; converge with ADR-0004 P5.
+
+## Thirtieth update — tiered diagnostics (D-diagnostic-tiers) built and live-validated (2026-12-03)
+
+- Owner directive: diagnostics must be desktop-runnable, including when
+  VM-Xa is down. ADR-0005 addendum D-diagnostic-tiers ACCEPTED; implemented:
+  ea-reachcheck.sh (Tier A, zero-credential), ea-diagnostics.sh
+  (--self-report / --full), skills/ea-diagnostics/SKILL.md (tiered procedure
+  + plain-language relays), RUNBOOK §6 Xa-down, manual ch7 section.
+- Live read-only validation: Tier A classified all 5 VMs correctly; Tier C
+  self-report on vm-xb truthful (work PASS, temporal in-container OK,
+  historical restart counters, watchdog pending R3). Nine probe/classification
+  defects found by the live runs and fixed (evidence-dropping add_ev bug,
+  401/302/404/TLS classification, engine autodetect, DLQ semantics,
+  in-container temporal probe, two-sample restart-loop check).
+- Remaining router-gated: R3/R4 drills (which also stage the boot units +
+  watchdog the diagnostics reference).
