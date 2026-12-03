@@ -1170,3 +1170,41 @@ unnecessary. Decisions recorded in the rewritten
   scope-key registration has a real API or is convention-only. O4 (live
   onboarding of project 2 + CLEAN-SLATE gate) is router-gated, converging
   with ADR-0004 P6.
+
+## 2026-12-03 — D-requirements-standard: the organization owns requirements format and quality
+
+Owner topic (design discussion, same session): the project template's built-in
+requirements shape was too restrictive — organizations differ in how they write
+and consume business requirements and specifications, in BOTH directions
+(reading/classifying uploads, and producing specs).
+
+- **Decision (owner):** the supplying ORGANIZATION owns the format and the
+  quality of its requirements. A project may declare its own requirements
+  standard (`requirements_standard` in `project.yaml`, repo-relative pointer to
+  an owner-supplied document under `standards/`); the CoS and spec-producing
+  agents follow it when consuming and producing. The platform NEVER judges
+  whether a requirement or specification is good — quality determination is the
+  organization's responsibility; garbage in, garbage out is stated as DESIGNED
+  BEHAVIOR and reinforced in the documentation as a major topic. The one
+  machine-enforced contract is the traceability skeleton (business requirement →
+  behavioral spec → work package → verification evidence → deliverable),
+  renderable in the organization's own format but always complete. Refinement
+  agents improve requirements per the standard, but refinement is proposed work
+  through the normal approval flow — never a platform-side quality gate.
+- **Where:** `version 2/V2-project-template-design.md` (decisions table row +
+  new section 4.1 + rejected alternative "platform-enforced requirements
+  quality standard" + P4 corpus note);
+  `project-template/project.yaml` (optional `requirements_standard` field);
+  `project-template/requirements/README.md` (your-format-your-quality note);
+  `project-template/validate-scaffold.py` (optional-field check: declared
+  pointer must resolve to an existing repo file — content never validated;
+  verified self-test OK / declared-OK PASS / missing-file REJECTED);
+  `version 2/book/special-6-your-requirements-your-standard.md` (new
+  plain-language special, the ADR/book pairing for this policy);
+  `version 2/book/README.md` (specials list); user manual chapter 4 ("Your
+  format, your standard — and the garbage-in rule"; manual stays v0.9 pending
+  owner review).
+- **Configuration-topic flag (standing convention):** `requirements_standard`
+  is a per-project declarable setting — added to the configuration-topic queue.
+- **Build impact:** lands with the project-template build (P1–P5, TP-TEMPLATE
+  gate); build not started.

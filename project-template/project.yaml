@@ -17,6 +17,18 @@
 #                       primary. Multi-repo is a declared exception — a
 #                       submitted work package's repo_target must exist
 #                       here or the manager rejects it deterministically.
+#   requirements_standard  OPTIONAL — repo-relative path (under
+#                       standards/) to YOUR organization's requirements
+#                       convention document. The CoS and the spec-producing
+#                       agents read it and follow it when consuming
+#                       (classifying uploaded requirements) and producing
+#                       (writing BRDs and behavioral specs). The platform
+#                       never judges requirements quality — that is the
+#                       organization's responsibility (garbage in, garbage
+#                       out is designed behavior; ADR-relevant design doc:
+#                       V2-project-template-design.md section 4.1). The one
+#                       machine-enforced contract is the traceability chain.
+#                       Empty/absent = the built-in scaffold shape applies.
 #
 # Template values are placeholders: <project-name> and <project-type> are
 # substituted by deploy-v2/init-project.sh. No secrets belong in this
@@ -39,3 +51,9 @@ repos:
   # - name: <project-name>-infra
   #   url: github.com/example-corp/<project-name>-infra
   #   role: infrastructure
+
+# Your organization's own requirements convention (optional — declare, don't
+# assume). Point this at a document YOU supply, incorporated under standards/.
+# When commented out, the built-in scaffold shape (requirements/ + the
+# spec-template) applies.
+# requirements_standard: standards/requirements-convention.md

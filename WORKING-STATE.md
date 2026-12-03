@@ -5,7 +5,17 @@
 > the same turn a decision is made or a step completes. Context lives HERE
 > (cheap, read once) — not in the conversation (expensive, resent every turn).
 
-*Last updated: 2026-12-03 (twenty-ninth) — vm-xb stack RESTORED live
+*Last updated: 2026-12-03 (thirty-fifth) — D-requirements-standard recorded
+(owner): organization-owned requirements format + quality, declarable
+`requirements_standard` manifest field, garbage-in/garbage-out as designed
+behavior; design doc §4.1, scaffold + validator updated (3-way verified),
+book Special 6 + manual ch4 section; PDF editions rebuilt*
+
+*Prior: 2026-12-03 (thirty-second..thirty-fourth) — ADR-0006 accepted +
+image lifecycle built; 24h image-check cron live; ADR-0007 onboarding +
+operator track built; book + manual PDF editions rendered*
+
+*Prior: 2026-12-03 (twenty-ninth) — vm-xb stack RESTORED live
 (restart-stack hardened+pushed 40c5c7f); ADR-0005 operational resilience
 ACCEPTED and built VM-free (resilience scripts/units/watchdog, incident
 runbook, compose healthchecks/caps, book+manual revisions); router-gated:

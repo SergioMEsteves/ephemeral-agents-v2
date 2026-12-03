@@ -76,6 +76,12 @@ parts:
   workstation and the operator's own Desktop from nothing, the
   credential separation rules, and the day-one verification
   (ADR-0007, D-operator / D-operator-docs).
+- **Your requirements, your standard, your quality** — the
+  organization-owned requirements standard (declare it in the manifest,
+  the system follows it when reading and writing requirements), the
+  garbage-in/garbage-out responsibility line (the platform never judges
+  requirement quality), and the one chain it always enforces:
+  traceability (D-requirements-standard).
 
 ## Conventions
 

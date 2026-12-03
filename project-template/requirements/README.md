@@ -18,3 +18,14 @@ evidence (→ `verification/`), company-wide conventions (→ `standards/`).
 EXAMPLE: a BA agent's completed BRD for the project lands here as a
 commit, e.g. `business/brd-2026-01-scope.md` — exactly as an owner
 upload of the same document would.
+
+**Your format, your standard, your quality.** The shapes described above
+are the built-in default, not a mandate. Declare your own requirements
+convention in `project.yaml` (`requirements_standard: standards/…`) and
+the system reads, classifies, and writes requirements YOUR way. The
+platform does not judge whether a requirement or specification is good —
+that determination belongs to your organization (garbage in, garbage
+out). The one thing the system always enforces is the traceability chain
+(business requirement → behavioral spec → work package → verification
+evidence → deliverable), which may be rendered in your own format but
+must stay complete.

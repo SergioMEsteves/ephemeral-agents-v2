@@ -16,6 +16,9 @@ what the manager/pipeline actually reads (V2-M1-cos-design.md §10):
   - every declared repo exists as a path (the primary repo by convention
     is the stamped repo root itself; any entry with an explicit `path:`
     must exist on disk);
+  - `requirements_standard` (optional) — when declared, must be a
+    non-empty string pointing at a file that exists in the repo (the
+    organization's own requirements convention; D-requirements-standard);
   - the required scaffold files exist and are non-trivial (> 0
     meaningful bytes);
   - requirements/traceability.md carries its table skeleton.
@@ -292,6 +295,23 @@ def check_manifest(root, failures):
         if primaries != 1:
             failures.append(
                 f"project.yaml: exactly one role=primary repo required; found {primaries}")
+
+    # requirements_standard (optional, D-requirements-standard): when
+    # declared it is a repo-relative pointer to the organization's own
+    # requirements convention — the pointer must resolve; its CONTENT is
+    # the organization's responsibility, never validated here.
+    std = data.get("requirements_standard")
+    if std is not None:
+        if not isinstance(std, str) or not std.strip():
+            failures.append(
+                "project.yaml: requirements_standard declared but empty "
+                "(use a repo-relative path, or remove the field)")
+        else:
+            full = os.path.join(root, std)
+            if not os.path.isfile(full):
+                failures.append(
+                    f"project.yaml: requirements_standard {std!r} does not "
+                    "exist in the repo (incorporate the document first)")
     return data
 
 

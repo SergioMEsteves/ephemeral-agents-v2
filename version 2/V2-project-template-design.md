@@ -45,6 +45,7 @@ things:
 | D-incorporation-routing | The CoS incorporates uploaded material by class: standards → `standards/`, decisions → `adr/` (as draft ADRs for owner sign-off), requirements (business docs, behavioral specs) → `requirements/`, verification material → `verification/`, finished work products → `deliverables/` per the declared project_type layout, agent files → the agent source repo (roster), documents/knowledge → the knowledge source repo. Each incorporation is a commit with an attribution line naming the uploader and session date. The same table routes agent-produced output (a BA agent's requirements document lands in `requirements/` exactly as an uploaded one would) — the CoS incorporates, agents never write directly. | A fixed routing table makes "into the project properly" deterministic and auditable across every domain the system serves; ambiguous uploads are a clarification question, never a guess. |
 | D-template-not-platform-tree | The adopter's project repo contains ONLY the scaffold; the platform (`services/`, `deploy-v2/`) is deployed from the ephemeral-agents-v2 repo, not copied into the project. | One project = one repo applies to the PROJECT; the platform is shared machinery deployed per estate, and copying it per-project recreates divergence. |
 | D-standards-hygiene | Uploaded company material is incorporated as the owner's own content with no re-identification requirement — but the project repo is the adopter's, so the platform's de-identification rule applies to the PLATFORM repo only. | The adopter's standards/UI guides are legitimately theirs to store; the no-IP/no-handle rule governs what this project publishes, not what adopters publish in their own repos. |
+| D-requirements-standard | The supplying organization owns the FORMAT and the QUALITY of its business requirements and specifications. A project may declare its own requirements standard (`requirements_standard` in `project.yaml`, a pointer to a document the organization supplies, living under `standards/`); the CoS and the spec-producing agents read it and follow it when CONSUMING (reading/classifying uploaded requirements) and PRODUCING (writing specs). The platform never judges whether a requirement or specification is GOOD — quality determination is the organization's responsibility, and the system's outputs faithfully reflect the quality of its inputs (garbage in, garbage out — stated as designed behavior). The only machine-enforced contract is the STRUCTURAL skeleton: the traceability chain (business requirement → behavioral spec → work package → verification evidence → deliverable) with stable references. | No two organizations write requirements the same way (PRD-style, BA templates, IEEE SRS, user stories, legal obligation lists); a fixed in-platform shape is restrictive in both directions — reading and producing. Declaring the standard is config-as-declaration (the same move as `project_type`); separating free content format from the fixed structural contract mirrors the message-v1 pattern (machine-checkable skeleton, free prose inside). |
 
 ## 4. The scaffold shape
 
@@ -100,6 +101,51 @@ declared, per-project choice (`project_type` in `project.yaml`). Work packages c
 complaint" package and an "implement the endpoint" package differ only in agent_ref and spec ref),
 and the traceability chain makes a legal project as auditable as a coding one.
 
+### 4.1 Requirements standards — the organization owns the format and the quality (D-requirements-standard)
+
+The scaffold's `requirements/` shape is the BUILT-IN DEFAULT, not a mandate. Every organization
+writes requirements differently — PRD-style documents, business-analyst templates, IEEE-style
+specifications, user stories with acceptance criteria, legal obligation lists — and the system
+serves all of them. Two directions are affected, and one declarable setting governs both:
+
+- **Consuming** — when an owner uploads a business requirement document, the CoS reads and
+  classifies it according to the organization's conventions, not a platform-guessable shape.
+- **Producing** — when spec-producing agents (business-requirements-specialist,
+  behavioral-specification-specialist) write requirements documents and behavioral
+  specifications, they follow the organization's standard so the output is usable in the
+  organization's own downstream process.
+
+**The declaration:** `project.yaml` carries an optional `requirements_standard` field — a
+repo-relative path (e.g. `standards/requirements-convention.md`) pointing at a document the
+ORGANIZATION supplies. When the field is empty or absent, the built-in scaffold shape
+(`requirements/business/`, `requirements/behavioral/` + `spec-template.md`) applies —
+default-with-exception, never a hard architecture. The referenced document lives in the
+project repo under `standards/`, incorporated by the normal upload path, so it is versioned
+and agent-readable like every other standard.
+
+**The responsibility line (owner directive, 2026-12-03):** the agent system is NOT responsible
+for determining whether a business requirement or specification is good. Format and quality
+determination belongs to the supplying organization; the system follows the declared standard
+and executes what it is given. "Garbage in — garbage out" is stated here as DESIGNED BEHAVIOR:
+the platform is format-agnostic and quality-neutral on requirements content, and this property
+is documented as a major topic (book Special 6, user manual chapter 4) so no adopter mistakes
+a faithful execution of weak requirements for a platform defect.
+
+**What the system still enforces — the structural skeleton, not quality.** The one
+machine-checkable contract is traceability: every business requirement carries a stable
+reference, every behavioral specification points back to a requirement, every work package
+points to a specification, and verification evidence and deliverables complete the chain
+(`requirements/traceability.md`). The skeleton may be RENDERED in the organization's own
+format if its standard says so, but the chain itself must remain complete — that is plumbing,
+not judgment, the same class of check as the manager's enum validation. "Is this traceable?"
+is machine-checkable; "is this a well-formed BRD?" is the organization's call.
+
+**Refinement is not a gate.** The roster's refinement agents (business-requirements-specialist,
+behavioral-specification-specialist) IMPROVE requirements per the declared standard — ambiguity
+closure, testable acceptance criteria, traceability — but their output is proposed work
+reviewed through the normal approval flow. The accept/reject determination on quality stays
+with the organization; refinement never becomes a platform-side quality gate.
+
 ## 5. The upload-and-incorporate path (failure behaviors included)
 
 Flow: **local file → desktop upload into the project CoS conversation → CoS classifies
@@ -136,7 +182,10 @@ Failure behaviors, stated per failure point (the design-doc minimum for an estat
   pointer.
 - **P4 — Judgment-corpus extension:** fixtures for the incorporation decisions (classify correctly,
   refuse credential-shaped content, amendment-not-overwrite) added to the corpus so persona changes
-  regress against them.
+  regress against them, plus standard-following fixtures: with a declared `requirements_standard`,
+  the CoS reads the declared standard before classifying requirement uploads and before spec
+  production follows it (Layer-2/owner-reviewed — following an arbitrary organization format is
+  judgment, not exact-match).
 - **P5 — Gate:** a TP-TEMPLATE gate run: scaffold stamp-out proof, init-script idempotency, one
   live upload-incorporate-push cycle, corpus run — all-PASS before the milestone is signed.
 
@@ -149,6 +198,13 @@ Failure behaviors, stated per failure point (the design-doc minimum for an estat
   must not hold project credentials or become a second writer; the CoS is the incorporation gate.
 - **Free-form uploads without a routing table** — rejected: "include it properly" must be
   deterministic and auditable, not a per-upload judgment call the next session can't reproduce.
+- **A platform-enforced requirements quality standard** (the platform judges whether a BRD or
+  specification is well-formed and rejects bad ones) — rejected per the owner's directive
+  (2026-12-03): quality determination is the supplying organization's responsibility, not the
+  platform's. A platform-side quality gate would bake one organization's conventions into
+  shared machinery, restrict every other adopter, and blur responsibility for input quality.
+  The platform enforces only the traceability skeleton; garbage in, garbage out is designed
+  behavior, and the organization's declared standard is authoritative for everything else.
 
 ## 8. Open questions
 

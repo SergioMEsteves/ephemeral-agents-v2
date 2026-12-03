@@ -64,6 +64,29 @@ Iteration is normal and expected. The system is at its best on the second and th
 
 This is more common than beginners expect, and the system handles it well: describe the _situation_ instead of the _deliverable_. "We're losing customers during onboarding and I don't know why" is a fine opening. The Chief of Staff will propose a research approach, you approve it, and the first report usually clarifies what the _second_ request should be. Chains of small, grounded requests beat single heroic ones.
 
+## Your format, your standard — and the garbage-in rule
+
+Bigger than a single request: your organization may have its own way of
+writing business requirements and specifications — its own template, its
+own section order, its own house style. You can hand that to the system.
+Your project carries one optional setting pointing at a standards
+document you supply (uploaded into your project's library like anything
+else), and from then on the system reads your requirements *your* way
+and writes new ones in the same style.
+
+One thing the system will never do is tell you whether a requirement is
+_good_. That judgment is yours and your organization's — the system
+follows your standard and executes faithfully what it is given. Vague
+requirements in, vague results out; that is not a flaw, it is how
+instructions work. The agents may *refine* a weak requirement (tighten
+the wording, sharpen the acceptance tests), but what they produce comes
+back to you for approval — they propose, you decide.
+
+What the system always enforces, in any format, is the chain of custody:
+every requirement is linked to the specifications, work, evidence, and
+results built on it. Nothing happens unlinked. Your format can be
+anything; the audit trail is not optional.
+
 ---
 
 _Next: _[_Chapter 5 — Scenarios_](ch5-scenarios.md)_, what this rhythm looks like in several kinds of professional work._
