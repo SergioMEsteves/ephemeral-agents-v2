@@ -1,5 +1,7 @@
 # ephemeral-agents-v2
 
+![License](https://img.shields.io/badge/license-Apache--2.0-blue) ![Language](https://img.shields.io/badge/language-Go%20%2B%20Shell-informational) ![Status](https://img.shields.io/badge/status-core%20proven%2C%20deploy%20layer%20in%20validation-orange)
+
 An organization of AI agents that runs real work on real hardware: durable
 orchestration, a role roster, ephemeral single-task workers, scoped
 credentials, and institutional memory. A human talks to the system in
