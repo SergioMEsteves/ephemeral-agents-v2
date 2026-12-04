@@ -18,6 +18,7 @@ log "1/5 build all 9 (no-cache, --pull) + push to registry + S2 digest gate"
 NO_CACHE=1 ENGINE=podman bash "$D/local/s2-images.sh" 2>&1 | tee -a "$EV"
 else log "D29_FROM=${D29_FROM} — skipping 1/5 (S2 gate already PASS this rebuild)"; fi
 
+if [ "${D29_FROM:-1}" -le 3 ]; then
 log "2/5 redeploy vm-xb ($VM_XB): load 6 images, retag localhost/ aliases, recreate services"
 for i in topic-bridge lifecycle worker executor-stub hermes-ephemeral claude-coder; do
   # S2's digest gate already pulled the fresh image from the registry onto vm-xb: retag it
@@ -39,14 +40,18 @@ ssh "$VM_XA" "cd /opt/ea/deploy-v2/m5 && docker compose up -d --force-recreate g
 docker save ea/hindsight-api:$TAG | ssh "$VM_HINDSIGHT" "docker load -q" | tee -a "$EV"
 ssh "$VM_HINDSIGHT" "cd /opt/ea/deploy-v2/m4/hindsight && docker compose up -d --force-recreate hindsight-api" 2>&1 | tail -2 | tee -a "$EV"
 sleep 20
+else log "D29_FROM=${D29_FROM} — skipping 2-3/5 (already redeployed)"; fi
 
 log "4/5 running-image check (image each container runs was built by THIS rebuild)"
 # Image IDs differ across engines (Docker Desktop containerd = manifest digest, podman = config
-# digest), so compare the running image's Created time to this script's start instead.
+# digest), so compare each running image's Created timestamp (nanosecond, set at build) with the
+# image just built in ea-ws. $2 must end in the image name. (Earlier "Created >= script start"
+# check was wrong on resume: the build ran in a previous invocation.)
 bad=0
-ep(){ date -u -d "$(echo "$1" | sed -E 's/ \+0000 UTC$/Z/; s/ /T/')" +%s 2>/dev/null || echo 0; }
-chk(){ local c; c="$(ep "$3")"
-  if [ "$c" -ge "$START" ]; then log "  OK  $1 $2 built $3"; else log "  BAD $1 $2 built $3 (before rebuild)"; bad=1; fi; }
+ep(){ date -u -d "$(echo "$1" | sed -E 's/ \+0000 UTC$/Z/; s/ /T/')" +%s.%N 2>/dev/null || echo 0; }
+chk(){ local img want got; img="${2##*/}"; img="${img#ea-m1-}"; img="${img#ea-m2-}"; img="${img#ea-m5-}"; img="${img#ea-}"; img="${img%-1}"
+  want="$(ep "$(docker image inspect --format '{{.Created}}' ea/$img:$TAG)")"; got="$(ep "$3")"
+  if [ "$want" = "$got" ] && [ "$got" != 0 ]; then log "  OK  $1 $2 = fresh ea/$img ($3)"; else log "  BAD $1 $2 runs build $3, fresh ea/$img is $want"; bad=1; fi; }
 for n in ea-m1-topic-bridge-1 ea-m2-lifecycle-1 ea-m2-worker-1; do
   chk vm-xb $n "$(ssh "$VM_XB" "$P image inspect --format '{{.Created}}' \$($P inspect --format '{{.Image}}' $n)")"; done
 for i in executor-stub hermes-ephemeral claude-coder; do
