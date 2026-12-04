@@ -192,12 +192,30 @@ func (c *CLI) ExpiredList(ctx context.Context, now time.Time) (ids []string, tas
 var shouldReap = reap.ShouldReap
 
 // Logs captures stdout+stderr to dest (the per-task log file).
+//
+// `docker logs` replays the container's stderr stream on the CLI's OWN stderr,
+// so run() (stdout-only) silently dropped every executor error message (exit-2
+// reasons like "clone failed" / "claude CLI failed"). Both CLI streams are
+// written to one buffer so the per-task log keeps the container's stdout and
+// stderr in arrival order. Estate fix 2026-12-04 (deviation D-15).
 func (c *CLI) Logs(ctx context.Context, containerID, dest string) error {
-	out, err := c.run(ctx, "logs", containerID)
-	if err != nil && out == "" {
-		return err
+	bin := c.Bin
+	if bin == "" {
+		bin = "docker"
 	}
-	return os.WriteFile(dest, []byte(out), 0o644)
+	t := c.Timeout
+	if t <= 0 {
+		t = 60 * time.Second
+	}
+	cctx, cancel := context.WithTimeout(ctx, t)
+	defer cancel()
+	cmd := exec.CommandContext(cctx, bin, "logs", containerID)
+	var buf bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &buf, &buf // same writer: exec.Cmd serialises writes
+	if err := cmd.Run(); err != nil && buf.Len() == 0 {
+		return fmt.Errorf("docker logs: %w", err)
+	}
+	return os.WriteFile(dest, buf.Bytes(), 0o644)
 }
 
 // Remove is `docker rm -f` (graceful stop then kill inside the CLI); absent

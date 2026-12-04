@@ -1,0 +1,206 @@
+# EA estate `ditb-v1`: deviations from upstream
+
+Running list of every workaround, code change, configuration choice and accepted gap
+needed to bring up the ephemeral-agents-v2 POC on Sergio's Proxmox estate.
+
+| | |
+|---|---|
+| **Upstream base** | `arvisdev/ephemeral-agents-v2` `main` @ `42c0158` (first build from `9f1a9cd`, rebased) |
+| **Estate branch** | `ea-ditb-v1` on fork `SergioMEsteves/ephemeral-agents-v2` (no PR opened; owner decides) |
+| **Estate** | 4 VMs on Proxmox node `proxmox2`: 211 vm-xb (execution, **rootless Podman**), 212 vm-xa (front of house), 213 vm-hindsight (memory), 214 vm-docker-registry |
+| **Status** | S0–S4 PASS · M3 B1–B5 PASS · S5 (M4) G1/G2/G4/G5/G6 OK, **G3 FAIL accepted** (D-20) · M5, S6/S7 not started |
+| **Maintained by** | the Hermes build assistant; updated whenever a change is made. Newest entries at the bottom of each section. |
+
+Legend. **Code**: committed change to upstream files. **Config**: estate choice, no upstream code changed.
+**Ops**: operator script or procedure outside the repo's scripts. **Gap**: known issue, accepted or open.
+
+---
+
+## Summary
+
+| ID | Type | Stage | Change | Commit | Status |
+|---|---|---|---|---|---|
+| D-01 | Code | S0 | `.gitignore` hid two required assets; narrowed rules, restored files | `6fcd60a` | Done |
+| D-02 | Code | S0 | RabbitMQ health pings run as `rabbitmq` user (eacces crash) | `6fcd60a` | Done |
+| D-03 | Code | S0 | RabbitMQ image pinned by digest (was floating tag) | `6fcd60a` | Done |
+| D-04 | Code | S0 | Wait for RabbitMQ management API before declaring topology | `6fcd60a` | Done |
+| D-05 | Code | S0 | Compose healthcheck runs as `rabbitmq` (Podman variant of D-02) | `2b8a470` | Done |
+| D-06 | Config | all | vm-xb runs **rootless Podman** instead of Docker | — | Done |
+| D-07 | Ops | S1 | Registry stood up by operator script (no upstream script exists) | untracked `deploy-v2/local/` | Done |
+| D-08 | Ops | S2 | 9 images built fresh, not re-tagged (`rename-to-ea.sh step1` needs old images) | untracked `deploy-v2/local/` | Done |
+| D-09 | Ops | S3 | Operator gate script (no upstream gate script) | untracked `deploy-v2/local/` | Done |
+| D-10 | Code | S4 | Pre-create `/var/ea/tasks` for rootless Podman | `a5e8b35` | Done |
+| D-11 | Code | S4 | Drain M1 leftover workflows **before** worker start | `a5e8b35` | Done |
+| D-12 | Code | S6/M3 | Per-spawn, read-scoped GitHub App tokens replace the static wiki/roster token | `6a47e2d` | Done |
+| D-13 | Code | S6/M3 | llm-proxy: configurable upstream, server-side key, compose home | `6a47e2d` | Done |
+| D-14 | Code | S6/M3 | Repo URLs follow `GH_OWNER` instead of hardcoded `arvisdev` (m3 only) | `6a47e2d` | Done |
+| D-15 | Code | S6/M3 | Coder agent runs inside its clone (`cd /work/project`): B4 root cause | `55348f3` | Done |
+| D-16 | Code | M2 | Lifecycle task logs keep executor **stderr** | see change log | Done (M2 V1–V5 PASS) |
+| D-17 | Code | M3 | Coder `claude` run gets its own time limit | see change log | Done (B4 PASS) |
+| D-18 | Config | all | Repos under personal account `SergioMEsteves`, not the `arvisdev` org | — | Done |
+| D-19 | Config | M3 | Model provider = Abacus (not OpenRouter); `MODEL_DEFAULT=claude-sonnet-5` | — | Open question |
+| D-20 | Gap | S5 | **M4 gate G3 left failing on purpose** | — | Accepted |
+| D-21 | Gap | S5 | Hindsight runs without embeddings (zero-vector mode) | — | Open: blocked on provider approval |
+| D-22 | Ops | M3/M5 | trivy 0.77.0 installed; first scan flags `hermes-ephemeral` (false positives, owner decision pending) | workstation image | Open |
+| D-23 | Gap | misc | Smaller known issues not fixed | — | Open |
+
+---
+
+## S0: base chassis (M0)
+
+Full write-up with repros: `deploy-v2/m0/FIXES-2026-11-25.md`.
+
+**D-01 `.gitignore` drops required assets.** The rules `go-sdk-smoke` and `.env.*` also matched the
+source dir `deploy-v2/m0/go-sdk-smoke/` and the template `deploy-v2/m0/.env.example`, so both went
+missing when `deploy/` was moved to `deploy-v2/` (upstream `392b104`). A fresh clone could not run
+`m0/install.sh`. Fix: narrow the rules, restore the files verbatim from `392b104^`.
+
+**D-02 RabbitMQ crashes on first boot (`.erlang.cookie: eacces`).** `install.sh` pinged the broker
+as root ~1 s after start, creating a root-owned cookie before the entrypoint dropped privileges.
+Proven with a 3-way A/B/C test. Fix: `-u rabbitmq` on all four pings.
+
+**D-03 Floating RabbitMQ tag.** `rabbitmq:4-management-alpine` moved to 4.4.1 the day before the build.
+Pinned to `4.3.7-management-alpine@sha256:70e84f02…`. (Pinning alone did not fix D-02.)
+
+**D-04 Topology declare races the management plugin** (curl exit 56). Fix: poll `/api/overview`
+before the first declare.
+
+**D-05 Same crash as D-02, from the compose healthcheck, on Podman.** Podman fires the first
+healthcheck immediately (Docker waits 15 s, which hid it). Fix: healthcheck runs via `su-exec rabbitmq`.
+Evidence: `deploy-v2/m0/evidence/s0-install-podman-20261203-run2.log` (5/5 PASS).
+
+**D-06 Rootless Podman on vm-xb (owner decision, 2026-12-03).** Upstream's live vm-xb runs rootless
+Podman, so the estate follows it. Done by `config.engine: podman` and re-running S0; Docker volumes kept
+for rollback. All podman commands run as `poc`, never root. Side effects handled in D-05, D-10 and the S2
+digest gate (Podman reports image IDs/digests differently). ADR-0004 (Infisical vault, 5th VM) is
+deferred; an Infisical instance already exists as LXC 204 (192.168.1.167) for later reuse.
+
+## S1–S3: registry, images, broker gate
+
+The runbook names these stages but the repo has no script (S1, S3) or only a migration script that
+can't work on a fresh estate (S2). Operator scripts live in untracked `deploy-v2/local/`:
+
+- **D-07 `s1-registry.sh`**: registry `3.1.2@digest` on 214:5000, internal CA (kept on the
+  workstation), bcrypt auth, CA trusted on all VMs, weekly GC cron. Gate: push/pull/401/plain-HTTP 400/GC.
+- **D-08 `s2-images.sh`**: builds the 9 `ea/*` images with the exact Dockerfiles/args of m1–m5 and
+  pushes them, instead of `rename-to-ea.sh step1` (which re-tags pre-rename images that don't exist here).
+  Gate compares push digest, registry digest and the vm-xb copy, Podman-aware.
+- **D-09 `s3-gate.sh`**: `ea-tasks` durable with `x-max-priority=3` (read-only; never re-declared),
+  bindings, Temporal namespace, cross-VM publish from vm-xa.
+
+## S4: lifecycle (M2)
+
+**D-10 `/var/ea/tasks` must pre-exist.** Docker's root daemon creates missing bind-mount sources;
+rootless Podman can't (`mkdir /var/ea: permission denied`). `m2/install.sh` now creates it and gives it to `poc`.
+
+**D-11 Leftover workflows flood the gate.** M1's tests leave workflows queued with no worker. Upstream
+drained them only at gate time, after the new worker had already spawned 38 executors, which then broke
+the V5 "zero survivors" check. Fix: `drain_pending()` runs before the worker starts.
+Evidence: `s4-m2-podman-20261203-run4-readtoken.log` (V1–V5 PASS).
+
+## S6/M3: executors
+
+**D-12 Per-spawn read tokens (owner chose "option 1", 2026-12-03).** Upstream gives executors a static,
+long-lived token (`LLM_WIKI_READ_TOKEN` / `GITHUB_READ_TOKEN`) that someone must renew by hand. The estate
+mints a fresh GitHub App token per executor spawn, limited to `contents:read` + `metadata:read` on
+`agent-roster` and `llm-wiki` only, expiring in ≤ 1 h.
+- `services/lifecycle/internal/service/service.go`: mint when no static token is set; a static token
+  still wins (rollback path).
+- `deploy-v2/m3/issue-token.sh`: `TOKEN_PERMS` / `TOKEN_REPOS` scoping; JSON parsed with `sed` (the
+  lifecycle image has no python).
+- Verified scope: roster 200, wiki 200, demo repo 404, write 403, revoke OK.
+
+**D-13 llm-proxy.** Upstream `proxy.js` only forwards to openrouter.ai and pins provider `friendli`,
+and has no deploy home. Estate: `LLM_UPSTREAM` (any base URL), `LLM_UPSTREAM_KEY` (the proxy holds the
+provider key; clients never see it), provider pin only when upstream is OpenRouter; new
+`m3/llm-proxy/compose.yaml` started by `m3/install.sh`.
+
+**D-14 `GH_OWNER` parametrisation (m3).** Catalog and agent repo URLs use
+`${GH_OWNER:-arvisdev}/${CATALOG_REPO:-agent-roster}`. Other stages still hardcode `arvisdev` (D-23).
+
+**D-15 Coder pushed empty branches (M3 B4 root cause).** `claude-coder/entrypoint.sh` cloned into
+`/work/project` but ran Claude from `/`, so it edited nothing and pushed an empty branch. Fix: `cd` into
+the clone before running the agent. Evidence: `s6-m3-podman-20261204-run2.log`, B4 PASS on
+`task/m3b-154405` (commit `19c66c2`).
+
+**D-16 Executor error messages lost (2026-12-04).** Lifecycle saves each executor's output to
+`/var/ea/tasks/<task>.log` with `docker logs`, but captured only the CLI's stdout. `docker logs` replays the
+container's stderr on its own stderr, so every exit reason ("clone failed", "claude CLI failed", …) was
+dropped and failed tasks had empty logs. Fix (`services/lifecycle/internal/dockercli/dockercli.go`,
+`Logs()`): capture both streams into one buffer, in order. Verified: M2 re-gate V1–V5 PASS
+(`m0/evidence/s4-m2-podman-20261204-run5-logs-stderr.log`); the B4 task log now contains the coder's
+`git push` output (stderr), 9 lines vs 2 before the fix (`/var/ea/tasks/m3b-161617.log` vs `m3b-154405.log`).
+
+**D-17 No time limit on the coder agent (2026-12-04).** `claude -p` could run until the container TTL
+reaped it (one debug run wandered for 12 min), leaving no reason in the log. Fix (`claude-coder/entrypoint.sh`):
+wrap it in `timeout`, default = task TTL − 60 s (min 60 s) to leave time for commit + push, override with
+`CLAUDE_TIMEOUT_S`; a timeout exits 2 with "claude CLI timed out after Ns". GNU `timeout` confirmed present
+in the image (exit 124 on expiry). Verified: M3 re-run B4 PASS with the wrapper in place
+(`origin/task/m3b-161617`, evidence `m0/evidence/s6-m3-podman-20261204-run3-coder-timeout.log`). The
+timeout path itself has not been triggered live.
+
+## Configuration choices
+
+**D-18 Personal GitHub account.** `agent-roster` (mirror of upstream), `llm-wiki` (scaffold) and
+`ephemeral-v2-demo` live under `SergioMEsteves`; GitHub App 5924110 (installation 185841799) is installed
+on exactly those three. `ephemeral-v2-demo` is not owned by Sergio: only assistant-created test branches
+are deleted there; gate output branch `task/m3b-154405` is kept.
+
+**D-19 Model provider.** Abacus custom endpoint instead of OpenRouter (same provider as the build
+assistant); `MODEL_DEFAULT=claude-sonnet-5`. **Open question for the owner:** upstream `service.go` carries
+the directive "do NOT default to anthropic models (cost)".
+
+**Secrets layout.** All secrets live on vm-xb under `/opt/ea/secrets` (dir 700, files 600, owner `poc`):
+`app-key.pem`, `m3.env`, `llm-proxy.env`. Values are never printed or committed.
+
+## Accepted and open gaps
+
+**D-20 M4 gate G3 left failing on purpose (owner decision, 2026-12-04).**
+G3 ("llm-wiki shallow clone") checks for a static `LLM_WIKI_READ_TOKEN` on the build workstation. D-12
+removed that static token by design, so G3 cannot pass as written. The capability it protects works:
+executors clone `llm-wiki` with their per-spawn token in M3 B1/B2 and in the M4 run itself (task
+`b1-154745-1`). Decision, in Sergio's words: *"the architecture is functional and that's what matters"*;
+making the gate pass artificially isn't productive. G3 stays FAIL in
+`deploy-v2/m0/evidence/s5-m4-20261204-attempt2.log`. If upstream wants it green, the right fix is to have G3
+mint a scoped App token at test time (same script as D-12) rather than restoring a static token.
+
+**D-21 No embedding key (open, blocked on provider approval).** Hindsight runs `EMBEDDINGS=none`:
+memory writes and exact reads work (G1/G2 PASS), but semantic search returns meaningless results. Abacus,
+the only provider under the enterprise agreement, has no embeddings endpoint (404, probed 2026-12-04).
+A key from another provider (OpenAI-compatible, 1536-dim model, default `text-embedding-3-small`) needs
+sign-off first; Sergio is raising it internally. Until then memory search is degraded by design.
+
+**D-22 trivy installed (2026-12-04).** M3 §5 and M5 §6 skipped the image secret/vulnerability scan
+(R4 WARN) because trivy wasn't on the build workstation. Installed trivy **0.77.0** (latest release,
+SHA-256 verified against the published checksums) into the `ea-ws` container, and added the same pinned,
+checksum-verified install to the workstation image (`Projects/AI/ea-workstation/Dockerfile`) so it
+survives a container rebuild. Not an upstream code change.
+
+*First scan result (2026-12-04, M3 §5, `--scanners secret`):* `claude-coder` clean; **`hermes-ephemeral`
+FAILS** with 4 hits, all inspected and judged false positives: (a) 2× CRITICAL "GCP service account" =
+a code **comment** at line 42 of Hermes' own `agent/redact_secret_sources.py` (the secret-redaction module
+describing the pattern it scrubs), present in the source tree and in an installer copy under
+`/root/.hermes/installs/…`; (b) 2× MEDIUM JWT = **test fixture** strings in a third-party JS test file inside
+the build-time pnpm cache (`/root/.hermes/cache/pnpm`, ~700 MB that shouldn't ship in the image anyway).
+Upstream already skips `/root/.hermes/hermes-agent` in its M5 trivy sweep, but not in M3. Not
+remediated yet: changing what a security scan covers is the owner's call.
+
+**D-23 Smaller known issues (not fixed).**
+- Hindsight `/health` returns 404 (the installer's probe uses `/healthz`, which works).
+- `arvisdev` still hardcoded in `m3/tests/boot-time.sh:22`, `m5/install.sh:80,181`, `m5/compose.yaml:25`.
+- `rename-to-ea.sh` lines 77/80/90 exec `rabbitmqctl`/`rabbitmqadmin` as root (same bug class as D-02).
+- `render-inputs.py` doesn't emit `PVE_HOST`; appended to `m0/hosts.env` by hand after each render.
+- H1 egress firewall not verified under Podman.
+- The estate model key is shared with the build assistant for now; owner will supply a dedicated key later.
+- S7 CoS profile not set up yet.
+- Static `ea-wiki-read.token` (expires 2027-01-02) is no longer used by executors; can be revoked.
+
+---
+
+## Change log
+
+| Date | Entry |
+|---|---|
+| 2026-11-25 | D-01–D-04 (M0 fresh-estate fixes) |
+| 2026-12-03 | D-05, D-06, D-10, D-11, D-12–D-14 |
+| 2026-12-04 | D-15 (B4 PASS); M3 B1–B5 all PASS; S5 attempt 2: G3 accepted as failing (D-20); D-16, D-17 written; trivy installed (D-22), first scan flags hermes-ephemeral (false positives, pending); D-16/D-17 verified and committed; embedding key on hold pending provider approval (D-21); file created |

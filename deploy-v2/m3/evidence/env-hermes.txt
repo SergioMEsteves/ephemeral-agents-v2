@@ -1,4 +1,4 @@
-HOSTNAME=cbcf8f16916e
+HOSTNAME=6fa9a10f4eb1
 HOME=/root
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 PWD=/
