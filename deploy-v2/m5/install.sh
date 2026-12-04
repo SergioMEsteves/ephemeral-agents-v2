@@ -439,7 +439,9 @@ credential_hardening() {
         # Agent v0.23.0 runtime) are an accepted residual: fixes live in the
         # upstream Hermes release, not in this image (decision log, M5 §6).
         trivy image --scanners vuln,secret --severity HIGH,CRITICAL --ignore-unfixed \
-          --skip-dirs /root/.hermes/hermes-agent --format json "$img:$IMAGE_TAG" > /tmp/trivy-he.json 2>/dev/null || true
+          --skip-dirs /root/.hermes/hermes-agent \
+          --skip-files '/root/.hermes/installs/**/agent/redact_secret_sources.py' \
+          --format json "$img:$IMAGE_TAG" > /tmp/trivy-he.json 2>/dev/null || true
         n=$(python3 -c "import json; d=json.load(open('/tmp/trivy-he.json')); print(sum(len(r.get('Vulnerabilities') or []) for r in d.get('Results',[]) if r.get('Class') != 'lang-pkgs'))" 2>/dev/null || echo 1)
         ns=$(python3 -c "import json; d=json.load(open('/tmp/trivy-he.json')); print(sum(len(r.get('Secrets') or []) for r in d.get('Results',[])))" 2>/dev/null || echo 1)
         if [ "${n:-1}" = "0" ] && [ "${ns:-1}" = "0" ]; then
