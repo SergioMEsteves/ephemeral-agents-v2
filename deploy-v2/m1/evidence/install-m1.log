@@ -166,3 +166,22 @@
 [m1 04:01:05] OK   - M1 gate tests: T1..T5 PASS
 [m1 04:01:05] Next: run TP-M1 (file evidence in /home/arvisdev/Projects/AI/ephemeral-agents-v2/deploy-v2/m1/evidence).
 [m1 04:01:05] === M1 install complete ===
+[m1 21:50:57] === M1 adapter install start (check-only=0 no-gate=0) ===
+[m1 21:50:57] §0 — prereq checks (M0 gate)
+[m1 21:50:58] §0   ea-tasks queue present: "messages":3
+[m1 21:50:58] OK   - §0 prereqs
+[m1 21:50:58] OK   - assets present (schema copy matches the authoritative schema)
+[m1 21:50:58] assumed — M1: build + deploy + gate-test the Go adapter
+[m1 21:50:58] §1 — language-decision check: the adapter MUST be Go (owner instruction: speed + size)
+[m1 21:50:58] §1   go vet + build (proof of Go toolchain, M0 §4b chain)
+[m1 21:51:22] OK   - §1 adapter is Go
+[m1 21:51:22] §2 — build ea/topic-bridge:1.0.0 and load onto 192.168.1.211 (no registry)
+[m1 21:52:10] OK   - §2 image built (Go) + loaded
+[m1 21:52:10] §3 — deploy topic-bridge on 192.168.1.211
+[m1 21:52:10] assumed — deploy topic-bridge on 192.168.1.211 (compose up -d)
+[m1 21:52:19] §3   consumer: 
+[m1 21:52:19] OK   - §3 topic-bridge deployed
+[m1 21:52:19] §4 — verification run T1..T5 (the M1 gate tests) -> /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m1/evidence/m1-tests.txt
+[m1 21:57:40] OK   - M1 gate tests: T1..T5 PASS
+[m1 21:57:40] Next: run TP-M1 (file evidence in /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m1/evidence).
+[m1 21:57:40] === M1 install complete ===

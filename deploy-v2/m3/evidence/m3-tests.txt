@@ -40,3 +40,10 @@ B2 persona: RUN the self-report assertion manually (M3 §4 B2) and record
 B3 failure: operator runs (a) unreachable AGENT_REPO_URL and (b) malformed persona -> both exit 2 + reap (record in /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m3/evidence)
 B4 coder: commit exists on origin/task/m3b-161617 : PASS
 B5 token: post-reap token must be 401 (re-run the §1 dry-run revoke check; record output)
+
+# Manual gate lines completed 2026-12-04 (podman estate, ea-ditb-v1)
+B2 self-report: PASS (b1-154358-3: role=ephemeral-org/eph-backend-engineer, spec_received=true, persona_files= persona.md skill-and-tools.md behavioral-spec.md, sources.agent_repo=true, llm-wiki=SergioMEsteves/llm-wiki cloned with per-spawn App token, hindsight=true)
+B3 failure paths: PASS (b3a-154706 unreachable repo -> exited-2 + reaped; b3b-154706 unknown agent_ref -> exited-2 + reaped; 0 leftovers) — see b3-failure-paths.txt
+B4 coder: PASS run2 (task/m3b-154405, commit 19c66c2, fix 55348f3) and run3 with stderr+timeout fixes (task/m3b-161617; push output now visible in /var/ea/tasks/m3b-161617.log)
+B5 token lifecycle: PASS (HTTP 200 pre-revoke, 401 post-revoke) — see b5-token-lifecycle.txt
+M3 gates (podman): B1-B5 ALL PASS. Open: §5 trivy secret scan FAILS on ea/hermes-ephemeral:1.0.0 (4 hits judged false positives; ESTATE-DEVIATIONS.md D-22) — claude-coder clean.
