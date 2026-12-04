@@ -1,0 +1,11 @@
+[d29 21:24:40Z] 1/5 build all 9 (no-cache, --pull) + push to registry + S2 digest gate
+[s2 21:24:40] build topic-bridge (no-cache, pull)
+Dockerfile:9
+--------------------
+   7 |     
+   8 |     FROM debian:trixie-slim
+   9 | >>> RUN apt-get update && apt-get -y upgrade && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*
+  10 |     COPY --from=build /out/adapter /usr/local/bin/adapter
+  11 |     ENTRYPOINT ["adapter"]
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c apt-get update && apt-get -y upgrade && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100

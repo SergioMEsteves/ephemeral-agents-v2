@@ -1,0 +1,40 @@
+[d29 21:24:40Z] 1/5 build all 9 (no-cache, --pull) + push to registry + S2 digest gate
+[s2 21:24:40] build topic-bridge (no-cache, pull)
+Dockerfile:9
+--------------------
+   7 |     
+   8 |     FROM debian:trixie-slim
+   9 | >>> RUN apt-get update && apt-get -y upgrade && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*
+  10 |     COPY --from=build /out/adapter /usr/local/bin/adapter
+  11 |     ENTRYPOINT ["adapter"]
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c apt-get update && apt-get -y upgrade && apt-get install -y ca-certificates && rm -rf /var/lib/apt/lists/*" did not complete successfully: exit code: 100
+[d29 note] attempt 1 aborted at 1/5: transient apt mirror error (exit 100) building topic-bridge; manual retry of that build succeeded (libssl3t64 3.5.10-1~deb13u1). Nothing pushed/deployed. Re-running the full script.
+[d29 21:28:04Z] 1/5 build all 9 (no-cache, --pull) + push to registry + S2 digest gate
+[s2 21:28:04] build topic-bridge (no-cache, pull)
+[s2 21:28:48] build lifecycle+worker (no-cache, pull)
+[s2 21:30:30] build executor-stub (no-cache, pull)
+[s2 21:30:43] build hermes-ephemeral (no-cache, pull)
+[s2 21:39:55] build claude-coder (no-cache, pull)
+[s2 21:41:19] build hindsight-api (no-cache, pull)
+[s2 21:42:33] build gateway (no-cache, pull)
+[s2 21:43:26] build manager (no-cache, pull)
+[s2 21:45:30] 9/9 images built
+S2 images gate — estate ditb-v1, 2026-12-04T21:45:32Z  (fresh-estate build path; registry 192.168.1.214:5000; vm-xb engine podman; rebuilt: all)
+PASS ea/topic-bridge:1.0.0  manifest sha256:7e2a91a6c43174ee974a0bb1cbb40363457a584e4bef970b0ccab38e6738c9b5  config 7e2a91a6c43174ee974a0bb1cbb40363457a584e4bef970b0ccab38e6738c9b5
+PASS ea/lifecycle:1.0.0  manifest sha256:b62491fb62fcfb577c2fe52dade3cf3a9765c261aea246ecd67807697bdc5fd5  config b62491fb62fcfb577c2fe52dade3cf3a9765c261aea246ecd67807697bdc5fd5
+PASS ea/worker:1.0.0  manifest sha256:b62491fb62fcfb577c2fe52dade3cf3a9765c261aea246ecd67807697bdc5fd5  config b62491fb62fcfb577c2fe52dade3cf3a9765c261aea246ecd67807697bdc5fd5
+PASS ea/executor-stub:1.0.0  manifest sha256:e0577412fbdbfc55a41c69df553cbff57253a2732ce639c624920617fe4c827e  config e0577412fbdbfc55a41c69df553cbff57253a2732ce639c624920617fe4c827e
+PASS ea/hermes-ephemeral:1.0.0  manifest sha256:2190999d011fedb5f90da4f9009ae37219345d2e2467da49820cbe251d45b451  config 2190999d011fedb5f90da4f9009ae37219345d2e2467da49820cbe251d45b451
+PASS ea/claude-coder:1.0.0  manifest sha256:eb7303ff4829f9902cfd0381df99e2d10301a3d35250e0bab1fa7e8d4df6ef0c  config eb7303ff4829f9902cfd0381df99e2d10301a3d35250e0bab1fa7e8d4df6ef0c
+PASS ea/hindsight-api:1.0.0  manifest sha256:dbc8a60599d83d01c783c3843a6f508a25b6e90830008ff0f455df85b71a41fe  config dbc8a60599d83d01c783c3843a6f508a25b6e90830008ff0f455df85b71a41fe
+PASS ea/gateway:1.0.0  manifest sha256:e49df8d2cb17f2c9fe9b17049fb01283e7b3ea31ec5f04e1595abcf310c385ee  config e49df8d2cb17f2c9fe9b17049fb01283e7b3ea31ec5f04e1595abcf310c385ee
+PASS ea/manager:1.0.0  manifest sha256:43019808dbbc2febeeab80fe415091628f5db46d372b396451282aaa147c9d51  config 43019808dbbc2febeeab80fe415091628f5db46d372b396451282aaa147c9d51
+build provenance: HERMES_INSTALLER_URL=https://hermes-agent.nousresearch.com/install.sh CLAUDE_CODE_VERSION=2.1.318 repo=f47a21a
+[s2 21:53:02] S2 gate: 9/9 digest-identical PASS
+[d29 21:53:02Z] 2/5 redeploy vm-xb (192.168.1.211): load 6 images, retag localhost/ aliases, recreate services
+Loaded image: docker.io/ea/topic-bridge:1.0.0
+Loaded image: docker.io/ea/lifecycle:1.0.0
+Loaded image: docker.io/ea/worker:1.0.0
+Loaded image: docker.io/ea/executor-stub:1.0.0
+[d29 note] attempt 2: 1/5 PASS (S2 9/9); 2/5 failed loading onto vm-xb: no space left on device (root 96%). Pruned 12 dangling podman images on vm-xb -> 84%. Resuming with D29_FROM=2 (retag from registry pull, no re-transfer).
