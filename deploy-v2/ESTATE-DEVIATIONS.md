@@ -41,8 +41,9 @@ Legend. **Code**: committed change to upstream files. **Config**: estate choice,
 | D-19 | Config | M3 | Model provider = Abacus (not OpenRouter); `MODEL_DEFAULT=claude-sonnet-5` | — | Open question |
 | D-20 | Gap | S5 | **M4 gate G3 left failing on purpose** | — | Accepted |
 | D-21 | Gap | S5 | Hindsight runs without embeddings (zero-vector mode) | — | Open: blocked on provider approval |
-| D-22 | Ops | M3/M5 | trivy 0.77.0 installed; first scan flags `hermes-ephemeral` (false positives, owner decision pending) | workstation image | Open |
+| D-22 | Ops | M3/M5 | trivy 0.77.0 installed on the build workstation (R4 image scan) | workstation image | Done |
 | D-23 | Gap | misc | Smaller known issues not fixed | — | Open |
+| D-24 | Code | M3 | `hermes-ephemeral`: drop build caches (~700 MB) + skip one false-positive file in the M3 trivy scan | see change log | Done (M3 §5 trivy = 0) |
 
 ---
 
@@ -182,8 +183,8 @@ a code **comment** at line 42 of Hermes' own `agent/redact_secret_sources.py` (t
 describing the pattern it scrubs), present in the source tree and in an installer copy under
 `/root/.hermes/installs/…`; (b) 2× MEDIUM JWT = **test fixture** strings in a third-party JS test file inside
 the build-time pnpm cache (`/root/.hermes/cache/pnpm`, ~700 MB that shouldn't ship in the image anyway).
-Upstream already skips `/root/.hermes/hermes-agent` in its M5 trivy sweep, but not in M3. Not
-remediated yet: changing what a security scan covers is the owner's call.
+Upstream already skips `/root/.hermes/hermes-agent` in its M5 trivy sweep, but not in M3. Resolved by
+D-24 (owner chose option 1, 2026-12-04).
 
 **D-23 Smaller known issues (not fixed).**
 - Hindsight `/health` returns 404 (the installer's probe uses `/healthz`, which works).
@@ -194,6 +195,25 @@ remediated yet: changing what a security scan covers is the owner's call.
 - The estate model key is shared with the build assistant for now; owner will supply a dedicated key later.
 - S7 CoS profile not set up yet.
 - Static `ea-wiki-read.token` (expires 2027-01-02) is no longer used by executors; can be revoked.
+
+**D-24 `hermes-ephemeral` image cleanup + narrowed trivy exception (owner decision, 2026-12-04).**
+Remediates the D-22 scan findings. Owner chose this over leaving the gate failing.
+- *Image cleanup* (`deploy-v2/m3/hermes-ephemeral/Dockerfile`): the Hermes installer leaves its package
+  download caches in the image: `/root/.hermes/cache/pnpm` (~390 MB) and `/root/.hermes/cache/uv`
+  (~310 MB). They are build-time only and held the third-party JS test file with the 2 JWT fixture hits.
+  Removed in the **same** `RUN` layer as the install (a later-layer `rm` would neither shrink the image nor
+  hide the files from trivy's layer scan). Verified on a test image that `hermes --version` and
+  `hermes chat --help` still work. `/root/.hermes/installs` was also tested for removal and **kept**: it is
+  Hermes' committed runtime environment (removing it breaks `hermes` with "no dependency environment").
+- *Scan exception* (`deploy-v2/m3/install.sh` §5): skip exactly one file, Hermes' secret-redaction module
+  `agent/redact_secret_sources.py` (source tree + installer copy), whose explanatory comment matches
+  trivy's GCP service-account rule. Narrower than upstream's own M5 §6 exception, which skips the whole
+  `/root/.hermes/hermes-agent` tree. Every other file in both images is still scanned with `--exit-code 1`.
+- *Verified (M3 run4, 2026-12-04):* full M3 install exit 0; §5 `trivy secrets = 0` for both
+  `ea/hermes-ephemeral:1.0.0` and `ea/claude-coder:1.0.0`; B1 p50 1898 ms; B4 PASS (`task/m3b-164823`);
+  rebuilt image runs `Hermes Agent v0.23.6`; `/root/.hermes/cache` now 5.6 MB. Image is still 4.91 GB
+  (the Hermes source + bundled toolchains are ~2.6 GB); further slimming is out of scope.
+  Evidence: `m0/evidence/s6-m3-podman-20261204-run4-trivy-cleanup.log`.
 
 ---
 

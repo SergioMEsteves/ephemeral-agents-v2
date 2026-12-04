@@ -432,7 +432,13 @@ secret_hygiene() {
     # trivy takes ONE target per invocation — scan each image separately
     local img secret_ok=0
     for img in "ea/hermes-ephemeral:$IMAGE_TAG" "ea/claude-coder:$IMAGE_TAG"; do
-      trivy image --scanners secret --exit-code 1 "$img" \
+      # Estate change D-24 (2026-12-04): skip Hermes' own secret-REDACTION module,
+      # whose explanatory comment matches trivy's GCP service-account rule (false
+      # positive; upstream M5 §6 already skips /root/.hermes/hermes-agent wholesale).
+      # Only that one file (source tree + installer copy) is skipped, nothing else.
+      trivy image --scanners secret --exit-code 1 \
+        --skip-files /root/.hermes/hermes-agent/agent/redact_secret_sources.py \
+        --skip-files '/root/.hermes/installs/**/agent/redact_secret_sources.py' "$img" \
         || { die "trivy found issues in $img — remediate before claiming done"; }
       log "§5   trivy secrets = 0: $img"
     done
