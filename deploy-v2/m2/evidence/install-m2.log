@@ -297,3 +297,102 @@
 [m2 03:53:51] §4 — observability spot-checks (M2.5)
 [m2 03:53:52] OK   - §4 observability evidence filed
 [m2 03:53:52] === M2 install complete ===
+[m2 21:57:48] === M2 lifecycle install start (check-only=0 no-gate=0) ===
+[m2 21:57:48] §0 — prereq checks (M0 + M1 gates)
+[m2 21:57:49] §0   container names assumed per the M2 doc: lifecycle + worker on 192.168.1.211
+[m2 21:57:49] OK   - prereqs
+[m2 21:57:49] OK   - assets present
+[m2 21:57:49] assumed — M2: build + deploy + gate-test lifecycle/worker/stub
+[m2 21:57:49] §1 — build 3 images (Go services — mandatory; stub runs zero agent logic)
+[m2 21:59:00] §1   loaded ea/lifecycle:1.0.0 on 192.168.1.211
+[m2 22:00:08] §1   loaded ea/worker:1.0.0 on 192.168.1.211
+[m2 22:00:18] §1   loaded ea/executor-stub:1.0.0 on 192.168.1.211
+[m2 22:00:18] OK   - §1 build + load
+[m2 22:00:18] §2 — deploy lifecycle + worker on 192.168.1.211
+[m2 22:00:18] assumed — deploy lifecycle + worker on 192.168.1.211 (compose up -d)
+[m2 22:01:02] === M2 lifecycle install start (check-only=0 no-gate=0) ===
+[m2 22:01:02] §0 — prereq checks (M0 + M1 gates)
+[m2 22:01:03] §0   container names assumed per the M2 doc: lifecycle + worker on 192.168.1.211
+[m2 22:01:03] OK   - prereqs
+[m2 22:01:03] OK   - assets present
+[m2 22:01:03] assumed — M2: build + deploy + gate-test lifecycle/worker/stub
+[m2 22:01:03] §1 — build 3 images (Go services — mandatory; stub runs zero agent logic)
+[m2 22:02:13] §1   loaded ea/lifecycle:1.0.0 on 192.168.1.211
+[m2 22:03:22] §1   loaded ea/worker:1.0.0 on 192.168.1.211
+[m2 22:03:33] §1   loaded ea/executor-stub:1.0.0 on 192.168.1.211
+[m2 22:03:33] OK   - §1 build + load
+[m2 22:03:33] §2 — deploy lifecycle + worker on 192.168.1.211
+[m2 22:03:33] assumed — deploy lifecycle + worker on 192.168.1.211 (compose up -d)
+[m2 22:04:05] §2   worker registered check
+[m2 22:04:06] OK   - §2 lifecycle + worker deployed, no-pull gate green
+[m2 22:04:06] §3 — verification suite V1..V5 (the M2 gate tests) -> /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m2/evidence/m2-tests.txt
+[m2 22:04:29] §3   draining 38 leftover pending workflow(s) from the ea-tasks queue
+[m2 22:04:29] §3   drain done (leftover M1-era workflows removed)
+[m2 22:05:49] V4 — crash recovery: spawn t004 (hang, ttl 120), kill worker, reaper must get it
+[m2 22:13:40] WARN - M2 gate tests: FAILURES above — remediate per M2 §6, re-run from the failed test.
+[m2 22:16:58] === M2 lifecycle install start (check-only=0 no-gate=0) ===
+[m2 22:16:58] §0 — prereq checks (M0 + M1 gates)
+[m2 22:16:59] §0   container names assumed per the M2 doc: lifecycle + worker on 192.168.1.211
+[m2 22:16:59] OK   - prereqs
+[m2 22:16:59] OK   - assets present
+[m2 22:16:59] assumed — M2: build + deploy + gate-test lifecycle/worker/stub
+[m2 22:16:59] §1 — build 3 images (Go services — mandatory; stub runs zero agent logic)
+[m2 22:18:10] §1   loaded ea/lifecycle:1.0.0 on 192.168.1.211
+[m2 22:19:20] §1   loaded ea/worker:1.0.0 on 192.168.1.211
+[m2 22:19:31] §1   loaded ea/executor-stub:1.0.0 on 192.168.1.211
+[m2 22:19:31] OK   - §1 build + load
+[m2 22:19:31] §2 — deploy lifecycle + worker on 192.168.1.211
+[m2 22:19:31] assumed — deploy lifecycle + worker on 192.168.1.211 (compose up -d)
+[m2 22:19:40] §2   worker registered check
+[m2 22:19:40] OK   - §2 lifecycle + worker deployed, no-pull gate green
+[m2 22:19:40] §3 — verification suite V1..V5 (the M2 gate tests) -> /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m2/evidence/m2-tests.txt
+[m2 22:20:57] V4 — crash recovery: spawn t004 (hang, ttl 120), kill worker, reaper must get it
+[m2 22:28:29] OK   - M2 gate tests: V1..V5 PASS
+[m2 22:28:29] Next: run TP-M2 (file evidence in /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m2/evidence).
+[m2 22:28:29] §4 — observability spot-checks (M2.5)
+[m2 22:28:31] OK   - §4 observability evidence filed
+[m2 22:28:31] === M2 install complete ===
+[m2 23:02:33] === M2 lifecycle install start (check-only=0 no-gate=0) ===
+[m2 23:02:33] §0 — prereq checks (M0 + M1 gates)
+[m2 23:02:35] §0   container names assumed per the M2 doc: lifecycle + worker on 192.168.1.211
+[m2 23:02:35] OK   - prereqs
+[m2 23:02:35] OK   - assets present
+[m2 23:02:35] assumed — M2: build + deploy + gate-test lifecycle/worker/stub
+[m2 23:02:35] §1 — build 3 images (Go services — mandatory; stub runs zero agent logic)
+[m2 23:04:23] §1   loaded ea/lifecycle:1.0.0 on 192.168.1.211
+[m2 23:05:30] §1   loaded ea/worker:1.0.0 on 192.168.1.211
+[m2 23:05:41] §1   loaded ea/executor-stub:1.0.0 on 192.168.1.211
+[m2 23:05:41] OK   - §1 build + load
+[m2 23:05:41] §2 — deploy lifecycle + worker on 192.168.1.211
+[m2 23:05:41] assumed — deploy lifecycle + worker on 192.168.1.211 (compose up -d)
+[m2 23:05:53] §2   worker registered check
+[m2 23:05:54] OK   - §2 lifecycle + worker deployed, no-pull gate green
+[m2 23:05:54] §3 — verification suite V1..V5 (the M2 gate tests) -> /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m2/evidence/m2-tests.txt
+[m2 23:07:11] V4 — crash recovery: spawn t004 (hang, ttl 120), kill worker, reaper must get it
+[m2 23:14:45] OK   - M2 gate tests: V1..V5 PASS
+[m2 23:14:45] Next: run TP-M2 (file evidence in /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m2/evidence).
+[m2 23:14:45] §4 — observability spot-checks (M2.5)
+[m2 23:14:47] OK   - §4 observability evidence filed
+[m2 23:14:47] === M2 install complete ===
+[m2 16:03:28] === M2 lifecycle install start (check-only=0 no-gate=0) ===
+[m2 16:03:28] §0 — prereq checks (M0 + M1 gates)
+[m2 16:03:29] §0   container names assumed per the M2 doc: lifecycle + worker on 192.168.1.211
+[m2 16:03:29] OK   - prereqs
+[m2 16:03:29] OK   - assets present
+[m2 16:03:29] assumed — M2: build + deploy + gate-test lifecycle/worker/stub
+[m2 16:03:29] §1 — build 3 images (Go services — mandatory; stub runs zero agent logic)
+[m2 16:04:20] §1   loaded ea/lifecycle:1.0.0 on 192.168.1.211
+[m2 16:04:33] §1   loaded ea/worker:1.0.0 on 192.168.1.211
+[m2 16:04:36] §1   loaded ea/executor-stub:1.0.0 on 192.168.1.211
+[m2 16:04:36] OK   - §1 build + load
+[m2 16:04:36] §2 — deploy lifecycle + worker on 192.168.1.211
+[m2 16:04:36] assumed — deploy lifecycle + worker on 192.168.1.211 (compose up -d)
+[m2 16:04:44] §2   worker registered check
+[m2 16:04:44] OK   - §2 lifecycle + worker deployed, no-pull gate green
+[m2 16:04:44] §3 — verification suite V1..V5 (the M2 gate tests) -> /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m2/evidence/m2-tests.txt
+[m2 16:06:01] V4 — crash recovery: spawn t004 (hang, ttl 120), kill worker, reaper must get it
+[m2 16:13:27] OK   - M2 gate tests: V1..V5 PASS
+[m2 16:13:27] Next: run TP-M2 (file evidence in /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m2/evidence).
+[m2 16:13:27] §4 — observability spot-checks (M2.5)
+[m2 16:13:28] OK   - §4 observability evidence filed
+[m2 16:13:28] === M2 install complete ===
