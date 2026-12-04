@@ -36,6 +36,9 @@ const defaultWorkflowTTL = 900 * time.Second
 // headroom covers spawn + status-poll + response-publish beyond the TTL.
 const headroom = 2 * time.Minute
 
+// failurePublishTimeout bounds one publish_failure_activity attempt (estate D-28).
+const failurePublishTimeout = time.Minute
+
 // TaskWorkflow schedules executes_activity exactly once per task message with
 // the retry policy the M1 doc specifies (MaximumAttempts: 2) and a
 // StartToClose timeout derived from the task's ttl_s plus headroom.
@@ -56,6 +59,17 @@ func TaskWorkflow(ctx workflow.Context, cfg taskconfig.TaskConfig) (taskconfig.R
 	var resp taskconfig.Response
 	if err := workflow.ExecuteActivity(ctx, "executes_activity", cfg).Get(ctx, &resp); err != nil {
 		logger.Error("task workflow failed", "task_id", cfg.TaskID, "err", err)
+		// estate D-28: never fail silently. executes_activity only publishes a
+		// response when it reaches the poll/reap stage; if it errored out earlier
+		// (spawn/validate) the requester would never hear back. Publish a
+		// correlated "failed" response, then still return the original error.
+		fctx := workflow.WithActivityOptions(ctx, workflow.ActivityOptions{
+			StartToCloseTimeout: failurePublishTimeout,
+			RetryPolicy:         &temporal.RetryPolicy{MaximumAttempts: 3},
+		})
+		if perr := workflow.ExecuteActivity(fctx, "publish_failure_activity", cfg).Get(fctx, nil); perr != nil {
+			logger.Error("failure response publish failed", "task_id", cfg.TaskID, "err", perr)
+		}
 		return taskconfig.Response{}, err
 	}
 	logger.Info("task workflow complete", "task_id", resp.TaskID, "status", resp.Status, "artifact", resp.Artifact)

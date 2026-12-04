@@ -78,6 +78,23 @@ func (a *Activity) Execute(ctx context.Context, cfg taskconfig.TaskConfig) (task
 	return resp, nil
 }
 
+// PublishFailure is the body of "publish_failure_activity" (estate D-28). The
+// workflow schedules it when executes_activity has exhausted its retries
+// (e.g. /spawn never succeeded), so the requester still gets a correlated
+// {task_id, status: failed} response instead of silence. Reap is best-effort
+// and idempotent (the label-based reaper remains the backstop).
+func (a *Activity) PublishFailure(ctx context.Context, cfg taskconfig.TaskConfig) (taskconfig.Response, error) {
+	if err := a.API.Reap(ctx, cfg.TaskID, "workflow-failed"); err != nil {
+		a.Log.Warn("reap after workflow failure failed (reaper backstop will retry)", "task_id", cfg.TaskID, "err", err)
+	}
+	resp := cfg.Response(taskconfig.StatusFailed, fmt.Sprintf("/var/ea/tasks/%s.log", cfg.TaskID))
+	if err := a.Publisher.PublishResponse(ctx, resp); err != nil {
+		return taskconfig.Response{}, fmt.Errorf("publish failure response: %w (task %s)", err, cfg.TaskID)
+	}
+	a.Log.Info("published failure response", "task_id", cfg.TaskID)
+	return resp, nil
+}
+
 // pollUntilTerminal polls /status until the container exits (complete/failed)
 // or the authoritative expiry passes (timed-out). Context cancellation
 // (activity timeout) surfaces as an error — Temporal retries once, and the

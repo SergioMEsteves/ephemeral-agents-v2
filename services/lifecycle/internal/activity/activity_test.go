@@ -130,3 +130,27 @@ func TestExecute_PublishFailureReturnsError(t *testing.T) {
 		t.Fatal("reap must happen even when publish fails")
 	}
 }
+
+// estate D-28: the failure publisher reaps and publishes a correlated failed response.
+func TestPublishFailure_PublishesFailed(t *testing.T) {
+	api := &fakeAPI{}
+	pub := &fakePub{}
+	a := &Activity{API: api, Publisher: pub, Log: testLog}
+	resp, err := a.PublishFailure(context.Background(), cfg())
+	if err != nil {
+		t.Fatalf("PublishFailure: %v", err)
+	}
+	if !pub.called || pub.got.Status != taskconfig.StatusFailed || pub.got.TaskID != "t001" || resp.Status != taskconfig.StatusFailed {
+		t.Fatalf("want failed response for t001, got %+v (called=%v)", pub.got, pub.called)
+	}
+	if len(api.reaped) != 1 {
+		t.Fatal("failure publisher must attempt a reap")
+	}
+}
+
+func TestPublishFailure_PublishErrorSurfaces(t *testing.T) {
+	a := &Activity{API: &fakeAPI{}, Publisher: &fakePub{err: errors.New("amqp down")}, Log: testLog}
+	if _, err := a.PublishFailure(context.Background(), cfg()); err == nil {
+		t.Fatal("publish error must surface so Temporal retries")
+	}
+}

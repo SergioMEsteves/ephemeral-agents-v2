@@ -95,6 +95,7 @@ func main() {
 	// type the M1 topic-bridge starts (WorkflowID = task_id).
 	w.RegisterWorkflow(workflowpkg.TaskWorkflow)
 	w.RegisterActivityWithOptions(act.Execute, sdkactivity.RegisterOptions{Name: "executes_activity"})
+	w.RegisterActivityWithOptions(act.PublishFailure, sdkactivity.RegisterOptions{Name: "publish_failure_activity"}) // estate D-28
 
 	log.Info("worker starting", "temporal", temporalAddr, "task_queue", taskQueue, "lifecycle_api", apiBase)
 	if err := w.Run(nil); err != nil {
