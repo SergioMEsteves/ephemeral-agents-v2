@@ -192,3 +192,46 @@
 [m4 04:42:06] OK   - M4 gate tests recorded
 [m4 04:42:06] Next: run TP-M4 (file evidence in <repo-root>/deploy-v2/m4/evidence).
 [m4 04:42:06] === M4 install complete ===
+[m4 22:31:20] === M4 memory install start (check-only=0 no-gate=0) ===
+[m4 22:31:20] §0 — prereq checks (M0/M3 gates)
+[m4 22:31:22] OK   - prereqs
+[m4 22:31:22] WARN - LLM_WIKI_READ_TOKEN not set — the G3 llm-wiki clone gate will fail until it is (owner-curated repo, R7)
+[m4 22:31:22] OK   - assets present
+[m4 22:31:22] assumed — M4: deploy hindsight, wire M2, gate-test
+[m4 22:31:22] §1 — build Go API images (POC Go convention; no Temporal code here)
+[m4 22:31:36] OK   - §1 API image built
+[m4 22:31:37] fw   UFW not active on 192.168.1.213 — skipped
+[m4 22:31:37] §1 — Hindsight on 192.168.1.213 (pgvector + API; separate Postgres instance)
+[m4 22:31:37] assumed — deploy hindsight on 192.168.1.213
+[m4 22:31:37] §1   generated /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m4/hindsight/.env (gitignored)
+[m4 22:31:37] WARN - EMBEDDING_API_KEY unset — hindsight runs the zero-vector fallback (EMBEDDINGS=none): reads are degenerate until a provider key is supplied (D-embed)
+[m4 22:32:24] OK   - §1 hindsight up on 192.168.1.213
+[m4 22:32:24] §2 — wire hydration into the M2 lifecycle + executor env (connective work)
+[m4 22:32:24] §2   verifying name resolution (workstation does NOT resolve 192.168.1.213 — PVE DNS or /etc/hosts, M0 §5)
+[m4 22:32:25] WARN - §2   m3.env has no HINDSIGHT_URL yet — add the line from the snippet below, then re-run this script
+[m4 22:32:25] §2   LLM_WIKI_READ_TOKEN not set — the executor boots without the llm-wiki clone (rollback-degrades-gracefully)
+[m4 22:32:25] §2   env snippet written to /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m4/evidence/m4-wiring-snippet.env
+[m4 22:32:29] OK   - §2 hydration wired; M2 re-deployed with the new env
+[m4 22:32:29] §3 — verification G1..G6 (the M4 gate tests) -> /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m4/evidence/
+[m4 22:39:21] WARN - M4 gate tests: FAILURES above — remediate per M4 §6, re-run from the failed test.
+[m4 15:47:30] === M4 memory install start (check-only=0 no-gate=0) ===
+[m4 15:47:30] §0 — prereq checks (M0/M3 gates)
+[m4 15:47:31] OK   - prereqs
+[m4 15:47:31] WARN - LLM_WIKI_READ_TOKEN not set — the G3 llm-wiki clone gate will fail until it is (owner-curated repo, R7)
+[m4 15:47:31] OK   - assets present
+[m4 15:47:31] assumed — M4: deploy hindsight, wire M2, gate-test
+[m4 15:47:31] §1 — build Go API images (POC Go convention; no Temporal code here)
+[m4 15:47:34] OK   - §1 API image built
+[m4 15:47:34] fw   UFW not active on 192.168.1.213 — skipped
+[m4 15:47:34] §1 — Hindsight on 192.168.1.213 (pgvector + API; separate Postgres instance)
+[m4 15:47:34] assumed — deploy hindsight on 192.168.1.213
+[m4 15:47:34] WARN - EMBEDDING_API_KEY unset — hindsight runs the zero-vector fallback (EMBEDDINGS=none): reads are degenerate until a provider key is supplied (D-embed)
+[m4 15:47:42] OK   - §1 hindsight up on 192.168.1.213
+[m4 15:47:42] §2 — wire hydration into the M2 lifecycle + executor env (connective work)
+[m4 15:47:42] §2   verifying name resolution (workstation does NOT resolve 192.168.1.213 — PVE DNS or /etc/hosts, M0 §5)
+[m4 15:47:42] §2   m3.env carries HINDSIGHT_URL (env_file wiring, idempotent)
+[m4 15:47:43] §2   LLM_WIKI_READ_TOKEN not set — the executor boots without the llm-wiki clone (rollback-degrades-gracefully)
+[m4 15:47:43] §2   env snippet written to /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m4/evidence/m4-wiring-snippet.env
+[m4 15:47:44] OK   - §2 hydration wired; M2 re-deployed with the new env
+[m4 15:47:44] §3 — verification G1..G6 (the M4 gate tests) -> /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m4/evidence/
+[m4 15:47:50] WARN - M4 gate tests: FAILURES above — remediate per M4 §6, re-run from the failed test.

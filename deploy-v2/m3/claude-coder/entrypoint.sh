@@ -40,7 +40,19 @@ cmd=(claude -p "${TASK_PROMPT}
 Behavioral spec:
 ${BEHAVIORAL_SPEC}" --allowedTools "Edit,Write,MultiEdit,Read,Glob,Grep,Bash" --max-turns "${MAX_TURNS:-20}")
 if [ -n "$MODEL_ALIAS" ]; then cmd+=(--model "$MODEL_ALIAS"); fi
-summary="$("${cmd[@]}" 2>&1)" || { echo "claude CLI failed with output:" >&2; echo "$summary" | tail -5 >&2; exit 2; }
+# Time bound for the agent run (estate fix 2026-12-04, deviation D-16): without
+# it a wandering run is stopped only by the container TTL reap, which leaves no
+# reason in the task log. Default = container TTL minus 60 s for commit + push
+# (floor 60 s); CLAUDE_TIMEOUT_S overrides. timeout(1) exits 124 on expiry.
+CLAUDE_TIMEOUT_S="${CLAUDE_TIMEOUT_S:-$(( ${TTL:-900} > 120 ? ${TTL:-900} - 60 : 60 ))}"
+rc=0
+summary="$(timeout --kill-after=10 "$CLAUDE_TIMEOUT_S" "${cmd[@]}" 2>&1)" || rc=$?
+if [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then
+  echo "claude CLI timed out after ${CLAUDE_TIMEOUT_S}s (CLAUDE_TIMEOUT_S; rc=$rc)" >&2
+  echo "$summary" | tail -5 >&2; exit 2
+elif [ "$rc" -ne 0 ]; then
+  echo "claude CLI failed (rc=$rc) with output:" >&2; echo "$summary" | tail -5 >&2; exit 2
+fi
 
 # 4. commit + push the per-task branch
 export GIT_AUTHOR_NAME="ephemeral-coder" GIT_AUTHOR_EMAIL="coder@ea.local" \
