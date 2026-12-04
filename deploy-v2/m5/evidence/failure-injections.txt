@@ -1,50 +1,34 @@
-# M5 failure injections — Sun Nov 22 09:04:51 PM UTC 2026
-[m5 21:04:51] F1 — block outbound git/HTTPS to github.com on 192.0.2.11 during a task (llm-wiki clone fails)
-[m5 21:04:52] nft block loaded: 8 drop rule(s)
-F1 report status=failure survivors=0 : PASS
-F1 report JSON: {
-  "task_id": "4c0132c6-6d62-4046-8658-4ed2e094018f",
-  "status": "failure",
-  "outcome": "task 4c0132c6-6d62-4046-8658-4ed2e094018f failure",
-  "artifact": "/var/ea/tasks/4c0132c6-6d62-4046-8658-4ed2e094018f.log",
-  "reason": "task failed (no reason supplied by the worker)",
-  "completed_at": "2026-11-22T21:07:15Z"
-}
-[m5 21:07:19] F2 — block vm-xb -> GitHub 443 (nftables; agent-repo clone path)
-[m5 21:07:20] nft block loaded: 8 drop rule(s)
-F2 report status=failure survivors=0 : PASS
-F2 report JSON: {
-  "task_id": "b74ae13a-62b6-428b-ac43-a72d4fec8cc7",
-  "status": "failure",
-  "outcome": "task b74ae13a-62b6-428b-ac43-a72d4fec8cc7 failure",
-  "artifact": "/var/ea/tasks/b74ae13a-62b6-428b-ac43-a72d4fec8cc7.log",
-  "reason": "task failed (no reason supplied by the worker)",
-  "completed_at": "2026-11-22T21:09:42Z"
-}
-[m5 21:09:47] F3 — pkill -9 the agent process mid-task
+# M5 failure injections — Fri Dec  4 19:56:11 UTC 2026
+[m5 19:56:11] F1 — block outbound git/HTTPS to github.com on 192.168.1.211 during a task (llm-wiki clone fails)
+[m5 19:56:12] nft block loaded: 8 drop rule(s)
+F1 report never landed within 900s survivors=0 : FAIL
+[m5 20:12:11] F2 — block vm-xb -> GitHub 443 (nftables; agent-repo clone path)
+[m5 20:12:11] nft block loaded: 8 drop rule(s)
+F2 report never landed within 900s survivors=0 : FAIL
+[m5 20:28:10] F3 — pkill -9 the agent process mid-task
 F3 report status=success survivors=0 — injection did NOT bite (fault path not exercised) : CHECK
 F3 report JSON: {
-  "task_id": "59b9f538-91cd-40df-9f28-e6f03886a57f",
+  "task_id": "c63dc577-3beb-4c41-9dd4-6a3ec8cc4cb7",
   "status": "success",
-  "outcome": "task 59b9f538-91cd-40df-9f28-e6f03886a57f success",
-  "artifact": "/var/ea/tasks/59b9f538-91cd-40df-9f28-e6f03886a57f.log",
-  "completed_at": "2026-11-22T21:09:54Z"
+  "outcome": "task c63dc577-3beb-4c41-9dd4-6a3ec8cc4cb7 success",
+  "artifact": "/var/ea/tasks/c63dc577-3beb-4c41-9dd4-6a3ec8cc4cb7.log",
+  "completed_at": "2026-12-04T20:28:15Z"
 }
-[m5 21:10:01] F4 — task with TTL_S smaller than work time (reaper path with real agents)
+[m5 20:28:23] F4 — task with TTL_S smaller than work time (reaper path with real agents)
 F4 report status=success survivors=0 — injection did NOT bite (fault path not exercised) : CHECK
 F4 report JSON: {
-  "task_id": "29356d49-7b5e-47ba-a91c-948cbf97afb1",
+  "task_id": "c9aafb7c-f6f7-4e85-b18d-8e9a81437166",
   "status": "success",
-  "outcome": "task 29356d49-7b5e-47ba-a91c-948cbf97afb1 success",
-  "artifact": "/var/ea/tasks/29356d49-7b5e-47ba-a91c-948cbf97afb1.log",
-  "completed_at": "2026-11-22T21:10:07Z"
+  "outcome": "task c9aafb7c-f6f7-4e85-b18d-8e9a81437166 success",
+  "artifact": "/var/ea/tasks/c9aafb7c-f6f7-4e85-b18d-8e9a81437166.log",
+  "completed_at": "2026-12-04T20:28:28Z"
 }
-[m5 21:10:15] F5 — docker restart manager mid-task; report must still be written after restart
+[m5 20:28:35] F5 — docker restart manager mid-task; report must still be written after restart
 F5 manager-restart: report written after restart (status=success survivors=0) : PASS
 F5 report JSON: {
-  "task_id": "fbe1e878-962e-4d47-b224-0fe98b18cb43",
+  "task_id": "3ead538d-a940-4e71-ab3c-35073298907a",
   "status": "success",
-  "outcome": "task fbe1e878-962e-4d47-b224-0fe98b18cb43 success",
-  "artifact": "/var/ea/tasks/fbe1e878-962e-4d47-b224-0fe98b18cb43.log",
-  "completed_at": "2026-11-22T21:10:21Z"
+  "outcome": "task 3ead538d-a940-4e71-ab3c-35073298907a success",
+  "artifact": "/var/ea/tasks/3ead538d-a940-4e71-ab3c-35073298907a.log",
+  "completed_at": "2026-12-04T20:28:41Z"
 }

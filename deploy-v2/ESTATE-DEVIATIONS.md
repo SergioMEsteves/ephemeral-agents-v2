@@ -44,6 +44,9 @@ Legend. **Code**: committed change to upstream files. **Config**: estate choice,
 | D-22 | Ops | M3/M5 | trivy 0.77.0 installed on the build workstation (R4 image scan) | workstation image | Done |
 | D-23 | Gap | misc | Smaller known issues not fixed | — | Open |
 | D-24 | Code | M3 | `hermes-ephemeral`: drop build caches (~700 MB) + skip one false-positive file in the M3 trivy scan | see change log | Done (M3 §5 trivy = 0) |
+| D-25 | Config | M5 | Manager read access to the private `agent-roster` mirror: owner added the repo to the existing fine-grained read-only PAT (exp. 2027-01-02); passed to `m5/install.sh` as `AGENT_LIST_READ_TOKEN` | env only (0600 `.env` on 212) | Applied |
+| D-26 | Config | M5 | `m5/compose.yaml`: `REPO_TARGET` overridable from `.env` (estate repo `ephemeral-v2-demo`, upstream hard-codes `ea-demo-repo`); `cos` service moved to an opt-in compose profile so M5's `up -d` doesn't start it before the M1-CoS step | pending commit | Applied, gating |
+| D-27 | Finding | M5 | M5 run1 gate FAIL: F1/F2 tasks never get a report (spawn token-mint blocked → workflow fails → no failure response published); §4 E2E ran on the stub executor (§2' switches to hermes *after* §4); §6/§7 not reached | none yet | Open — owner decision |
 
 ---
 
@@ -216,6 +219,34 @@ Remediates the D-22 scan findings. Owner chose this over leaving the gate failin
   Evidence: `m0/evidence/s6-m3-podman-20261204-run4-trivy-cleanup.log`.
 
 ---
+
+**D-25 manager catalog token (2026-12-04).** The M5 manager `git clone`s the agent roster on every request.
+Upstream's roster is public; ours (`SergioMEsteves/agent-roster`) is private, so the manager needs a read token.
+Owner chose to add `agent-roster` to the already-staged read-only PAT rather than make the repo public or mint
+per-request App tokens. Verified: 200 on `agent-roster` and `llm-wiki`, 403 on a write attempt. It lives only in
+the 0600 `.env` on vm-xa (212) and the container env of `ea-m5-manager`. Expiry 2027-01-02 is a renewal date to track;
+the §6 env scan only flags `owner_token`/`github_pat` names, and the variable is `GITHUB_READ_TOKEN`, so it passes the
+scan by name — flagged here so it's a conscious exception, not a hidden one.
+
+**D-26 M5 compose adjustments (2026-12-04).** (a) `REPO_TARGET` was hard-coded `repos/ea-demo-repo`; now
+`${REPO_TARGET:-repos/ea-demo-repo}` with the estate's value `repos/ephemeral-v2-demo` in 212's `.env`.
+(b) The `cos` service sits in the same compose as gateway+manager but its profile dir (`/opt/ea/cos/...`) is created
+by `m1-cos/install.sh`, which the runbook runs after M5 (S6 "then the CoS profile"). A plain `docker compose up -d`
+on a fresh vm-xa would fail on the missing entrypoint. Put `cos` under `profiles: ["cos"]`; `m1-cos/install.sh`
+runs `up -d cos` by name, which still starts it. Upstream never hit this because its vm-xa already had a CoS.
+
+**D-27 M5 run1 findings (2026-12-04).** Evidence: `m0/evidence/s6-m5-podman-20261204-run1.log`.
+- S1–S7 bring-up PASS; §4 E2E report `success`, survivors=0 — but the task log shows the **stub** executor
+  (`{"event":"run"}`, sleeps to TTL, ~15 min). `select_executor_default` (§2') runs after §4 in `main()`, so the
+  E2E never exercised a real agent. Upstream's signed run shows the same 15-min pattern.
+- F1/F2 FAIL ("report never landed within 900s"): with GitHub blocked, lifecycle `/spawn` hangs minting the
+  per-spawn App read token (issue-token.sh, 30 s) → worker HTTP client times out (30 s) → activity fails twice →
+  `TaskWorkflow` returns an error **without publishing a failure response**, so the manager never writes a report.
+  No leaked containers (survivors=0). Upstream passed because it used static read tokens (no mint at spawn).
+- F3/F4 CHECK (fault didn't bite): the hermes executor finishes in ~3 s (hydrate + self-report; the real agent
+  runtime launch is still a placeholder in `m3/hermes-ephemeral/entrypoint.sh`), so kill -9 / short TTL never land.
+  Upstream recorded the same as "policy: recover-and-complete".
+- F5 PASS. §6 hardening and §7 docs lock not reached (install exits after §5).
 
 ## Change log
 

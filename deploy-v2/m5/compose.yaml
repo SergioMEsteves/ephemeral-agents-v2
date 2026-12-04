@@ -26,7 +26,7 @@ services:
       GITHUB_READ_TOKEN: ${AGENT_LIST_READ_TOKEN}
       EA_TASKS_QUEUE: "ea-tasks"          # queue-direct publish (default exchange) — coexistence: bypasses the shared agent.tasks exchange so the first organization's bridge cannot race first-start
       RESPONSE_QUEUE: "ea-tasks.response"
-      REPO_TARGET: "repos/ea-demo-repo"   # project repo the manager's tasks write to (manager env contract)
+      REPO_TARGET: "${REPO_TARGET:-repos/ea-demo-repo}"   # estate D-26: overridable from .env; project repo the manager's tasks write to (manager env contract)
       REPORTS_DIR: "/reports"
     volumes: ["/opt/ea/reports:/reports"]     # human-report artifacts land here
     restart: unless-stopped
@@ -39,6 +39,12 @@ services:
   cos:
     container_name: ea-m5-cos
     image: "ea/hermes-ephemeral:1.0.0"
+    # Estate change D-26: opt-in compose profile. The runbook's S6 order is
+    # gateway+manager first (m5/install.sh), THEN the CoS profile
+    # (m1-cos/install.sh, which targets `up -d cos` explicitly and so still
+    # starts it). Without this, M5's plain `up -d` tries to start cos before
+    # its profile dir and image exist on vm-xa and fails the whole bring-up.
+    profiles: ["cos"]
     entrypoint: /profile/cos-entrypoint.sh
     restart: unless-stopped
     init: true
