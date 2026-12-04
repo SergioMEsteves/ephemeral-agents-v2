@@ -10,16 +10,26 @@ EV="$D/m0/evidence/m5-d29-rebuild-$(date +%Y%m%d).log"
 log(){ printf '[d29 %s] %s\n' "$(date -u +%H:%M:%SZ)" "$*" | tee -a "$EV"; }
 P='sudo -u poc env XDG_RUNTIME_DIR=/run/user/$(id -u poc) podman'
 TAG=1.0.0
+REG=192.168.1.214:5000
 START=$(( $(date -u +%s) - 120 ))
 
+if [ "${D29_FROM:-1}" -le 1 ]; then
 log "1/5 build all 9 (no-cache, --pull) + push to registry + S2 digest gate"
 NO_CACHE=1 ENGINE=podman bash "$D/local/s2-images.sh" 2>&1 | tee -a "$EV"
+else log "D29_FROM=${D29_FROM} — skipping 1/5 (S2 gate already PASS this rebuild)"; fi
 
 log "2/5 redeploy vm-xb ($VM_XB): load 6 images, retag localhost/ aliases, recreate services"
 for i in topic-bridge lifecycle worker executor-stub hermes-ephemeral claude-coder; do
-  docker save ea/$i:$TAG | ssh "$VM_XB" "$P load -q" | tee -a "$EV"
+  # S2's digest gate already pulled the fresh image from the registry onto vm-xb: retag it
+  # (no 4 GB re-transfer — vm-xb disk is 30 G); fall back to docker save|load otherwise.
+  if ssh "$VM_XB" "$P image exists $REG/ea/$i:$TAG && [ \$($P image inspect --format '{{.Created}}' $REG/ea/$i:$TAG | cut -c1-10) = $(date -u +%F) ]"; then
+    ssh "$VM_XB" "$P tag $REG/ea/$i:$TAG docker.io/ea/$i:$TAG" && log "  retag $REG/ea/$i -> docker.io/ea/$i"
+  else
+    docker save ea/$i:$TAG | ssh "$VM_XB" "$P load -q" | tee -a "$EV"
+  fi
   ssh "$VM_XB" "$P image exists localhost/ea/$i:$TAG && $P tag docker.io/ea/$i:$TAG localhost/ea/$i:$TAG || true"
 done
+ssh "$VM_XB" "$P image prune -f >/dev/null; df -h / | tail -1" | tee -a "$EV"   # drop superseded untagged layers
 ssh "$VM_XB" "cd /opt/ea/deploy-v2/m1 && $P compose up -d --force-recreate topic-bridge" 2>&1 | tail -2 | tee -a "$EV"
 ssh "$VM_XB" "cd /opt/ea/deploy-v2/m2 && $P compose up -d --force-recreate lifecycle worker" 2>&1 | tail -3 | tee -a "$EV"
 

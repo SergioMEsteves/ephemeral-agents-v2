@@ -1,0 +1,11 @@
+S2 images gate — estate ditb-v1, 2026-12-04T21:45:32Z  (fresh-estate build path; registry 192.168.1.214:5000; vm-xb engine podman; rebuilt: all)
+PASS ea/topic-bridge:1.0.0  manifest sha256:7e2a91a6c43174ee974a0bb1cbb40363457a584e4bef970b0ccab38e6738c9b5  config 7e2a91a6c43174ee974a0bb1cbb40363457a584e4bef970b0ccab38e6738c9b5
+PASS ea/lifecycle:1.0.0  manifest sha256:b62491fb62fcfb577c2fe52dade3cf3a9765c261aea246ecd67807697bdc5fd5  config b62491fb62fcfb577c2fe52dade3cf3a9765c261aea246ecd67807697bdc5fd5
+PASS ea/worker:1.0.0  manifest sha256:b62491fb62fcfb577c2fe52dade3cf3a9765c261aea246ecd67807697bdc5fd5  config b62491fb62fcfb577c2fe52dade3cf3a9765c261aea246ecd67807697bdc5fd5
+PASS ea/executor-stub:1.0.0  manifest sha256:e0577412fbdbfc55a41c69df553cbff57253a2732ce639c624920617fe4c827e  config e0577412fbdbfc55a41c69df553cbff57253a2732ce639c624920617fe4c827e
+PASS ea/hermes-ephemeral:1.0.0  manifest sha256:2190999d011fedb5f90da4f9009ae37219345d2e2467da49820cbe251d45b451  config 2190999d011fedb5f90da4f9009ae37219345d2e2467da49820cbe251d45b451
+PASS ea/claude-coder:1.0.0  manifest sha256:eb7303ff4829f9902cfd0381df99e2d10301a3d35250e0bab1fa7e8d4df6ef0c  config eb7303ff4829f9902cfd0381df99e2d10301a3d35250e0bab1fa7e8d4df6ef0c
+PASS ea/hindsight-api:1.0.0  manifest sha256:dbc8a60599d83d01c783c3843a6f508a25b6e90830008ff0f455df85b71a41fe  config dbc8a60599d83d01c783c3843a6f508a25b6e90830008ff0f455df85b71a41fe
+PASS ea/gateway:1.0.0  manifest sha256:e49df8d2cb17f2c9fe9b17049fb01283e7b3ea31ec5f04e1595abcf310c385ee  config e49df8d2cb17f2c9fe9b17049fb01283e7b3ea31ec5f04e1595abcf310c385ee
+PASS ea/manager:1.0.0  manifest sha256:43019808dbbc2febeeab80fe415091628f5db46d372b396451282aaa147c9d51  config 43019808dbbc2febeeab80fe415091628f5db46d372b396451282aaa147c9d51
+build provenance: HERMES_INSTALLER_URL=https://hermes-agent.nousresearch.com/install.sh CLAUDE_CODE_VERSION=2.1.318 repo=f47a21a

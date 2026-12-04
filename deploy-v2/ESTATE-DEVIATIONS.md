@@ -274,6 +274,19 @@ rebuilt and rolled onto vm-xb. Owner decisions recorded with it: the E2E's use o
      worker + executor images), vm-xa (gateway, manager), hindsight (api) → check that every running container uses
      the new build → trivy pre-check with M5 §6's flags → M5 re-run from §4 (rebuild ⇒ §4 regression re-run).
      Evidence: `m0/evidence/m5-d29-rebuild-<date>.log`, `s2-images-ditb-v1-<date>.txt`, `s6-m5-podman-20261204-run3.log`.
+- Run log:
+  - Attempt 1 stopped at the first build (topic-bridge) on a transient apt mirror error (exit 100). A manual rebuild
+    succeeded with libssl3t64 3.5.10-1~deb13u1. Nothing was pushed.
+  - Attempt 2: all 9 images rebuilt, pushed to the registry, S2 gate 9/9 digest-identical PASS. Loading onto vm-xb then
+    failed with `no space left on device`: vm-xb's 30 G root disk was 96% full, mostly from 12 untagged, superseded image
+    layers left by earlier builds (hermes-ephemeral alone is ~3.4 GB). I removed only those untagged images
+    (`podman image prune`; no container used them), which took the disk to 84%. Running services were untouched; vm-xb
+    still ran the old images.
+  - Script change: on vm-xb the deploy step now retags the fresh image that the S2 gate already pulled from the registry,
+    instead of sending a second ~4 GB copy over ssh. It prunes untagged images before restarting services and can resume
+    with `D29_FROM=2`.
+  - Follow-up finding (not fixed): the vm-xb 30 G disk is tight for the executor images. Each hermes-ephemeral rebuild
+    adds ~3.4 GB until pruned. Recommend growing the vm-xb disk or adding a prune step to the image pipeline.
 - Note: rebuilding hermes-ephemeral re-runs the Hermes installer, so the agent runtime version may move (it was
   v0.23.6). The resulting version is recorded with the run3 result.
 
