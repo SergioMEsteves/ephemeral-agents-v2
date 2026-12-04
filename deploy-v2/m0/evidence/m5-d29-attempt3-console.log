@@ -1,0 +1,42 @@
+[d29 21:59:28Z] D29_FROM=2 — skipping 1/5 (S2 gate already PASS this rebuild)
+[d29 21:59:28Z] 2/5 redeploy vm-xb (192.168.1.211): load 6 images, retag localhost/ aliases, recreate services
+[d29 21:59:29Z]   retag 192.168.1.214:5000/ea/topic-bridge -> docker.io/ea/topic-bridge
+[d29 21:59:30Z]   retag 192.168.1.214:5000/ea/lifecycle -> docker.io/ea/lifecycle
+[d29 21:59:31Z]   retag 192.168.1.214:5000/ea/worker -> docker.io/ea/worker
+[d29 21:59:32Z]   retag 192.168.1.214:5000/ea/executor-stub -> docker.io/ea/executor-stub
+[d29 21:59:33Z]   retag 192.168.1.214:5000/ea/hermes-ephemeral -> docker.io/ea/hermes-ephemeral
+[d29 21:59:35Z]   retag 192.168.1.214:5000/ea/claude-coder -> docker.io/ea/claude-coder
+/dev/mapper/ubuntu--vg-ubuntu--lv   30G   20G  8.4G  71% /
+ Container ea-m1-topic-bridge-1  Starting
+ Container ea-m1-topic-bridge-1  Started
+ Container ea-m2-lifecycle-1  Started
+ Container ea-m2-worker-1  Starting
+ Container ea-m2-worker-1  Started
+[d29 21:59:46Z] 3/5 redeploy vm-xa (192.168.1.212) gateway+manager and hindsight (192.168.1.213) api
+Loaded image: ea/gateway:1.0.0
+Loaded image: ea/manager:1.0.0
+ Container ea-m5-gateway  Starting
+ Container ea-m5-gateway  Started
+Loaded image: ea/hindsight-api:1.0.0
+ Container ea-hindsight-api  Starting
+ Container ea-hindsight-api  Started
+[d29 22:00:33Z] 4/5 running-image check (image each container runs was built by THIS rebuild)
+[d29 22:00:33Z]   BAD vm-xb ea-m1-topic-bridge-1 built 2026-12-04 21:28:46.438182728 +0000 UTC (before rebuild)
+[d29 22:00:34Z]   BAD vm-xb ea-m2-lifecycle-1 built 2026-12-04 21:30:03.960564838 +0000 UTC (before rebuild)
+[d29 22:00:34Z]   BAD vm-xb ea-m2-worker-1 built 2026-12-04 21:30:03.960564838 +0000 UTC (before rebuild)
+[d29 22:00:35Z]   BAD vm-xb docker.io/ea/executor-stub built 2026-12-04 21:30:42.50930049 +0000 UTC (before rebuild)
+[d29 22:00:35Z]   BAD vm-xb docker.io/ea/hermes-ephemeral built 2026-12-04 21:35:48.416241428 +0000 UTC (before rebuild)
+[d29 22:00:36Z]   BAD vm-xb localhost/ea/hermes-ephemeral built 2026-12-04 21:35:48.416241428 +0000 UTC (before rebuild)
+[d29 22:00:36Z]   BAD vm-xb docker.io/ea/claude-coder built 2026-12-04 21:40:45.056511782 +0000 UTC (before rebuild)
+[d29 22:00:36Z]   BAD vm-xb localhost/ea/claude-coder built 2026-12-04 21:40:45.056511782 +0000 UTC (before rebuild)
+[d29 22:00:37Z]   BAD vm-xa ea-m5-gateway built 2026-12-04T21:43:16.868638519Z (before rebuild)
+[d29 22:00:37Z]   BAD vm-xa ea-m5-manager built 2026-12-04T21:45:19.555529498Z (before rebuild)
+[d29 22:00:38Z]   BAD hindsight ea-hindsight-api built 2026-12-04T21:42:32.137229299Z (before rebuild)
+ea-m1-topic-bridge-1 Up 56 seconds
+ea-m2-lifecycle-1 Up 52 seconds
+ea-m2-worker-1 Up 52 seconds
+ea-m5-gateway Up 34 seconds
+ea-m5-manager Up 34 seconds
+ea-hindsight-api Up 26 seconds
+ea-hindsight-pg Up 23 hours (healthy)
+[d29 22:00:39Z] FAIL: deployed image mismatch — stopping before M5
