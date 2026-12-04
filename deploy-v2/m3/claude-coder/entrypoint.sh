@@ -23,6 +23,9 @@ git clone "$CLONE_URL" /work/project \
 
 # 2. per-task branch — the default concurrency model (§3: one coder per task)
 git -C /work/project checkout -b "task/${TASK_ID}" || exit 2
+# the agent edits its CWD: run it inside the clone (without this it starts in /,
+# edits nothing, and the push carries an empty branch — B4 root cause 2026-12-04)
+cd /work/project || exit 2
 
 # 3. run the headless agent (API key injected per-run, never in the image)
 [ -n "$ANTHROPIC_API_KEY" ] || { echo "ANTHROPIC_API_KEY missing at spawn" >&2; exit 2; }
