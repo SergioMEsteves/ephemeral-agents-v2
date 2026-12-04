@@ -150,3 +150,22 @@
 [m5 20:28:23] F4 — task with TTL_S smaller than work time (reaper path with real agents)
 [m5 20:28:35] F5 — docker restart manager mid-task; report must still be written after restart
 [m5 20:28:49] WARN - §5 injection FAILURES above — remediate in the owning milestone (M2 §3 for reaping), re-run.
+[m5 20:59:48] === M5 e2e+hardening install start (check-only=0 no-gate=0) ===
+[m5 20:59:48] §0 — prereq: TP-M0..TP-M4 all signed
+[m5 20:59:50] OK   - prereqs
+[m5 20:59:50] OK   - assets present
+[m5 20:59:50] assumed — M5: front-of-house + bring-up + E2E + injections + hardening + docs closeout
+[m5 20:59:50] M5_FROM=5 — skipping §1/§3/§4 (already green)
+[m5 20:59:50] §2' — M5-era executor default: EA_EXECUTOR_DEFAULT=hermes in the ea-m2 compose
+[m5 20:59:54] OK   - §2' executor default = hermes (stub remains the rollback pin)
+[m5 20:59:54] §5 — failure-injection runbook F1–F5 (each: clean reap + human-visible error)
+[m5 20:59:54] F1 — block outbound git/HTTPS to github.com on 192.168.1.211 during a task (llm-wiki clone fails)
+[m5 20:59:55] nft block loaded: 8 drop rule(s)
+[m5 21:01:07] F2 — block vm-xb -> GitHub 443 (nftables; agent-repo clone path)
+[m5 21:01:07] nft block loaded: 8 drop rule(s)
+[m5 21:02:19] F3 — pkill -9 the agent process mid-task
+[m5 21:02:32] F4 — task with TTL_S smaller than work time (reaper path with real agents)
+[m5 21:02:44] F5 — docker restart manager mid-task; report must still be written after restart
+[m5 21:02:58] OK   - §5 F1–F5 clean + reported
+[m5 21:02:58] §6 — credential hardening (R4 final)
+[m5 21:03:48] FAIL: §6   trivy: ea/topic-bridge:1.0.0 has fixable HIGH/CRITICAL findings or secrets — remediate

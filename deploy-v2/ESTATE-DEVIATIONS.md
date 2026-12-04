@@ -45,8 +45,10 @@ Legend. **Code**: committed change to upstream files. **Config**: estate choice,
 | D-23 | Gap | misc | Smaller known issues not fixed | — | Open |
 | D-24 | Code | M3 | `hermes-ephemeral`: drop build caches (~700 MB) + skip one false-positive file in the M3 trivy scan | see change log | Done (M3 §5 trivy = 0) |
 | D-25 | Config | M5 | Manager read access to the private `agent-roster` mirror: owner added the repo to the existing fine-grained read-only PAT (exp. 2027-01-02); passed to `m5/install.sh` as `AGENT_LIST_READ_TOKEN` | env only (0600 `.env` on 212) | Applied |
-| D-26 | Config | M5 | `m5/compose.yaml`: `REPO_TARGET` overridable from `.env` (estate repo `ephemeral-v2-demo`, upstream hard-codes `ea-demo-repo`); `cos` service moved to an opt-in compose profile so M5's `up -d` doesn't start it before the M1-CoS step | pending commit | Applied, gating |
-| D-27 | Finding | M5 | M5 run1 gate FAIL: F1/F2 tasks never get a report (spawn token-mint blocked → workflow fails → no failure response published); §4 E2E ran on the stub executor (§2' switches to hermes *after* §4); §6/§7 not reached | none yet | Open — owner decision |
+| D-26 | Config | M5 | `m5/compose.yaml`: `REPO_TARGET` overridable from `.env` (estate repo `ephemeral-v2-demo`, upstream hard-codes `ea-demo-repo`); `cos` service moved to an opt-in compose profile so M5's `up -d` doesn't start it before the M1-CoS step | pending commit | Applied — verified live: M5 run2 F1/F2 PASS (status=failure, survivors=0) |
+| D-27 | Finding | M5 | M5 run1 gate FAIL: F1/F2 tasks never get a report (spawn token-mint blocked → workflow fails → no failure response published); §4 E2E ran on the stub executor (§2' switches to hermes *after* §4); §6/§7 not reached | none yet | Owner decided: F1/F2 → D-28 code fix; E2E-on-stub accepted (test real agent later); F3/F4 accepted as CHECK |
+| D-28 | Code | M2/M5 | Lifecycle worker never fails silently: `TaskWorkflow` schedules a new `publish_failure_activity` when `executes_activity` exhausts its retries, so the requester gets `{task_id, status: failed}` (+ best-effort reap) | `services/lifecycle` (workflow, activity, worker registration, tests) | Applied, gating |
+| D-29 | Finding | M5 §6 | trivy gate FAIL on all 9 images: Debian published OpenSSL 3.5.10 (CVE-2026-107494, CVE-2026-124709, HIGH, DoS) after our images were built (8 Debian-13 images); claude-coder (Debian 12) has fixable pam/zlib/zstd HIGHs; hermes-ephemeral also trips the known `redact_secret_sources.py` false positive because M5's scan lacks the skip M3 uses (D-24) | none yet | Open — owner decision |
 
 ---
 
@@ -247,6 +249,16 @@ runs `up -d cos` by name, which still starts it. Upstream never hit this because
   runtime launch is still a placeholder in `m3/hermes-ephemeral/entrypoint.sh`), so kill -9 / short TTL never land.
   Upstream recorded the same as "policy: recover-and-complete".
 - F5 PASS. §6 hardening and §7 docs lock not reached (install exits after §5).
+
+**D-28 failure response on workflow error (2026-12-04, owner-approved).** Root cause from D-27: the response to
+`ea-tasks.response` is published only at the end of `executes_activity`. If the activity errors earlier (spawn
+hang, validation), Temporal retries it once and the workflow returns the error, and nobody tells the requester.
+Fix: on that error path `TaskWorkflow` runs `publish_failure_activity` (1-min timeout, 3 attempts), which tries
+an idempotent reap and publishes a correlated `failed` response; the workflow still ends in error so Temporal
+history stays truthful. Success path unchanged. Tests: 2 workflow tests (Temporal test suite: failure ⇒ exactly one
+failed response after 2 attempts; success ⇒ none) and 2 activity tests. Image `ea/worker` / `ea/lifecycle` 1.0.0
+rebuilt and rolled onto vm-xb. Owner decisions recorded with it: the E2E's use of the stub is accepted for now
+(real-agent E2E later); F3/F4 accepted as CHECK until the real agent runtime launch exists, matching upstream.
 
 ## Change log
 
