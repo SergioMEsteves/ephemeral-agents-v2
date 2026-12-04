@@ -48,7 +48,7 @@ Legend. **Code**: committed change to upstream files. **Config**: estate choice,
 | D-26 | Config | M5 | `m5/compose.yaml`: `REPO_TARGET` overridable from `.env` (estate repo `ephemeral-v2-demo`, upstream hard-codes `ea-demo-repo`); `cos` service moved to an opt-in compose profile so M5's `up -d` doesn't start it before the M1-CoS step | pending commit | Applied — verified live (M5 run1/run2) |
 | D-27 | Finding | M5 | M5 run1 gate FAIL: F1/F2 tasks never get a report (spawn token-mint blocked → workflow fails → no failure response published); §4 E2E ran on the stub executor (§2' switches to hermes *after* §4); §6/§7 not reached | none yet | Owner decided: F1/F2 → D-28 code fix; E2E-on-stub accepted (test real agent later); F3/F4 accepted as CHECK |
 | D-28 | Code | M2/M5 | Lifecycle worker never fails silently: `TaskWorkflow` schedules a new `publish_failure_activity` when `executes_activity` exhausts its retries, so the requester gets `{task_id, status: failed}` (+ best-effort reap) | `services/lifecycle` (workflow, activity, worker registration, tests) | Applied — verified live: M5 run2 F1/F2 PASS (status=failure, survivors=0) |
-| D-29 | Finding | M5 §6 | trivy gate FAIL on all 9 images: Debian published OpenSSL 3.5.10 (CVE-2026-107494, CVE-2026-124709, HIGH, DoS) after our images were built (8 Debian-13 images); claude-coder (Debian 12) has fixable pam/zlib/zstd HIGHs; hermes-ephemeral also trips the known `redact_secret_sources.py` false positive because M5's scan lacks the skip M3 uses (D-24) | none yet | Open — owner decision |
+| D-29 | Finding | M5 §6 | trivy gate FAIL on all 9 images: Debian published OpenSSL 3.5.10 (CVE-2026-107494, CVE-2026-124709, HIGH, DoS) after our images were built (8 Debian-13 images); claude-coder (Debian 12) has fixable pam/zlib/zstd HIGHs; hermes-ephemeral also trips the known `redact_secret_sources.py` false positive because M5's scan lacks the skip M3 uses (D-24) | `m3/claude-coder/Dockerfile` (+`apt-get -y upgrade`); `m5/install.sh` §6 (+1 `--skip-files`); `local/s2-images.sh` (`NO_CACHE=1`); `local/m5-d29-rebuild.sh` (new) | Owner-approved 2026-12-04 — remediation in progress |
 
 ---
 
@@ -259,6 +259,23 @@ history stays truthful. Success path unchanged. Tests: 2 workflow tests (Tempora
 failed response after 2 attempts; success ⇒ none) and 2 activity tests. Image `ea/worker` / `ea/lifecycle` 1.0.0
 rebuilt and rolled onto vm-xb. Owner decisions recorded with it: the E2E's use of the stub is accepted for now
 (real-agent E2E later); F3/F4 accepted as CHECK until the real agent runtime launch exists, matching upstream.
+
+**D-29 M5 §6 trivy remediation (2026-12-04, owner-approved "yes, OK for both").**
+- Finding (run2): every image had fixable HIGH findings. 8 Debian-13 images: OpenSSL 3.5.9 → 3.5.10
+  (CVE-2026-107494, CVE-2026-124709, QUIC DoS), fixed by Debian after our S2 build. claude-coder (`node:22-slim`,
+  Debian 12): pam / zlib / zstd. Its Dockerfile was the only one without `apt-get -y upgrade`. hermes-ephemeral
+  also hit the known `redact_secret_sources.py` false positive (D-24), because M5 §6 lacked M3 §5's skip.
+- Fix (one root cause: stale base packages, no app code change):
+  1. `m3/claude-coder/Dockerfile`: add `apt-get -y upgrade`, matching the other 8 images.
+  2. `m5/install.sh` §6: add the single `--skip-files '/root/.hermes/installs/**/agent/redact_secret_sources.py'`
+     that M3 §5 already uses. Nothing else is skipped.
+  3. `local/s2-images.sh`: `NO_CACHE=1` → `docker build --no-cache --pull`, so the apt layer is really re-run.
+  4. `local/m5-d29-rebuild.sh`: rebuild all 9 → push + S2 digest gate → redeploy vm-xb (topic-bridge, lifecycle,
+     worker + executor images), vm-xa (gateway, manager), hindsight (api) → check that every running container uses
+     the new build → trivy pre-check with M5 §6's flags → M5 re-run from §4 (rebuild ⇒ §4 regression re-run).
+     Evidence: `m0/evidence/m5-d29-rebuild-<date>.log`, `s2-images-ditb-v1-<date>.txt`, `s6-m5-podman-20261204-run3.log`.
+- Note: rebuilding hermes-ephemeral re-runs the Hermes installer, so the agent runtime version may move (it was
+  v0.23.6). The resulting version is recorded with the run3 result.
 
 ## Change log
 
