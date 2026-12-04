@@ -1,5 +1,5 @@
 NODE_VERSION=22.23.5
-HOSTNAME=aa465e49ce6f
+HOSTNAME=716ec5cb00d8
 YARN_VERSION=1.22.22
 HOME=/root
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

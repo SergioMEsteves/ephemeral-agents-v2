@@ -481,3 +481,38 @@
 [m3 16:16:54] §5   image env dumps clean (secrets are injected at spawn)
 [m3 16:16:54] §5   docker history: no secret-writing layers
 [m3 16:20:02] FAIL: trivy found issues in ea/hermes-ephemeral:1.0.0 — remediate before claiming done
+[m3 16:34:18] === M3 executor install start (check-only=0 no-gate=0) ===
+[m3 16:34:18] §0 — prereq checks (M2 gate)
+[m3 16:34:19] OK   - prereqs
+[m3 16:34:19] OK   - assets present
+[m3 16:34:19] assumed — M3: github-side + build + select + gate-test the executor spikes
+[m3 16:34:19] §1 — GitHub-side checks (owner's workstation; do-once setup verified)
+[m3 16:34:20] §1   repo agent-roster : present
+[m3 16:34:21] §1   repo ephemeral-v2-demo : present
+[m3 16:34:21] §1   app key present at /opt/ea/secrets/app-key.pem (perms 600 — must be 600)
+[m3 16:34:21] §1   token issuance dry-run (issue -> verify -> revoke)
+[m3 16:34:21] §1   token ids sourced from the estate's m3.env (names: GITHUB_APP_ID INSTALLATION_ID )
+[m3 16:34:23] §1   token revocation check: HTTP 200 (expected 401/403)
+[m3 16:34:23] WARN - token still valid after revoke — GitHub App installation tokens expire at 1 h max (M3 §7)
+[m3 16:34:23] OK   - §1 github-side
+[m3 16:34:23] §2 — build both executor images and load onto 192.168.1.211
+[m3 16:34:23] assumed — build ea/hermes-ephemeral + ea/claude-coder (outside the Go mandate: these run their own tooling runtimes)
+[m3 16:47:46] OK   - §2 executor images built + loaded (llm-proxy staged)
+[m3 16:47:46] §2" — stage M3 secrets on 192.168.1.211 (app key + m3.env + token script)
+[m3 16:48:02] OK   - §2" llm-proxy up from the deploy tree (/opt/ea/llm-proxy, :9999, alias llm-proxy)
+[m3 16:48:02] OK   - §2" M3 secrets staged (key + m3.env + token script; values never printed)
+[m3 16:48:02] §2' — select executor images in the M2 config (EA_IMAGE switch; writes the M3-era compose)
+[m3 16:48:07] OK   - §2' M2 config switched to the selected images (M3-era compose live)
+[m3 16:48:07] §3 — concurrency model (R3)
+[m3 16:48:07] §3   model: DEFAULT one-coder-per-task (one container, one task/<id> branch, no shared checkout)
+[m3 16:48:07] OK   - §3 concurrency model recorded
+[m3 16:48:07] §4 — verification B1..B5 (the M3 gate tests) -> /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m3/evidence/
+[m3 16:49:03] OK   - M3 gate tests recorded (complete the manual B2/B3/B5 lines in /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m3/evidence/m3-tests.txt before signing TP-M3)
+[m3 16:49:03] Next: run TP-M3 (file evidence in /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m3/evidence).
+[m3 16:49:03] §5 — secret hygiene checks (R4, run before claiming done)
+[m3 16:49:04] §5   image env dumps clean (secrets are injected at spawn)
+[m3 16:49:04] §5   docker history: no secret-writing layers
+[m3 16:52:01] §5   trivy secrets = 0: ea/hermes-ephemeral:1.0.0
+[m3 16:52:48] §5   trivy secrets = 0: ea/claude-coder:1.0.0
+[m3 16:52:48] OK   - §5 secret hygiene
+[m3 16:52:48] === M3 install complete ===
