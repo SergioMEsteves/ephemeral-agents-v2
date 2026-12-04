@@ -95,3 +95,58 @@
 [m5 21:22:30]  5. Engineer sees the outcome : report JSON with artifact pointer (GET http://192.0.2.10:8083/gateway/reports/<task_id>)
 [m5 21:22:30] When 1–5 hold: run TP-M5 to sign the final gate.
 [m5 21:22:30] OK   - M5 install complete
+[m5 16:58:02] === M5 e2e+hardening install start (check-only=1 no-gate=0) ===
+[m5 16:58:02] §0 — prereq: TP-M0..TP-M4 all signed
+[m5 16:58:04] OK   - prereqs
+[m5 16:58:04] OK   - assets present
+[m5 16:58:04] check-only: would apply — M5: front-of-house + bring-up + E2E + injections + hardening + docs closeout
+[m5 16:58:04] §1 — build gateway + manager (Go) and deploy on 192.168.1.212
+[m5 16:58:04] check-only: would apply — build ea/gateway + ea/manager and deploy on 192.168.1.212
+[m5 16:58:04] check-only: would open UFW 8083 on 192.168.1.212 from 192.168.1.0/24
+[m5 16:58:04] §3 — ordered full-stack bring-up (S1–S7, stage-gated)
+[m5 16:58:04] check-only: skip bring-up
+[m5 16:58:04] §4 — E2E acceptance run: one real request, human to human
+[m5 16:58:04] check-only: skip E2E run
+[m5 16:58:04] §2' — M5-era executor default: EA_EXECUTOR_DEFAULT=hermes in the ea-m2 compose
+[m5 16:58:04] §5 — failure-injection runbook F1–F5 (each: clean reap + human-visible error)
+[m5 16:58:04] check-only: skip injections
+[m5 16:58:04] §6 — credential hardening (R4 final)
+[m5 16:58:04] §7 — lock the last open items + close the docs
+[m5 16:58:04] BUILD COMPLETE CHECK (M5 §9 done-when — all five):
+[m5 16:58:04]  1. E2E run passed, zero surviving executor containers : survivors=0 (PASS)
+[m5 16:58:04]  2. F1–F4 clean + reported : see /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m5/evidence/failure-injections.txt
+[m5 16:58:04]  3. §6 scans pass : see /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m5/evidence/install-m5.log
+[m5 16:58:04]  4. §7 open items locked : see /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m5/decision-log.md
+[m5 16:58:04]  5. Engineer sees the outcome : report JSON with artifact pointer (GET http://192.168.1.212:8083/gateway/reports/<task_id>)
+[m5 16:58:04] When 1–5 hold: run TP-M5 to sign the final gate.
+[m5 16:58:05] OK   - M5 install complete
+[m5 19:33:54] === M5 e2e+hardening install start (check-only=0 no-gate=0) ===
+[m5 19:33:54] §0 — prereq: TP-M0..TP-M4 all signed
+[m5 19:33:56] OK   - prereqs
+[m5 19:33:56] OK   - assets present
+[m5 19:33:56] assumed — M5: front-of-house + bring-up + E2E + injections + hardening + docs closeout
+[m5 19:33:56] §1 — build gateway + manager (Go) and deploy on 192.168.1.212
+[m5 19:33:56] assumed — build ea/gateway + ea/manager and deploy on 192.168.1.212
+[m5 19:34:44] OK   - §1 front-of-house up on 192.168.1.212
+[m5 19:34:44] fw   UFW not active on 192.168.1.212 — skipped
+[m5 19:34:44] §3 — ordered full-stack bring-up (S1–S7, stage-gated)
+[m5 19:41:03] OK   - §3 e2e-deploy.sh S1–S7 green
+[m5 19:41:03] §4 — E2E acceptance run: one real request, human to human
+[m5 19:41:04] §4   gateway response: {"agent_ref":"https://github.com/SergioMEsteves/agent-roster.git#ephemeral-org/eph-backend-engineer","task_id":"87185225-d096-41b8-99aa-02ede51e6452","ttl_s":900}
+[m5 19:41:04] WARN - §4   temporal: workflow row for 87185225-d096-41b8-99aa-02ede51e6452 not yet listed (poll)
+[m5 19:56:08] §4   post-completion POC container count: 0 (expected 0)
+[m5 19:56:08] WARN - §4   PROJECT_LOCAL_DIR unset — operator must verify the commit per M5 §4
+[m5 19:56:08] §4   report status: success
+[m5 19:56:08] §4   evidence pack -> /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m5/evidence (add: temporal trace export + lifecycle log)
+[m5 19:56:08] OK   - §4 E2E run: artifact chain verified (survivors=0)
+[m5 19:56:08] §2' — M5-era executor default: EA_EXECUTOR_DEFAULT=hermes in the ea-m2 compose
+[m5 19:56:11] OK   - §2' executor default = hermes (stub remains the rollback pin)
+[m5 19:56:11] §5 — failure-injection runbook F1–F5 (each: clean reap + human-visible error)
+[m5 19:56:11] F1 — block outbound git/HTTPS to github.com on 192.168.1.211 during a task (llm-wiki clone fails)
+[m5 19:56:12] nft block loaded: 8 drop rule(s)
+[m5 20:12:11] F2 — block vm-xb -> GitHub 443 (nftables; agent-repo clone path)
+[m5 20:12:11] nft block loaded: 8 drop rule(s)
+[m5 20:28:10] F3 — pkill -9 the agent process mid-task
+[m5 20:28:23] F4 — task with TTL_S smaller than work time (reaper path with real agents)
+[m5 20:28:35] F5 — docker restart manager mid-task; report must still be written after restart
+[m5 20:28:49] WARN - §5 injection FAILURES above — remediate in the owning milestone (M2 §3 for reaping), re-run.

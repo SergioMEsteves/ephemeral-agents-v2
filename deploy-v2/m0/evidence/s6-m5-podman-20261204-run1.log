@@ -1,0 +1,342 @@
+[m5 19:33:54] === M5 e2e+hardening install start (check-only=0 no-gate=0) ===
+[m5 19:33:54] §0 — prereq: TP-M0..TP-M4 all signed
+[m5 19:33:56] OK   - prereqs
+[m5 19:33:56] OK   - assets present
+[m5 19:33:56] assumed — M5: front-of-house + bring-up + E2E + injections + hardening + docs closeout
+[m5 19:33:56] §1 — build gateway + manager (Go) and deploy on 192.168.1.212
+[m5 19:33:56] assumed — build ea/gateway + ea/manager and deploy on 192.168.1.212
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 671B 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/debian:trixie-slim
+#2 ...
+
+#3 [internal] load metadata for docker.io/library/golang:1.26
+#3 DONE 0.8s
+
+#2 [internal] load metadata for docker.io/library/debian:trixie-slim
+#2 DONE 0.8s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B 0.0s done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [build 1/4] FROM docker.io/library/golang:1.26@sha256:dd1390438221f8eeb6ac8d2c298a22a55a7212a09d2e66bee100f6103e036d62
+#6 resolve docker.io/library/golang:1.26@sha256:dd1390438221f8eeb6ac8d2c298a22a55a7212a09d2e66bee100f6103e036d62 0.0s done
+#6 DONE 0.1s
+
+#7 [stage-1 1/3] FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#7 resolve docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 0.0s done
+#7 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 8.81kB 0.0s done
+#5 DONE 0.1s
+
+#8 [build 2/4] WORKDIR /src
+#8 CACHED
+
+#9 [build 3/4] COPY . .
+#9 DONE 0.1s
+
+#10 [build 4/4] RUN go build -o /out/svc "${MAIN:-.}"
+#10 DONE 14.6s
+
+#11 [stage-1 2/3] RUN apt-get update && apt-get -y upgrade && apt-get install -y ca-certificates git && rm -rf /var/lib/apt/lists/*
+#11 CACHED
+
+#12 [stage-1 3/3] COPY --from=build /out/svc /usr/local/bin/svc
+#12 CACHED
+
+#13 exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:9896327c44df2b3b0192a84afcb243215ea0d6e42511a7b84645f7000179e9b3 done
+#13 exporting config sha256:1e7545d0b61f7bc35b57993d0890761d14159de6fbf822b3bfb6340430392d63 done
+#13 exporting attestation manifest sha256:e79032614158b0e22888fee28c1a23e557bbb0c3341e208dbb4dfa16c466554a 0.0s done
+#13 exporting manifest list sha256:e8f6682753729c418b56510fa0a9e57fe39eeb8b7d2de751ac99582fbb826436 0.0s done
+#13 naming to docker.io/ea/gateway:1.0.0 done
+#13 unpacking to docker.io/ea/gateway:1.0.0
+#13 unpacking to docker.io/ea/gateway:1.0.0 done
+#13 DONE 0.1s
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 671B 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/golang:1.26
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/debian:trixie-slim
+#3 DONE 0.2s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B 0.0s done
+#4 DONE 0.1s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [stage-1 1/3] FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#6 resolve docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 0.0s done
+#6 DONE 0.0s
+
+#7 [build 1/4] FROM docker.io/library/golang:1.26@sha256:dd1390438221f8eeb6ac8d2c298a22a55a7212a09d2e66bee100f6103e036d62
+#7 resolve docker.io/library/golang:1.26@sha256:dd1390438221f8eeb6ac8d2c298a22a55a7212a09d2e66bee100f6103e036d62 0.0s done
+#7 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 51.16kB 0.0s done
+#5 DONE 0.1s
+
+#8 [build 2/4] WORKDIR /src
+#8 CACHED
+
+#9 [build 3/4] COPY . .
+#9 DONE 0.1s
+
+#10 [build 4/4] RUN go build -o /out/svc "${MAIN:-.}"
+#10 0.307 go: downloading github.com/google/uuid v1.6.0
+#10 0.307 go: downloading github.com/rabbitmq/amqp091-go v1.13.0
+#10 DONE 12.4s
+
+#11 [stage-1 2/3] RUN apt-get update && apt-get -y upgrade && apt-get install -y ca-certificates git && rm -rf /var/lib/apt/lists/*
+#11 CACHED
+
+#12 [stage-1 3/3] COPY --from=build /out/svc /usr/local/bin/svc
+#12 CACHED
+
+#13 exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:4e76ef50d8c0079d85dcd633d6290b50b1c09432b75728694831679edd86db36 done
+#13 exporting config sha256:cfa72be39f812d55075a9f72d85ffbddd29a6b6d6b1019dd356584441dbe9af6 done
+#13 exporting attestation manifest sha256:0cbd3a5ca26739c92d176a3315daf2b47f7f3201dc0d2ac95caf96bc66cd46a7 0.0s done
+#13 exporting manifest list sha256:c7725e408c8593ff9234193ba8b6d5ddde6bfd77e164e1fba98fea87179336d2 0.0s done
+#13 naming to docker.io/ea/manager:1.0.0 done
+#13 unpacking to docker.io/ea/manager:1.0.0
+#13 unpacking to docker.io/ea/manager:1.0.0 0.0s done
+#13 DONE 0.1s
+Loaded image: ea/gateway:1.0.0
+Loaded image: ea/manager:1.0.0
+time="2026-12-04T19:34:40Z" level=warning msg="The \"OPENROUTER_API_KEY\" variable is not set. Defaulting to a blank string."
+ Network ea-m5_default  Creating
+ Network ea-m5_default  Created
+ Container ea-m5-manager  Creating
+ Container ea-m5-manager  Created
+ Container ea-m5-gateway  Creating
+ Container ea-m5-gateway  Created
+ Container ea-m5-manager  Starting
+ Container ea-m5-manager  Started
+ Container ea-m5-gateway  Starting
+ Container ea-m5-gateway  Started
+[m5 19:34:44] OK   - §1 front-of-house up on 192.168.1.212
+[m5 19:34:44] fw   UFW not active on 192.168.1.212 — skipped
+[m5 19:34:44] §3 — ordered full-stack bring-up (S1–S7, stage-gated)
+=== S: S1 chassis (owning gate: TP-M0) ===
+[m0 19:34:44] === M0 chassis install start (check-only=0 no-gate=1) ===
+[m0 19:34:48] OK   - assets + host reachability
+[m0 19:34:48] assumed — M0: provision/verify 4 VMs + base OS + container engine (Docker / rootless Podman) + RabbitMQ + Temporal (idempotent)
+[m0 19:34:48] §1 — PVE: check VM block 212-214 (qm list first; pick a free block)
+[m0 19:34:49] §1   212 (vm-xa) exists — ensuring started
+[m0 19:34:51] §1   211 (vm-xb) exists — ensuring started
+[m0 19:34:54] §1   213 (vm-hindsight) exists — ensuring started
+[m0 19:34:56] §1   214 (vm-docker-registry) exists — ensuring started
+[m0 19:34:57] §1   base OS on vm-xa (chrony, poc user)
+§1   hostname: ditb-v1-front-host-212 (kept — owner-supplied)
+[m0 19:34:59] §1   vm-xa current IP: 192.168.1.212
+[m0 19:34:59] §1   base OS on vm-xb (chrony, poc user)
+§1   hostname: ditb-v1-execution-host-211 (kept — owner-supplied)
+[m0 19:35:01] §1   vm-xb current IP: 192.168.1.211
+[m0 19:35:01] §1   base OS on vm-hindsight (chrony, poc user)
+§1   hostname: ditb-v1-memory-host-213 (kept — owner-supplied)
+[m0 19:35:04] §1   vm-hindsight current IP: 192.168.1.213
+[m0 19:35:04] §1   base OS on vm-docker-registry (chrony, poc user)
+§1   hostname: ditb-v1-registry-host-214 (kept — owner-supplied)
+[m0 19:35:05] §1   vm-docker-registry current IP: 192.168.1.214
+[m0 19:35:05] OK   - §1 provisioning + base OS
+[m0 19:35:05] §2 — Docker on vm-xa
+[m0 19:35:08] §2 — ROOTLESS Podman on vm-xb (engine=podman; every other VM stays Docker)
+[m0 19:35:11] OK   - §2 rootless podman verified as poc on vm-xb
+[m0 19:35:11] §2 — Docker on vm-hindsight
+[m0 19:35:14] §2 — Docker on vm-docker-registry
+[m0 19:35:16] OK   - §2 container engine on all 4 VMs (engine=podman: vm-xb rootless-podman, others docker)
+[m0 19:35:17] §2a   UFW not active on 192.168.1.211 — nothing to open
+[m0 19:35:17] §3 — RabbitMQ (Topic) on 192.168.1.211
+[m0 19:35:17] §3   live rabbitmq container detected — COEXISTENCE MODE: reuse it
+[m0 19:35:22] §3   topology already declared (idempotent)
+[m0 19:35:22] §3   cross-VM publish test (mgmt UI is loopback-only on 192.168.1.211; AMQP 5672 is the cross-VM path)
+published
+[m0 19:35:29] §3   queue delta=+1 via AMQP 5672 from vm-xa (mgmt deliver counter)
+[m0 19:35:29] OK   - §3 rabbitmq up + topology + cross-VM test
+[m0 19:35:29] §4 — Temporal on 192.168.1.211 (its Postgres is Temporal-only; vm-hindsight gets its own in M4)
+[m0 19:35:29] §4   live temporal stack detected — COEXISTENCE MODE: reuse it
+[m0 19:35:32] OK   - §4 temporal healthy + default namespace
+[m0 19:35:32] §4b — Go SDK smoke (the language-decision check: all Temporal code is Go)
+2026/12/04 19:35:32 INFO  No logger configured for temporal client. Created default one.
+2026/12/04 19:35:32 INFO  Started Worker Namespace default TaskQueue go-sdk-smoke WorkerID 19848@b8558629f1fb@
+hello from greet (smoke)
+2026/12/04 19:35:32 INFO  Stopped Worker Namespace default TaskQueue go-sdk-smoke WorkerID 19848@b8558629f1fb@
+[m0 19:35:32] OK   - §4b Go-SDK workflow completed against 192.168.1.211:7233
+[m0 19:35:32] §5 — network verification matrix -> /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m0/evidence/network-matrix.txt
+# M0 network matrix — Fri Dec  4 19:35:32 UTC 2026
+L3 192.168.1.212 -> 192.168.1.212 : OK
+L3 192.168.1.212 -> 192.168.1.211 : OK
+L3 192.168.1.212 -> 192.168.1.213 : OK
+L3 192.168.1.212 -> 192.168.1.214 : OK
+L3 192.168.1.211 -> 192.168.1.212 : OK
+L3 192.168.1.211 -> 192.168.1.211 : OK
+L3 192.168.1.211 -> 192.168.1.213 : OK
+L3 192.168.1.211 -> 192.168.1.214 : OK
+L3 192.168.1.213 -> 192.168.1.212 : OK
+L3 192.168.1.213 -> 192.168.1.211 : OK
+L3 192.168.1.213 -> 192.168.1.213 : OK
+L3 192.168.1.213 -> 192.168.1.214 : OK
+L3 192.168.1.214 -> 192.168.1.212 : OK
+L3 192.168.1.214 -> 192.168.1.211 : OK
+L3 192.168.1.214 -> 192.168.1.213 : OK
+L3 192.168.1.214 -> 192.168.1.214 : OK
+OUT 192.168.1.212 -> github.com : HTTP/2 200 
+OUT 192.168.1.211 -> github.com : HTTP/2 200 
+OUT 192.168.1.213 -> github.com : HTTP/2 200 
+OUT 192.168.1.214 -> github.com : HTTP/2 200 
+PORT 192.168.1.211 : amqp-open temporal-open 
+[m0 19:35:39] OK   - §5 matrix 100% recorded
+[m0 19:35:39] §6 — decision log (VM numbering D-8 + Go-for-Temporal)
+[m0 19:35:39] OK   - §6 decision log updated
+[m0 19:35:39] §7 — M0 acceptance checks (the M0 gate)
+[m0 19:35:40] gate 1 engine on vm-xa : PASS
+[m0 19:35:42] gate 1 engine on vm-xb : PASS
+[m0 19:35:43] gate 1 engine on vm-hindsight : PASS
+[m0 19:35:46] gate 1 engine on vm-docker-registry : PASS
+[m0 19:35:46] §3   cross-VM publish test (mgmt UI is loopback-only on 192.168.1.211; AMQP 5672 is the cross-VM path)
+published
+[m0 19:35:53] §3   queue delta=+1 via AMQP 5672 from vm-xa (mgmt deliver counter)
+[m0 19:35:53] gate 2 cross-VM publish : PASS
+[m0 19:35:53] §4b — Go SDK smoke (the language-decision check: all Temporal code is Go)
+2026/12/04 19:35:53 INFO  No logger configured for temporal client. Created default one.
+2026/12/04 19:35:53 INFO  Started Worker Namespace default TaskQueue go-sdk-smoke WorkerID 19984@b8558629f1fb@
+hello from greet (smoke)
+2026/12/04 19:35:53 INFO  Stopped Worker Namespace default TaskQueue go-sdk-smoke WorkerID 19984@b8558629f1fb@
+[m0 19:35:53] OK   - §4b Go-SDK workflow completed against 192.168.1.211:7233
+[m0 19:35:53] gate 3 go-sdk smoke : PASS
+[m0 19:35:53] gate 4 network matrix : PASS
+[m0 19:35:53] gate 5 decision log : PASS
+[m0 19:35:53] OK   - M0 gate: all 5 acceptance checks PASS
+[m0 19:35:53] Next: run TP-M0 (file evidence in /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m0/evidence).
+[m0 19:35:53] === M0 install complete ===
+--- S1 chassis (owning gate: TP-M0) : PASS
+=== S: S2 adapter (owning gate: M1 §4 / TP-M1) ===
+ Container ea-m1-topic-bridge-1  Running
+--- S2 adapter (owning gate: M1 §4 / TP-M1) : PASS
+=== S: S2 adapter consumer healthy ===
+--- S2 adapter consumer healthy : PASS
+=== S: S3 lifecycle deploy gate (pinned image exists — no-pull rule) ===
+--- S3 lifecycle deploy gate (pinned image exists — no-pull rule) : PASS
+=== S: S3 lifecycle compose up ===
+ Container ea-m2-lifecycle-1  Running
+ Container ea-m2-worker-1  Running
+--- S3 lifecycle compose up : PASS
+=== S: S3 lifecycle healthy ===
+{"status":"ok"}
+--- S3 lifecycle healthy : PASS
+=== S: S3 worker registered (polling temporal) ===
+--- S3 worker registered (polling temporal) : PASS
+=== S: S4 executor images present on vm-xb ===
+--- S4 executor images present on vm-xb : PASS
+=== S: S4 token issuance dry-run (issue + verify + revoke) ===
+dry-run-eyJhbGciOiJSUzI1NiIsInR5
+--- S4 token issuance dry-run (issue + verify + revoke) : PASS
+=== S: S5 hindsight compose up (vm-hindsight) ===
+time="2026-12-04T19:35:57Z" level=warning msg="The \"EMBEDDING_PROVIDER\" variable is not set. Defaulting to a blank string."
+time="2026-12-04T19:35:57Z" level=warning msg="The \"EMBEDDING_API_KEY\" variable is not set. Defaulting to a blank string."
+ Container ea-hindsight-pg  Running
+ Container ea-hindsight-api  Running
+ Container ea-hindsight-pg  Waiting
+ Container ea-hindsight-pg  Healthy
+--- S5 hindsight compose up (vm-hindsight) : PASS
+=== S: S5 hindsight /healthz ===
+{"status":"ok"}
+--- S5 hindsight /healthz : PASS
+=== S: S6 front-house compose up (vm-xa) ===
+time="2026-12-04T19:35:59Z" level=warning msg="The \"OPENROUTER_API_KEY\" variable is not set. Defaulting to a blank string."
+ Container ea-m5-manager  Running
+ Container ea-m5-gateway  Running
+--- S6 front-house compose up (vm-xa) : PASS
+=== S: S6 gateway /healthz ===
+{"status":"ok"}--- S6 gateway /healthz : PASS
+=== S: S7 smoke task (stub executor through the full flow) ===
+{"event":"start","task_id":"s7-smoke-1796412959","inject":"none","ttl_s":300}
+Running execution:
+  WorkflowId  s7-smoke-1796412959
+  RunId       01a2428e-6db7-763c-b3bf-792d6ce52da3
+  Type        TaskWorkflow
+  Namespace   default
+  TaskQueue   ea-tasks
+{"task_id":"s7-smoke-1796412959","status":"success"}
+{"task_id":"s7-smoke-1796412959","reap":"ok","container":"gone"}
+--- S7 smoke task (stub executor through the full flow) : PASS
+=== e2e-deploy: all stages S1–S7 PASS ===
+[m5 19:41:03] OK   - §3 e2e-deploy.sh S1–S7 green
+[m5 19:41:03] §4 — E2E acceptance run: one real request, human to human
+[m5 19:41:04] §4   gateway response: {"agent_ref":"https://github.com/SergioMEsteves/agent-roster.git#ephemeral-org/eph-backend-engineer","task_id":"87185225-d096-41b8-99aa-02ede51e6452","ttl_s":900}
+Error: unknown flag: --type
+[m5 19:41:04] WARN - §4   temporal: workflow row for 87185225-d096-41b8-99aa-02ede51e6452 not yet listed (poll)
+ea-87185225-d096-41b8-99aa-02ede51e6452
+[m5 19:56:08] §4   post-completion POC container count: 0 (expected 0)
+[m5 19:56:08] WARN - §4   PROJECT_LOCAL_DIR unset — operator must verify the commit per M5 §4
+[m5 19:56:08] §4   report status: success
+[m5 19:56:08] §4   evidence pack -> /root/Projects/AI/ephemeral-agents-v2/deploy-v2/m5/evidence (add: temporal trace export + lifecycle log)
+[m5 19:56:08] OK   - §4 E2E run: artifact chain verified (survivors=0)
+[m5 19:56:08] §2' — M5-era executor default: EA_EXECUTOR_DEFAULT=hermes in the ea-m2 compose
+added
+ Container ea-m2-lifecycle-1  Recreate
+ Container ea-m2-lifecycle-1  Recreated
+ Container ea-m2-lifecycle-1  Starting
+ Container ea-m2-lifecycle-1  Started
+[m5 19:56:11] OK   - §2' executor default = hermes (stub remains the rollback pin)
+[m5 19:56:11] §5 — failure-injection runbook F1–F5 (each: clean reap + human-visible error)
+# M5 failure injections — Fri Dec  4 19:56:11 UTC 2026
+[m5 19:56:11] F1 — block outbound git/HTTPS to github.com on 192.168.1.211 during a task (llm-wiki clone fails)
+[m5 19:56:12] nft block loaded: 8 drop rule(s)
+F1 report never landed within 900s survivors=0 : FAIL
+[m5 20:12:11] F2 — block vm-xb -> GitHub 443 (nftables; agent-repo clone path)
+[m5 20:12:11] nft block loaded: 8 drop rule(s)
+F2 report never landed within 900s survivors=0 : FAIL
+[m5 20:28:10] F3 — pkill -9 the agent process mid-task
+F3 report status=success survivors=0 — injection did NOT bite (fault path not exercised) : CHECK
+F3 report JSON: {
+  "task_id": "c63dc577-3beb-4c41-9dd4-6a3ec8cc4cb7",
+  "status": "success",
+  "outcome": "task c63dc577-3beb-4c41-9dd4-6a3ec8cc4cb7 success",
+  "artifact": "/var/ea/tasks/c63dc577-3beb-4c41-9dd4-6a3ec8cc4cb7.log",
+  "completed_at": "2026-12-04T20:28:15Z"
+}
+[m5 20:28:23] F4 — task with TTL_S smaller than work time (reaper path with real agents)
+F4 report status=success survivors=0 — injection did NOT bite (fault path not exercised) : CHECK
+F4 report JSON: {
+  "task_id": "c9aafb7c-f6f7-4e85-b18d-8e9a81437166",
+  "status": "success",
+  "outcome": "task c9aafb7c-f6f7-4e85-b18d-8e9a81437166 success",
+  "artifact": "/var/ea/tasks/c9aafb7c-f6f7-4e85-b18d-8e9a81437166.log",
+  "completed_at": "2026-12-04T20:28:28Z"
+}
+[m5 20:28:35] F5 — docker restart manager mid-task; report must still be written after restart
+time="2026-12-04T20:28:47Z" level=warning msg="The \"OPENROUTER_API_KEY\" variable is not set. Defaulting to a blank string."
+ Container ea-m5-manager  Restarting
+ Container ea-m5-manager  Started
+F5 manager-restart: report written after restart (status=success survivors=0) : PASS
+F5 report JSON: {
+  "task_id": "3ead538d-a940-4e71-ab3c-35073298907a",
+  "status": "success",
+  "outcome": "task 3ead538d-a940-4e71-ab3c-35073298907a success",
+  "artifact": "/var/ea/tasks/3ead538d-a940-4e71-ab3c-35073298907a.log",
+  "completed_at": "2026-12-04T20:28:41Z"
+}
+[m5 20:28:49] WARN - §5 injection FAILURES above — remediate in the owning milestone (M2 §3 for reaping), re-run.
+exit=1
