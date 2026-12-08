@@ -97,19 +97,18 @@ still need the owner. The upstream entries above are kept unchanged (version-clo
 - [x] **Secrets vault**: deferred to ADR-0004 (owner: "cross that bridge when we get there"). An Infisical instance
   already exists (LXC 204, 192.168.1.167) as the likely target. V2 open item #5 unchanged.
 
-### Still open: needs the owner
+### Owner decisions on the remaining items (2026-12-08)
 
-- [ ] **Model default vs. the no-Anthropic directive** (D-19): `m0/hosts.env` sets `MODEL_DEFAULT=claude-sonnet-5`,
-  which conflicts with the upstream owner directive (2026-11-06) "do NOT default to anthropic models (cost)". The
-  provider is Abacus. `m5/compose.yaml` (manager) uses `z-ai/glm-5.3-flash`. Decide the estate default.
-- [ ] **Dedicated estate model key**: the estate currently shares the build assistant's key; the owner will issue a
-  separate one later (D-23).
-- [ ] **Known small issues accepted for the POC?** (D-23): hindsight `/health` returns 404 (`/healthz` works);
-  `arvisdev` defaults left in `m3/tests/boot-time.sh:22`, `m5/install.sh:80,181`, `m5/compose.yaml:25`;
-  `rename-to-ea.sh` root execs; `render-inputs.py` doesn't emit `PVE_HOST`; H1 egress not verified under Podman;
-  M5 §4 `temporal workflow list --type` flag mismatch (harmless WARN).
-- [ ] **vm-xb disk**: 30 G is tight. Each hermes-ephemeral rebuild adds ~3.4 GB until pruned (D-29). Grow it to
-  ~60 G, or accept that images are pruned before each redeploy.
+- [x] **Model default stays `claude-sonnet-5`** for the POC (D-19). Owner: "leave at default sonnet for now. Once we
+  verify the architecture works we can tweak models." This knowingly departs from the upstream no-Anthropic-default
+  directive (2026-11-06) until the architecture is verified; to be revisited afterwards.
+- [x] **Dedicated estate model key** staged (D-30). The owner saved it as `estate.key` in the workstation secrets. It
+  replaced the shared build-assistant key in vm-xb `/opt/ea/secrets/llm-proxy.env` and `m3.env` (0600 poc; backups
+  `*.bak-20261208175757`). Verified with a real 8-token completion: direct `/v1/messages` 200, `/v1/chat/completions`
+  200, via llm-proxy `:9999` 200. Values never printed.
+- [x] **Known small issues accepted for the POC** (D-23). Owner: "Accept for POC and lets get testing." Fix later.
+- [x] **vm-xb disk stays 30 G**; dangling images are pruned before each redeploy (D-29). The disk is not grown.
+  `local/m5-d29-rebuild.sh` already prunes.
 - [ ] **TP-M5 sign-off** for this estate: M5 run4 2026-12-08 exit=0 (§4 OK, §2' OK, F1/F2/F5 PASS, F3/F4 CHECK,
   §6 9/9 clean). Evidence: `m0/evidence/s6-m5-podman-20261204-run4.log`. Signed by the owner, not the build
   assistant. (The 2026-11-15 TP-M5 in `m5/evidence/tp-m5-results.md` is upstream's estate, not this one.)
@@ -117,6 +116,6 @@ still need the owner. The upstream entries above are kept unchanged (version-clo
 ### V2 open items: no change from the upstream list above, plus
 
 9. Executor-image disk hygiene: add a prune step to the image pipeline, or size the execution host for repeated
-   rebuilds.
+   rebuilds (owner chose pruning over a bigger disk for the POC).
 10. Make F3/F4 injections actually trigger their fault paths (currently CHECK).
 
