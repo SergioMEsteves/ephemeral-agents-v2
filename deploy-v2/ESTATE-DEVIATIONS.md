@@ -308,6 +308,7 @@ rebuilt and rolled onto vm-xb. Owner decisions recorded with it: the E2E's use o
   - Minor, not fixed: M5 §4 calls `temporal workflow list --type …`, a flag the installed Temporal CLI doesn't have.
     This gives a harmless WARN ("not yet listed"); it also appeared in run1. Follow-up: switch to `--query
     "WorkflowType='TaskWorkflow'"`.
+- §7 (2026-12-08): owner decisions for this estate are pre-filled in `m5/decision-log.md` (section "Estate `ea-ditb-v1`"). Five items are left for the owner, including TP-M5 sign-off.
 - Note: rebuilding hermes-ephemeral re-runs the Hermes installer, so the agent runtime version may move (it was
   v0.23.6). The resulting version is recorded with the run3 result.
 
