@@ -109,7 +109,7 @@ still need the owner. The upstream entries above are kept unchanged (version-clo
 - [x] **Known small issues accepted for the POC** (D-23). Owner: "Accept for POC and lets get testing." Fix later.
 - [x] **vm-xb disk stays 30 G**; dangling images are pruned before each redeploy (D-29). The disk is not grown.
   `local/m5-d29-rebuild.sh` already prunes.
-- [ ] **TP-M5 sign-off** for this estate: M5 run4 2026-12-08 exit=0 (§4 OK, §2' OK, F1/F2/F5 PASS, F3/F4 CHECK,
+- [x] **TP-M5 sign-off** for this estate — SIGNED by the owner (Sergio Esteves) 2026-12-08, in chat: "TP-M5 signed. go ahead": M5 run4 2026-12-08 exit=0 (§4 OK, §2' OK, F1/F2/F5 PASS, F3/F4 CHECK,
   §6 9/9 clean). Evidence: `m0/evidence/s6-m5-podman-20261204-run4.log`. Signed by the owner, not the build
   assistant. (The 2026-11-15 TP-M5 in `m5/evidence/tp-m5-results.md` is upstream's estate, not this one.)
 

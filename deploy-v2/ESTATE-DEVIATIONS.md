@@ -50,6 +50,8 @@ Legend. **Code**: committed change to upstream files. **Config**: estate choice,
 | D-28 | Code | M2/M5 | Lifecycle worker never fails silently: `TaskWorkflow` schedules a new `publish_failure_activity` when `executes_activity` exhausts its retries, so the requester gets `{task_id, status: failed}` (+ best-effort reap) | `services/lifecycle` (workflow, activity, worker registration, tests) | Applied — verified live: M5 run2 F1/F2 PASS (status=failure, survivors=0) |
 | D-29 | Finding | M5 §6 | trivy gate FAIL on all 9 images: Debian published OpenSSL 3.5.10 (CVE-2026-107494, CVE-2026-124709, HIGH, DoS) after our images were built (8 Debian-13 images); claude-coder (Debian 12) has fixable pam/zlib/zstd HIGHs; hermes-ephemeral also trips the known `redact_secret_sources.py` false positive because M5's scan lacks the skip M3 uses (D-24) | `m3/claude-coder/Dockerfile` (+`apt-get -y upgrade`); `m5/install.sh` §6 (+1 `--skip-files`); `local/s2-images.sh` (`NO_CACHE=1`); `local/m5-d29-rebuild.sh` (new) | Applied — verified live: M5 run4 §6 trivy 9/9 clean, M5 exit=0 (2026-12-08) |
 | D-30 | Config (secret) | M3/M5 runtime | Dedicated estate model key (owner `estate.key`) replaces the shared build-assistant key in vm-xb `llm-proxy.env` + `m3.env`; proxy + lifecycle recreated | n/a (VM secrets, not in git) | Owner decision 2026-12-08: applied, verified (completions 200 direct + via llm-proxy) |
+| D-31 | Fix | S6 (llm-proxy) | proxy.js forwarded `anthropic-version: undefined` for OpenAI-style clients → Node threw ERR_HTTP_INVALID_HEADER_VALUE and the proxy crash-looped (16 restarts). Now forwards only headers the client sent | (this commit) | Applied, verified: chat-completions GLM + sonnet 200, Anthropic messages 200, restarts=0 |
+| D-32 | Fix | S6 (CoS) | CoS wiring for this estate: model via llm-proxy as Hermes `custom` provider (no OpenRouter key in the CoS; OPENROUTER_API_KEY moved to denial list), Abacus id `zai-org/GLM-5.3-Flash`, `GH_OWNER` for roster/wiki, private roster cloned with staged read credential, `--profile cos` on up, env assertion fetches key NAMES only, HERMES_HOME allowed | (this commit) | Applied: m1-cos §1–§3 exit 0, assertion 6 PASS both ways, :8084 401 without / 200 with session token |
 
 ---
 
@@ -320,6 +322,21 @@ rebuilt and rolled onto vm-xb. Owner decisions recorded with it: the E2E's use o
   The proxy log shows "server-side key"; a completion via `127.0.0.1:9999` returned 200; the lifecycle log has no errors.
 - Rollback: restore the `.bak` files, then recreate the same two containers.
 
+**D-31 llm-proxy crash on OpenAI-style requests (2026-12-08).**
+- The S6 pre-flight saw the proxy restarting: `TypeError [ERR_HTTP_INVALID_HEADER_VALUE]: Invalid value "undefined" for header "anthropic-version"`. Only Anthropic-style clients (claude-coder) send that header; the CoS (Hermes, OpenAI chat-completions) does not, so every CoS request killed the proxy.
+- Fix in `m3/llm-proxy/proxy.js`: build upstream headers from what is present only; when the proxy has no server-side key it also passes through the client `authorization`.
+- Deployed to vm-xb `/opt/ea/llm-proxy/proxy.js` (previous kept as `proxy.js.bak-d31`), recreated. Verified: chat-completions `zai-org/GLM-5.3-Flash` 200, `claude-sonnet-5` 200, Anthropic `/v1/messages` 200, RestartCount 0.
+
+**D-32 CoS profile wiring for this estate (2026-12-08).**
+- Upstream CoS assumed OpenRouter: the entrypoint set `model.provider openrouter` and copied a raw `OPENROUTER_API_KEY` into the profile, and `stage-openrouter-key.sh` copied the provider key from vm-xb onto vm-xa. That contradicts M1 §5 (the CoS holds only the llm-proxy CoS token), and Abacus rejects `z-ai/glm-5.3-flash` (400 "Invalid model"; its id is `zai-org/GLM-5.3-Flash`).
+- `version 2/cos-profile/cos-entrypoint.sh`: the cos and default profiles use `provider custom`, `base_url ${MODEL_API_BASE}/v1`, `api_key ${MODEL_API_TOKEN}`, model `${MODEL_DEFAULT}`. The CoS never sees a provider key; the proxy signs upstream (D-30 key).
+- `m5/compose.yaml` cos service: dropped `OPENROUTER_API_KEY`; `MODEL_DEFAULT: zai-org/GLM-5.3-Flash` (the owner's GLM-5.3-Flash choice for the manager/CoS, Abacus naming). `stage-openrouter-key.sh` is not used.
+- `m1-cos/install.sh`: `GH_OWNER` replaces hardcoded `arvisdev` (roster clone; wiki URL in the staged entrypoint); the private roster is cloned with the staged `git-credentials` and fails clearly if that file is missing; `docker compose --profile cos up -d cos` (needed since D-26); the assertion-6 env dump now brings back key names only, never values; allow-list adds `HERMES_HOME` (a path, D12) and the denial list adds `OPENROUTER_API_KEY LLM_UPSTREAM_KEY RABBITMQ_PASS AGENT_LIST_READ_TOKEN`.
+- `m1-cos/stage-repo-read-token.sh`: `-` reads the PAT from stdin (piped over ssh), file chowned to poc. Staged with the existing read-only fine-grained PAT (D-25 token, now also the CoS repo-read credential).
+- Run: `m0/evidence/s6-m1-cos-20261208-run1.log`, §1–§3 exit 0, assertion 6 PASS (both ways). Container `ea-m5-cos` up; self-report agent_repo/llm-wiki/hindsight all true; `:8084` gives 401 without a token and 200 with the session token; doctor: "cos: gateway running, zai-org/GLM-5.3-Flash". Model route verified separately (a Hermes chat through the proxy from vm-xa completed).
+- Open quirk (not blocking): `hermes -p cos chat -q` run via `docker exec` inside the container reports "Gateway connection timed out" although the gateway is running. The supported path is the Desktop remote connection (S7); revisit if the Desktop also fails.
+- Hermes security audit warns that the CoS runs as root inside its container (upstream design, same as executors). Logged for v2 hardening.
+
 **Owner decisions on the remaining §7 items (2026-12-08):**
 - D-19: keep `MODEL_DEFAULT=claude-sonnet-5` for the POC; tweak models once the architecture is verified.
 - D-23: the small known issues are accepted for the POC ("Accept for POC and lets get testing").
@@ -337,3 +354,4 @@ rebuilt and rolled onto vm-xb. Owner decisions recorded with it: the E2E's use o
 | 2026-12-03 | D-05, D-06, D-10, D-11, D-12–D-14 |
 | 2026-12-04 | D-15 (B4 PASS); M3 B1–B5 all PASS; S5 attempt 2: G3 accepted as failing (D-20); D-16, D-17 written; trivy installed (D-22), first scan flags hermes-ephemeral (false positives, pending); D-16/D-17 verified and committed; embedding key on hold pending provider approval (D-21); file created |
 - 2026-12-08: D-30 estate key staged + verified; §7 owner decisions recorded (sonnet default kept, D-23 accepted for POC, prune-not-grow on vm-xb).
+- 2026-12-08: TP-M5 signed by owner. S6: D-31 proxy header crash fixed; D-32 CoS wiring; m1-cos §1–§3 exit 0, CoS up on vm-xa:8084. Next: owner Desktop connection (S7), then `--gate`.

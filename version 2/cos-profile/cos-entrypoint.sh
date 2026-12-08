@@ -37,22 +37,16 @@ echo "{\"event\":\"self-report\",\"task_id\":\"$TASK_ID\",\"boot_ms\":$BOOT_MS,\
 hermes profile list 2>/dev/null | grep -q "cos " || hermes profile create cos --description "Chief of Staff — proposes, owner disposes" >/dev/null
 cp /profile/AGENTS.md "${HERMES_HOME:-/root/.hermes}/profiles/cos/AGENTS.md"   # the CoS prompt IS the profile; HERMES_HOME=/state keeps the board durable (D12)
 hermes profile use cos >/dev/null                            # sticky default profile
-hermes config set model.default z-ai/glm-5.3-flash >/dev/null
-hermes config set model.provider openrouter >/dev/null
-# the default profile (what `serve` binds as its base) gets the same model —
-# GLM 5.3 Flash is the VM-Xa default, not just the CoS profile's.
-hermes -p default config set model.default z-ai/glm-5.3-flash >/dev/null
-hermes -p default config set model.provider openrouter >/dev/null
-# key staging: the CLI resolves provider keys from env files (profile .env and
-# $HERMES_HOME/.env), NOT the process env — mirror the compose-staged
-# OPENROUTER_API_KEY into both, or chat sessions fail with
-# ProviderNotConfiguredError even though `serve` itself works.
-stage_key() {
-  if ! grep -q '^OPENROUTER_API_KEY=' "$1" 2>/dev/null && [ -n "${OPENROUTER_API_KEY:-}" ]; then
-    printf 'OPENROUTER_API_KEY=%s\n' "$OPENROUTER_API_KEY" >> "$1"
-  fi
-}
-stage_key /root/.hermes/.env
-stage_key /root/.hermes/profiles/cos/.env
+# Estate D-32: the CoS talks ONLY to the llm-proxy (MODEL_API_BASE, OpenAI-compatible
+# /v1) with its CoS-class token; the proxy signs upstream with the provider key, so
+# the CoS never holds a provider key (M1 §5). Both the cos profile and the default
+# profile (what `serve` binds as its base) get the same route.
+CMODEL="${MODEL_DEFAULT:-zai-org/GLM-5.3-Flash}"
+for prof in cos default; do
+  hermes -p "$prof" config set model.provider custom >/dev/null
+  hermes -p "$prof" config set model.base_url "${MODEL_API_BASE%/}/v1" >/dev/null
+  hermes -p "$prof" config set model.default "$CMODEL" >/dev/null
+  hermes -p "$prof" config set model.api_key "${MODEL_API_TOKEN:-unset}" >/dev/null
+done
 
 exec hermes serve --host 0.0.0.0 --port 8080 --skip-build

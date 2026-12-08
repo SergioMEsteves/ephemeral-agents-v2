@@ -38,7 +38,10 @@ const H = http.createServer((req, res) => {
     } catch (e) {}
     const up = https.request(UPSTREAM + req.url, {
       method: req.method,
-      headers: { 'content-type': 'application/json', 'x-api-key': UPKEY || req.headers['x-api-key'], 'anthropic-version': req.headers['anthropic-version'], 'accept': req.headers['accept'] }
+      // D-31: only forward headers the client actually sent — OpenAI-style
+      // clients (the CoS) send no anthropic-version, and an undefined header
+      // value throws ERR_HTTP_INVALID_HEADER_VALUE and kills the process.
+      headers: Object.fromEntries(Object.entries({ 'content-type': 'application/json', 'x-api-key': UPKEY || req.headers['x-api-key'], 'authorization': UPKEY ? undefined : req.headers['authorization'], 'anthropic-version': req.headers['anthropic-version'], 'accept': req.headers['accept'] }).filter(([, v]) => v !== undefined))
     }, ur => {
       res.writeHead(ur.statusCode, { 'content-type': ur.headers['content-type'] || 'application/json' });
       ur.pipe(res);
