@@ -48,7 +48,7 @@ Legend. **Code**: committed change to upstream files. **Config**: estate choice,
 | D-26 | Config | M5 | `m5/compose.yaml`: `REPO_TARGET` overridable from `.env` (estate repo `ephemeral-v2-demo`, upstream hard-codes `ea-demo-repo`); `cos` service moved to an opt-in compose profile so M5's `up -d` doesn't start it before the M1-CoS step | pending commit | Applied — verified live (M5 run1/run2) |
 | D-27 | Finding | M5 | M5 run1 gate FAIL: F1/F2 tasks never get a report (spawn token-mint blocked → workflow fails → no failure response published); §4 E2E ran on the stub executor (§2' switches to hermes *after* §4); §6/§7 not reached | none yet | Owner decided: F1/F2 → D-28 code fix; E2E-on-stub accepted (test real agent later); F3/F4 accepted as CHECK |
 | D-28 | Code | M2/M5 | Lifecycle worker never fails silently: `TaskWorkflow` schedules a new `publish_failure_activity` when `executes_activity` exhausts its retries, so the requester gets `{task_id, status: failed}` (+ best-effort reap) | `services/lifecycle` (workflow, activity, worker registration, tests) | Applied — verified live: M5 run2 F1/F2 PASS (status=failure, survivors=0) |
-| D-29 | Finding | M5 §6 | trivy gate FAIL on all 9 images: Debian published OpenSSL 3.5.10 (CVE-2026-107494, CVE-2026-124709, HIGH, DoS) after our images were built (8 Debian-13 images); claude-coder (Debian 12) has fixable pam/zlib/zstd HIGHs; hermes-ephemeral also trips the known `redact_secret_sources.py` false positive because M5's scan lacks the skip M3 uses (D-24) | `m3/claude-coder/Dockerfile` (+`apt-get -y upgrade`); `m5/install.sh` §6 (+1 `--skip-files`); `local/s2-images.sh` (`NO_CACHE=1`); `local/m5-d29-rebuild.sh` (new) | Owner-approved 2026-12-04 — remediation in progress |
+| D-29 | Finding | M5 §6 | trivy gate FAIL on all 9 images: Debian published OpenSSL 3.5.10 (CVE-2026-107494, CVE-2026-124709, HIGH, DoS) after our images were built (8 Debian-13 images); claude-coder (Debian 12) has fixable pam/zlib/zstd HIGHs; hermes-ephemeral also trips the known `redact_secret_sources.py` false positive because M5's scan lacks the skip M3 uses (D-24) | `m3/claude-coder/Dockerfile` (+`apt-get -y upgrade`); `m5/install.sh` §6 (+1 `--skip-files`); `local/s2-images.sh` (`NO_CACHE=1`); `local/m5-d29-rebuild.sh` (new) | Applied — verified live: M5 run4 §6 trivy 9/9 clean, M5 exit=0 (2026-12-08) |
 
 ---
 
@@ -287,6 +287,27 @@ rebuilt and rolled onto vm-xb. Owner decisions recorded with it: the E2E's use o
     with `D29_FROM=2`.
   - Follow-up finding (not fixed): the vm-xb 30 G disk is tight for the executor images. Each hermes-ephemeral rebuild
     adds ~3.4 GB until pruned. Recommend growing the vm-xb disk or adding a prune step to the image pipeline.
+  - Attempt 3: images redeployed on all 3 hosts (vm-xb disk 71%). The check that running containers use the new build
+    reported a false BAD on all 11, because it compared build time with the start of the resumed run. Every running
+    image's build timestamp matched the fresh build exactly. I fixed the check to compare against the fresh build itself
+    (`8d4c5fa`).
+  - Attempt 4 (`D29_FROM=4`): deployed-image check 11/11 OK. trivy pre-check 9/9 clean; hermes-ephemeral's
+    remaining Python/Node package findings were accepted as in M3/D-24. The claude-coder scan took about 2.5 h, mostly
+    a slow trivy database/registry fetch. M5 run3 then died at §0 with `ssh: connect to host 192.168.1.211 port 22:
+    Connection refused` during a network outage on the laptop side. 211 kept running throughout: uptime 12 d, all
+    containers up 3–4 d. No estate change.
+  - **M5 run4 (2026-12-08, `M5_FROM=4`): exit=0.**
+    - §4 E2E OK (status=success, survivors=0). It still runs on the stub executor because §2' runs after §4 (order
+      kept by owner decision).
+    - §2' executor default = hermes.
+    - §5: F1/F2 PASS, F3/F4 CHECK (accepted), F5 PASS.
+    - §6 trivy 9/9 clean, env review clean.
+    - §7 docs-closeout template prepared. The owner still has to lock the boxes in `m5/decision-log.md`, then sign
+      TP-M5.
+    - Evidence: `m0/evidence/s6-m5-podman-20261204-run4.log`.
+  - Minor, not fixed: M5 §4 calls `temporal workflow list --type …`, a flag the installed Temporal CLI doesn't have.
+    This gives a harmless WARN ("not yet listed"); it also appeared in run1. Follow-up: switch to `--query
+    "WorkflowType='TaskWorkflow'"`.
 - Note: rebuilding hermes-ephemeral re-runs the Hermes installer, so the agent runtime version may move (it was
   v0.23.6). The resulting version is recorded with the run3 result.
 

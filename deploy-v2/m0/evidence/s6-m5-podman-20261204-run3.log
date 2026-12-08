@@ -1,0 +1,5 @@
+[m5 00:33:35] === M5 e2e+hardening install start (check-only=0 no-gate=0) ===
+[m5 00:33:35] §0 — prereq: TP-M0..TP-M4 all signed
+ssh: connect to host 192.168.1.211 port 22: Connection refused
+[m5 00:33:56] FAIL: M1: topic-bridge missing on 192.168.1.211 — earlier gate not passed
+exit=1

@@ -1,50 +1,50 @@
-# M5 failure injections — Fri Dec  4 20:59:54 UTC 2026
-[m5 20:59:54] F1 — block outbound git/HTTPS to github.com on 192.168.1.211 during a task (llm-wiki clone fails)
-[m5 20:59:55] nft block loaded: 8 drop rule(s)
+# M5 failure injections — Tue Dec  8 17:00:31 UTC 2026
+[m5 17:00:31] F1 — block outbound git/HTTPS to github.com on 192.168.1.211 during a task (llm-wiki clone fails)
+[m5 17:00:32] nft block loaded: 8 drop rule(s)
 F1 report status=failure survivors=0 : PASS
 F1 report JSON: {
-  "task_id": "f413e2f8-8fc4-4f04-9cd4-adfafafe1bc8",
+  "task_id": "a2bc5229-bf33-49c8-81bd-2888f8cb0a02",
   "status": "failure",
-  "outcome": "task f413e2f8-8fc4-4f04-9cd4-adfafafe1bc8 failure",
-  "artifact": "/var/ea/tasks/f413e2f8-8fc4-4f04-9cd4-adfafafe1bc8.log",
+  "outcome": "task a2bc5229-bf33-49c8-81bd-2888f8cb0a02 failure",
+  "artifact": "/var/ea/tasks/a2bc5229-bf33-49c8-81bd-2888f8cb0a02.log",
   "reason": "task failed (no reason supplied by the worker)",
-  "completed_at": "2026-12-04T21:01:02Z"
+  "completed_at": "2026-12-08T17:01:35Z"
 }
-[m5 21:01:07] F2 — block vm-xb -> GitHub 443 (nftables; agent-repo clone path)
-[m5 21:01:07] nft block loaded: 8 drop rule(s)
+[m5 17:01:46] F2 — block vm-xb -> GitHub 443 (nftables; agent-repo clone path)
+[m5 17:01:47] nft block loaded: 8 drop rule(s)
 F2 report status=failure survivors=0 : PASS
 F2 report JSON: {
-  "task_id": "29d5bac3-5103-4c3d-a73d-7f3fdce6302b",
+  "task_id": "c1e38d11-7f1b-4163-84ff-2581012d0237",
   "status": "failure",
-  "outcome": "task 29d5bac3-5103-4c3d-a73d-7f3fdce6302b failure",
-  "artifact": "/var/ea/tasks/29d5bac3-5103-4c3d-a73d-7f3fdce6302b.log",
+  "outcome": "task c1e38d11-7f1b-4163-84ff-2581012d0237 failure",
+  "artifact": "/var/ea/tasks/c1e38d11-7f1b-4163-84ff-2581012d0237.log",
   "reason": "task failed (no reason supplied by the worker)",
-  "completed_at": "2026-12-04T21:02:15Z"
+  "completed_at": "2026-12-08T17:02:50Z"
 }
-[m5 21:02:19] F3 — pkill -9 the agent process mid-task
+[m5 17:03:00] F3 — pkill -9 the agent process mid-task
 F3 report status=success survivors=0 — injection did NOT bite (fault path not exercised) : CHECK
 F3 report JSON: {
-  "task_id": "3094f944-505c-4e68-8285-58b6007d9284",
+  "task_id": "ff4c2e00-8aba-4aa8-82cc-47b5d6f6c3d8",
   "status": "success",
-  "outcome": "task 3094f944-505c-4e68-8285-58b6007d9284 success",
-  "artifact": "/var/ea/tasks/3094f944-505c-4e68-8285-58b6007d9284.log",
-  "completed_at": "2026-12-04T21:02:24Z"
+  "outcome": "task ff4c2e00-8aba-4aa8-82cc-47b5d6f6c3d8 success",
+  "artifact": "/var/ea/tasks/ff4c2e00-8aba-4aa8-82cc-47b5d6f6c3d8.log",
+  "completed_at": "2026-12-08T17:03:04Z"
 }
-[m5 21:02:32] F4 — task with TTL_S smaller than work time (reaper path with real agents)
+[m5 17:03:14] F4 — task with TTL_S smaller than work time (reaper path with real agents)
 F4 report status=success survivors=0 — injection did NOT bite (fault path not exercised) : CHECK
 F4 report JSON: {
-  "task_id": "500248e1-cadf-4901-aa10-1bc402b371b0",
+  "task_id": "71b60076-4c94-4cae-a5ef-81f36b7afecd",
   "status": "success",
-  "outcome": "task 500248e1-cadf-4901-aa10-1bc402b371b0 success",
-  "artifact": "/var/ea/tasks/500248e1-cadf-4901-aa10-1bc402b371b0.log",
-  "completed_at": "2026-12-04T21:02:37Z"
+  "outcome": "task 71b60076-4c94-4cae-a5ef-81f36b7afecd success",
+  "artifact": "/var/ea/tasks/71b60076-4c94-4cae-a5ef-81f36b7afecd.log",
+  "completed_at": "2026-12-08T17:03:17Z"
 }
-[m5 21:02:44] F5 — docker restart manager mid-task; report must still be written after restart
+[m5 17:03:28] F5 — docker restart manager mid-task; report must still be written after restart
 F5 manager-restart: report written after restart (status=success survivors=0) : PASS
 F5 report JSON: {
-  "task_id": "b31b6bbe-ee7c-4e67-ba65-a91de1634a27",
+  "task_id": "3fc3f6c0-273a-4bb1-8cca-a921de24d215",
   "status": "success",
-  "outcome": "task b31b6bbe-ee7c-4e67-ba65-a91de1634a27 success",
-  "artifact": "/var/ea/tasks/b31b6bbe-ee7c-4e67-ba65-a91de1634a27.log",
-  "completed_at": "2026-12-04T21:02:50Z"
+  "outcome": "task 3fc3f6c0-273a-4bb1-8cca-a921de24d215 success",
+  "artifact": "/var/ea/tasks/3fc3f6c0-273a-4bb1-8cca-a921de24d215.log",
+  "completed_at": "2026-12-08T17:03:31Z"
 }
