@@ -49,6 +49,7 @@ Legend. **Code**: committed change to upstream files. **Config**: estate choice,
 | D-27 | Finding | M5 | M5 run1 gate FAIL: F1/F2 tasks never get a report (spawn token-mint blocked → workflow fails → no failure response published); §4 E2E ran on the stub executor (§2' switches to hermes *after* §4); §6/§7 not reached | none yet | Owner decided: F1/F2 → D-28 code fix; E2E-on-stub accepted (test real agent later); F3/F4 accepted as CHECK |
 | D-28 | Code | M2/M5 | Lifecycle worker never fails silently: `TaskWorkflow` schedules a new `publish_failure_activity` when `executes_activity` exhausts its retries, so the requester gets `{task_id, status: failed}` (+ best-effort reap) | `services/lifecycle` (workflow, activity, worker registration, tests) | Applied — verified live: M5 run2 F1/F2 PASS (status=failure, survivors=0) |
 | D-29 | Finding | M5 §6 | trivy gate FAIL on all 9 images: Debian published OpenSSL 3.5.10 (CVE-2026-107494, CVE-2026-124709, HIGH, DoS) after our images were built (8 Debian-13 images); claude-coder (Debian 12) has fixable pam/zlib/zstd HIGHs; hermes-ephemeral also trips the known `redact_secret_sources.py` false positive because M5's scan lacks the skip M3 uses (D-24) | `m3/claude-coder/Dockerfile` (+`apt-get -y upgrade`); `m5/install.sh` §6 (+1 `--skip-files`); `local/s2-images.sh` (`NO_CACHE=1`); `local/m5-d29-rebuild.sh` (new) | Applied — verified live: M5 run4 §6 trivy 9/9 clean, M5 exit=0 (2026-12-08) |
+| D-30 | Config (secret) | M3/M5 runtime | Dedicated estate model key (owner `estate.key`) replaces the shared build-assistant key in vm-xb `llm-proxy.env` + `m3.env`; proxy + lifecycle recreated | n/a (VM secrets, not in git) | Owner decision 2026-12-08: applied, verified (completions 200 direct + via llm-proxy) |
 
 ---
 
@@ -308,6 +309,22 @@ rebuilt and rolled onto vm-xb. Owner decisions recorded with it: the E2E's use o
   - Minor, not fixed: M5 §4 calls `temporal workflow list --type …`, a flag the installed Temporal CLI doesn't have.
     This gives a harmless WARN ("not yet listed"); it also appeared in run1. Follow-up: switch to `--query
     "WorkflowType='TaskWorkflow'"`.
+**D-30 Dedicated estate model key (owner decision, 2026-12-08).**
+- The owner saved a dedicated Abacus key as `estate.key` in the workstation secrets. It differs from the
+  build-assistant key the estate shared until now (D-23); compared by sha256 prefix only.
+- Smoke-tested before staging with 8-token completions: `/v1/messages` 200 and `/v1/chat/completions` 200 on the
+  estate's Abacus endpoint.
+- Staged on vm-xb by streaming it over ssh stdin (umask 077): `llm-proxy.env` `LLM_UPSTREAM_KEY` and `m3.env`
+  `ANTHROPIC_API_KEY`/`MODEL_API_KEY`. Files 0600 poc; the previous files are kept as `*.bak-20261208175757` on the VM.
+- Recreated `ea-llm-proxy-llm-proxy-1` and `ea-m2-lifecycle-1` so they pick up the new env (both env-file only).
+  The proxy log shows "server-side key"; a completion via `127.0.0.1:9999` returned 200; the lifecycle log has no errors.
+- Rollback: restore the `.bak` files, then recreate the same two containers.
+
+**Owner decisions on the remaining §7 items (2026-12-08):**
+- D-19: keep `MODEL_DEFAULT=claude-sonnet-5` for the POC; tweak models once the architecture is verified.
+- D-23: the small known issues are accepted for the POC ("Accept for POC and lets get testing").
+- D-29: vm-xb disk stays 30 G; dangling images are pruned before each redeploy ("accept cleaning").
+
 - §7 (2026-12-08): owner decisions for this estate are pre-filled in `m5/decision-log.md` (section "Estate `ea-ditb-v1`"). Five items are left for the owner, including TP-M5 sign-off.
 - Note: rebuilding hermes-ephemeral re-runs the Hermes installer, so the agent runtime version may move (it was
   v0.23.6). The resulting version is recorded with the run3 result.
@@ -319,3 +336,4 @@ rebuilt and rolled onto vm-xb. Owner decisions recorded with it: the E2E's use o
 | 2026-11-25 | D-01–D-04 (M0 fresh-estate fixes) |
 | 2026-12-03 | D-05, D-06, D-10, D-11, D-12–D-14 |
 | 2026-12-04 | D-15 (B4 PASS); M3 B1–B5 all PASS; S5 attempt 2: G3 accepted as failing (D-20); D-16, D-17 written; trivy installed (D-22), first scan flags hermes-ephemeral (false positives, pending); D-16/D-17 verified and committed; embedding key on hold pending provider approval (D-21); file created |
+- 2026-12-08: D-30 estate key staged + verified; §7 owner decisions recorded (sonnet default kept, D-23 accepted for POC, prune-not-grow on vm-xb).
