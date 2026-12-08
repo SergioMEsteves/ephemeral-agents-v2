@@ -81,3 +81,37 @@ ea-hindsight-api Up 26 seconds
 ea-hindsight-pg Up 23 hours (healthy)
 [d29 22:00:39Z] FAIL: deployed image mismatch — stopping before M5
 [d29 note] attempt 3: redeploy 2-3/5 done (vm-xb retag, disk 71%); 4/5 reported BAD for all 11 because the check compared Created >= this invocation start, wrong on resume. Running Created timestamps equal the 21:28-21:45Z fresh builds exactly. Check now compares to the ea-ws fresh image Created (ns). Resuming D29_FROM=4.
+[d29 22:01:30Z] D29_FROM=4 — skipping 1/5 (S2 gate already PASS this rebuild)
+[d29 22:01:30Z] D29_FROM=4 — skipping 2-3/5 (already redeployed)
+[d29 22:01:30Z] 4/5 running-image check (image each container runs was built by THIS rebuild)
+[d29 22:01:30Z]   OK  vm-xb ea-m1-topic-bridge-1 = fresh ea/topic-bridge (2026-12-04 21:28:46.438182728 +0000 UTC)
+[d29 22:01:31Z]   OK  vm-xb ea-m2-lifecycle-1 = fresh ea/lifecycle (2026-12-04 21:30:03.960564838 +0000 UTC)
+[d29 22:01:31Z]   OK  vm-xb ea-m2-worker-1 = fresh ea/worker (2026-12-04 21:30:03.960564838 +0000 UTC)
+[d29 22:01:32Z]   OK  vm-xb docker.io/ea/executor-stub = fresh ea/executor-stub (2026-12-04 21:30:42.50930049 +0000 UTC)
+[d29 22:01:32Z]   OK  vm-xb docker.io/ea/hermes-ephemeral = fresh ea/hermes-ephemeral (2026-12-04 21:35:48.416241428 +0000 UTC)
+[d29 22:01:33Z]   OK  vm-xb localhost/ea/hermes-ephemeral = fresh ea/hermes-ephemeral (2026-12-04 21:35:48.416241428 +0000 UTC)
+[d29 22:01:33Z]   OK  vm-xb docker.io/ea/claude-coder = fresh ea/claude-coder (2026-12-04 21:40:45.056511782 +0000 UTC)
+[d29 22:01:34Z]   OK  vm-xb localhost/ea/claude-coder = fresh ea/claude-coder (2026-12-04 21:40:45.056511782 +0000 UTC)
+[d29 22:01:35Z]   OK  vm-xa ea-m5-gateway = fresh ea/gateway (2026-12-04T21:43:16.868638519Z)
+[d29 22:01:35Z]   OK  vm-xa ea-m5-manager = fresh ea/manager (2026-12-04T21:45:19.555529498Z)
+[d29 22:01:36Z]   OK  hindsight ea-hindsight-api = fresh ea/hindsight-api (2026-12-04T21:42:32.137229299Z)
+ea-m1-topic-bridge-1 Up About a minute
+ea-m2-lifecycle-1 Up About a minute
+ea-m2-worker-1 Up About a minute
+ea-m5-gateway Up About a minute
+ea-m5-manager Up About a minute
+ea-hindsight-api Up About a minute
+ea-hindsight-pg Up 23 hours (healthy)
+[d29 22:01:37Z] 5/5 trivy pre-check (same flags as M5 §6) — fail fast before the 15-min E2E
+[d29 22:01:40Z]   clean ea/topic-bridge
+[d29 22:01:55Z]   clean ea/lifecycle
+[d29 22:01:55Z]   clean ea/worker
+[d29 22:01:57Z]   clean ea/executor-stub
+[d29 22:04:12Z]   clean ea/hermes-ephemeral (lang-pkgs residual accepted)
+[d29 00:33:14Z]   clean ea/claude-coder
+[d29 00:33:19Z]   clean ea/hindsight-api
+[d29 00:33:28Z]   clean ea/gateway
+[d29 00:33:34Z]   clean ea/manager
+[d29 00:33:35Z] M5 re-run from §4 (run3)
+[d29 00:33:56Z] M5 run3 exit=1
+[d29 note] attempt 4: 4/5 11/11 OK, 5/5 trivy 9/9 clean; M5 run3 failed at §0 (ssh 211 refused, laptop-side network outage, 211 unaffected). M5 run4 (M5_FROM=4, 2026-12-08) exit=0.
