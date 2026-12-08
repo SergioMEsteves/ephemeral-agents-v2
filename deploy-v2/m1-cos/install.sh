@@ -79,14 +79,19 @@ ok "assets present"
 # ---------------------------------------------------------------- §2 deploy
 log "§2 — CoS profile service on vm-xa (ea-m5 compose)"
 confirm "add the cos service to the ea-m5 compose and deploy"
-scp -q "$COS/AGENTS.md" "$COS/cos-entrypoint.sh" "${VM_XA:-192.0.2.10}:/tmp/"
+# Estate D-32: repo owner is configurable (upstream hardcodes arvisdev in the wiki URL)
+sed "s#github.com/arvisdev/#github.com/${GH_OWNER:-arvisdev}/#g" "$COS/cos-entrypoint.sh" > /tmp/cos-entrypoint.sh
+scp -q "$COS/AGENTS.md" /tmp/cos-entrypoint.sh "${VM_XA:-192.0.2.10}:/tmp/"
 ssh "${VM_XA:-192.0.2.10}" "sudo mkdir -p /opt/ea/cos/profile /opt/ea/cos/state /opt/ea/cos/roster /opt/ea/repos \
            && sudo cp /tmp/AGENTS.md /opt/ea/cos/profile/AGENTS.md \
            && sudo cp /tmp/cos-entrypoint.sh /opt/ea/cos/profile/cos-entrypoint.sh \
            && sudo chmod 755 /opt/ea/cos/profile/cos-entrypoint.sh \
            && sudo chown -R poc:poc /opt/ea/cos /opt/ea/repos"
 # roster checkout for persona + index (read-only to the CoS)
-ssh "${VM_XA:-192.0.2.10}" "test -d /opt/ea/cos/roster/.git || git clone --depth 1 https://github.com/arvisdev/agent-roster.git /opt/ea/cos/roster"
+# Estate D-32: our roster is private — clone with the staged read credential
+# (m1-cos/stage-repo-read-token.sh must have run first; file is also the CoS mount).
+ssh "${VM_XA:-192.0.2.10}" "test -s /opt/ea/cos/profile/git-credentials" || die "git-credentials not staged — run m1-cos/stage-repo-read-token.sh on vm-xa first"
+ssh "${VM_XA:-192.0.2.10}" "test -d /opt/ea/cos/roster/.git || sudo -u poc git -c credential.helper='store --file=/opt/ea/cos/profile/git-credentials' clone --depth 1 https://github.com/${GH_OWNER:-arvisdev}/agent-roster.git /opt/ea/cos/roster"
 ssh "${VM_XA:-192.0.2.10}" "cd /opt/ea/deploy-v2/m5 && grep -q 'ea-m5-cos' compose.yaml || cat >> compose.yaml <<'YML'
   cos:
     container_name: ea-m5-cos
@@ -114,8 +119,9 @@ YML
 log "§2b — credential staging (M1 §5 allow-list)"
 ssh "${VM_XA:-192.0.2.10}" "grep -q LLM_PROXY_COS_TOKEN /opt/ea/deploy-v2/m5/.env || die-from-ssh 2>/dev/null || true"
 log "  (staging values: LLM_PROXY_COS_TOKEN, COS_SESSION_TOKEN, COS_API_TOKEN, HINDSIGHT_WRITE_TOKEN — add to /opt/ea/deploy-v2/m5/.env, 0600; values never printed)"
-ssh "${VM_XA:-192.0.2.10}" "cd /opt/ea/deploy-v2/m5 && sudo docker compose up -d cos"
-ssh "${VM_XA:-192.0.2.10}" "sudo docker inspect ea-m5-cos --format '{{range .Config.Env}}{{println .}}{{end}}'" > /tmp/cos-env.txt
+ssh "${VM_XA:-192.0.2.10}" "cd /opt/ea/deploy-v2/m5 && sudo docker compose --profile cos up -d cos"
+# Estate D-32: fetch env KEY NAMES only — never land token values on the workstation.
+ssh "${VM_XA:-192.0.2.10}" "sudo docker inspect ea-m5-cos --format '{{range .Config.Env}}{{println .}}{{end}}' | cut -d= -f1" > /tmp/cos-env.txt
 # assertion 6 (env allow-list, both ways)
 # HERMES_DASHBOARD_SESSION_TOKEN = the same value as GATEWAY_SESSION_TOKEN
 # (the bundled session-token provider hermes serve requires for public binds
@@ -125,16 +131,18 @@ ssh "${VM_XA:-192.0.2.10}" "sudo docker inspect ea-m5-cos --format '{{range .Con
 # Anthropic-compat names (design item 1's implementation detail, same value as
 # MODEL_API_TOKEN). HERMES_DASHBOARD_SESSION_TOKEN: design item 2's implementation
 # detail (cos-entrypoint.sh §2).
-allowed='MODEL_API_BASE MODEL_API_TOKEN GATEWAY_SESSION_TOKEN GATEWAY_API_TOKEN GATEWAY_URL HINDSIGHT_URL HINDSIGHT_WRITE_TOKEN AGENTS_MD HERMES_DASHBOARD_SESSION_TOKEN OPENROUTER_API_KEY MODEL_DEFAULT ANTHROPIC_BASE_URL ANTHROPIC_API_KEY'
+# Estate D-32: OPENROUTER_API_KEY removed (provider key stays in the llm-proxy) and moved
+# to the denial list; HERMES_HOME added (a path for D12 board durability, not a credential).
+allowed='MODEL_API_BASE MODEL_API_TOKEN GATEWAY_SESSION_TOKEN GATEWAY_API_TOKEN GATEWAY_URL HINDSIGHT_URL HINDSIGHT_WRITE_TOKEN AGENTS_MD HERMES_DASHBOARD_SESSION_TOKEN MODEL_DEFAULT ANTHROPIC_BASE_URL ANTHROPIC_API_KEY HERMES_HOME'
 while read -r kv; do
   [ -n "$kv" ] || continue
   k="${kv%%=*}"
   case " PATH HOME HOSTNAME TERM LANG LC_ALL LD_LIBRARY_PATH " in *" $k "*) continue;; esac  # base-image inherent
   case " $allowed " in *" $k "*) ;; *) die "assertion 6 FAIL: unexpected env key $k in the CoS profile";; esac
 done < /tmp/cos-env.txt
-for k in $allowed; do grep -q "^$k=" /tmp/cos-env.txt || die "assertion 6 FAIL: missing $k"; done
-for denied in GITHUB_TOKEN GITHUB_READ_TOKEN RABBITMQ_URL TEMPORAL_ADDRESS REGISTRY; do
-  grep -q "^$denied=" /tmp/cos-env.txt && die "assertion 6 FAIL: denied key $denied present"
+for k in $allowed; do grep -qx "$k" /tmp/cos-env.txt || die "assertion 6 FAIL: missing $k"; done
+for denied in GITHUB_TOKEN GITHUB_READ_TOKEN RABBITMQ_URL TEMPORAL_ADDRESS REGISTRY OPENROUTER_API_KEY LLM_UPSTREAM_KEY RABBITMQ_PASS AGENT_LIST_READ_TOKEN; do
+  grep -qx "$denied" /tmp/cos-env.txt && die "assertion 6 FAIL: denied key $denied present"
 done
 ok "§2 CoS profile deployed; assertion 6 env allow-list PASS (both ways)"
 
