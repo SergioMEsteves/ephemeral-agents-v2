@@ -1,0 +1,21 @@
+[d35 15:36:24Z] vm-xb: retag fresh lifecycle/worker from registry, recreate
+[d35 15:36:25Z]   lifecycle retagged
+[d35 15:36:25Z]   worker retagged
+ Container ea-m2-lifecycle-1  Started
+ Container ea-m2-worker-1  Starting
+ Container ea-m2-worker-1  Started
+[d35 15:36:30Z] vm-xa: load manager, ship cos entrypoint (GIT_BASE=ADO), recreate manager + cos
+Loaded image: ea/manager:1.0.0
+[d35 15:36:37Z]   entrypoint wiki -> ADO
+ Container ea-m5-cos  Recreated
+ Container ea-m5-cos  Starting
+ Container ea-m5-cos  Started
+ea-m2-lifecycle-1 Up 38 seconds
+ea-m2-worker-1 Up 38 seconds
+ea-m5-cos Up 26 seconds
+ea-m5-manager Up 29 seconds
+ea-m5-gateway Up 5 days
+{"event":"self-report","task_id":"cos-resident-20261210","boot_ms":739,"sources":{"agent_repo":true,"llm-wiki":"true","hindsight":"true"}}
+https://dev.azure.com/pccarx/ditb-test/_git/llm-wiki
+2026/12/10 15:36:40 pending: reloaded 2 task(s) from /reports
+2026/12/10 15:36:40 manager listening on 0.0.0.0:8086 (exchange= queue=ea-tasks.response reports=/reports)

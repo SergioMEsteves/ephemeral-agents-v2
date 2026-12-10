@@ -1,6 +1,6 @@
 # D-35: GitHub → Azure DevOps migration plan (estate `ea-ditb-v1`)
 
-Status: **planned**, directed by the owner on 2026-12-09 ("Company data lives there"). GitHub stays live until the ADO path passes the gates; then it is retired (Phase 4).
+Status: **Phase 1–2 applied 2026-12-10**, architect approval received 2026-12-09 (owner: "Company data lives there"). GitHub stays live until the ADO path passes the gates; then it is retired (Phase 4).
 
 ## Why
 
@@ -55,3 +55,23 @@ Recommendation: start with A to prove the path, then move to B before anything b
 ## Rollback
 
 `GIT_PROVIDER=github` + the existing GitHub secrets (kept until Phase 4). The GitHub-based estate state at commit `c4f2adc` is the reference.
+
+## Progress log
+
+### 2026-12-10
+- ADO org `pccarx`, project **ditb-test** (owner choice). Tokens `ADO-read.token` (Code: Read) and `ADO-write.token` (Code: Read, write & manage) in the owner's secrets; the owner was granted Create repository on ditb-test.
+- Repos created: `agent-roster`, `llm-wiki` (mirrored from GitHub with full history, ref sets identical), `v1-knowledge-import` (empty, for the v1 export), `ea-demo-repo` (sandbox project repo, README only).
+- Read/write split proven on ADO: read token push refused; write token push OK.
+- ADO quirk: repo URLs must NOT end in `.git` (TF401019). Manager adds `.git` only for github.com.
+- Code: `services/manager/main.go` host-neutral clone URL (+ unit test); `services/lifecycle` static `GIT_WRITE_TOKEN` before the App fallback; `cos-entrypoint.sh` wiki URL overridable; `m1-cos/install.sh` `GIT_BASE`; `stage-repo-read-token.sh` `GIT_CRED_HOST`/`GIT_CRED_USER`.
+- Env staged by `local/d35-stage-ado.sh` (values via stdin, backups `*.bak-d35-20261210T152827Z`): vm-xb `m3.env` (wiki URL, URL prefix, read token for roster + wiki, write token); vm-xa `m5/.env` (`AGENT_LIST_REPO`, read token, `REPO_TARGET=repos/ea-demo-repo`); CoS `git-credentials` (dev.azure.com) and roster re-cloned from ADO (old copy `roster.bak-d35-*`).
+- Images: lifecycle/worker + manager rebuilt, S2 9/9 digest gate PASS; redeployed by `local/d35-redeploy.sh`. CoS self-report: agent_repo/llm-wiki/hindsight true; wiki origin is ADO.
+
+- **ADO gate PASS** (`local/d35-ado-gate.sh`, evidence `m0/evidence/d35-ado-gate-20261210-153*.txt`):
+  - G1 hermes executor: roster + llm-wiki hydrated from ADO (self-report `agent_repo:true`, wiki origin ADO), workflow complete.
+  - G2 coder executor: branch `task/d35c-153802` (adds HELLO.md) pushed to `ditb-test/ea-demo-repo`.
+  - G3 read token push refused. 0 orphan containers.
+- Not yet re-run on ADO: full M5 E2E + F1/F2 (the F1/F2 egress block still targets github.com), `m1-cos --gate`, contract tests.
+
+### Rollback
+Restore the `*.bak-d35-*` env files and `cos-entrypoint.sh.bak-d35`, move `roster.bak-d35-*` back, recreate lifecycle/worker/manager/cos. The GitHub App and repos remain untouched until Phase 4.

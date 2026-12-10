@@ -1,0 +1,6 @@
+/opt/ea/secrets/m3.env rewritten (backup /opt/ea/secrets/m3.env.bak-d35-20261210T152827Z)
+/opt/ea/deploy-v2/m5/.env rewritten (backup /opt/ea/deploy-v2/m5/.env.bak-d35-20261210T152827Z)
+staged (value not displayed)
+110
+remote: TF401019: The Git repository with name or identifier agent-roster.git does not exist or you do not have permissions for the operation you are attempting.
+fatal: repository 'https://dev.azure.com/pccarx/ditb-test/_git/agent-roster.git/' not found

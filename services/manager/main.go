@@ -217,9 +217,16 @@ func (c config) catalogCloneURL() string {
 	if strings.HasPrefix(repo, "git@github.com:") {
 		repo = "https://github.com/" + strings.TrimPrefix(repo, "git@github.com:")
 	}
+	// Estate D-35: host-neutral (GitHub or Azure DevOps). Both accept a
+	// token as the https password; the username part is ignored by ADO.
+	// ADO rejects a ".git" suffix (TF401019), so it is only added for GitHub.
 	repo = strings.TrimSuffix(repo, ".git")
-	return "https://x-access-token:" + c.readToken + "@github.com/" +
-		strings.TrimPrefix(repo, "https://github.com/") + ".git"
+	suffix := ""
+	if strings.HasPrefix(repo, "https://github.com/") {
+		suffix = ".git"
+	}
+	return "https://x-access-token:" + c.readToken + "@" +
+		strings.TrimPrefix(repo, "https://") + suffix
 }
 
 // cloneCatalog runs step 1: git clone --depth 1 of the agent roster

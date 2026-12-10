@@ -80,7 +80,9 @@ ok "assets present"
 log "§2 — CoS profile service on vm-xa (ea-m5 compose)"
 confirm "add the cos service to the ea-m5 compose and deploy"
 # Estate D-32: repo owner is configurable (upstream hardcodes arvisdev in the wiki URL)
-sed "s#github.com/arvisdev/#github.com/${GH_OWNER:-arvisdev}/#g" "$COS/cos-entrypoint.sh" > /tmp/cos-entrypoint.sh
+# Estate D-35: GIT_BASE points at the repo host, e.g. https://dev.azure.com/<org>/<project>/_git
+GIT_BASE="${GIT_BASE:-https://github.com/${GH_OWNER:-arvisdev}}"
+sed "s#https://github.com/arvisdev/#${GIT_BASE}/#g" "$COS/cos-entrypoint.sh" > /tmp/cos-entrypoint.sh
 scp -q "$COS/AGENTS.md" /tmp/cos-entrypoint.sh "${VM_XA:-192.0.2.10}:/tmp/"
 ssh "${VM_XA:-192.0.2.10}" "sudo mkdir -p /opt/ea/cos/profile /opt/ea/cos/state /opt/ea/cos/roster /opt/ea/repos \
            && sudo cp /tmp/AGENTS.md /opt/ea/cos/profile/AGENTS.md \
@@ -91,7 +93,7 @@ ssh "${VM_XA:-192.0.2.10}" "sudo mkdir -p /opt/ea/cos/profile /opt/ea/cos/state 
 # Estate D-32: our roster is private — clone with the staged read credential
 # (m1-cos/stage-repo-read-token.sh must have run first; file is also the CoS mount).
 ssh "${VM_XA:-192.0.2.10}" "test -s /opt/ea/cos/profile/git-credentials" || die "git-credentials not staged — run m1-cos/stage-repo-read-token.sh on vm-xa first"
-ssh "${VM_XA:-192.0.2.10}" "test -d /opt/ea/cos/roster/.git || sudo -u poc git -c credential.helper='store --file=/opt/ea/cos/profile/git-credentials' clone --depth 1 https://github.com/${GH_OWNER:-arvisdev}/agent-roster.git /opt/ea/cos/roster"
+ssh "${VM_XA:-192.0.2.10}" "test -d /opt/ea/cos/roster/.git || sudo -u poc git -c credential.helper='store --file=/opt/ea/cos/profile/git-credentials' clone --depth 1 ${GIT_BASE}/agent-roster /opt/ea/cos/roster"
 ssh "${VM_XA:-192.0.2.10}" "cd /opt/ea/deploy-v2/m5 && grep -q 'ea-m5-cos' compose.yaml || cat >> compose.yaml <<'YML'
   cos:
     container_name: ea-m5-cos

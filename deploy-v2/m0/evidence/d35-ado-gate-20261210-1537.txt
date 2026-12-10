@@ -1,0 +1,16 @@
+D-35 ADO gate — estate ditb-v1, 2026-12-10T15:37:59Z, repo host https://dev.azure.com/pccarx/ditb-test/_git
+G1 hermes run-task rc=1 self-report: <not found>
+G1 FAIL
+{"event":"start","task_id":"d35h-153759","inject":"none","ttl_s":300}
+Running execution:
+  WorkflowId  d35h-153759
+  RunId       01a2609a-af66-70ad-9443-e400953f307a
+  Type        TaskWorkflow
+  Namespace   default
+  TaskQueue   ea-tasks
+{"task_id":"d35h-153759","status":"timeout","note":"no result within TIMEOUT_S (reaper path)"}
+{"task_id":"d35h-153759","reap":"ok","container":"gone"}
+G2 coder run-task rc=0
+G2 PASS coder pushed task/d35c-153802 to ADO ea-demo-repo
+G3 PASS read token push refused
+orphans: 0
