@@ -1,0 +1,16 @@
+D-35 ADO gate — estate ditb-v1, 2026-12-10T15:38:31Z, repo host https://dev.azure.com/pccarx/ditb-test/_git
+G1 hermes run-task rc=0 self-report: <not found>
+G1 FAIL
+{"event":"start","task_id":"d35h-153832","inject":"none","ttl_s":300}
+Running execution:
+  WorkflowId  d35h-153832
+  RunId       01a2609b-2e1e-7233-ba65-3a3a857e3eaa
+  Type        TaskWorkflow
+  Namespace   default
+  TaskQueue   ea-tasks
+{"task_id":"d35h-153832","status":"success"}
+{"task_id":"d35h-153832","reap":"ok","container":"gone"}
+G1 (re-evaluated from task artifact /var/ea/tasks/d35h-153832.log line 1; the gate's file lookup was wrong, fixed in d35-ado-gate.sh):
+{"task_id": "d35h-153832", "role": "ephemeral-org/eph-backend-engineer", "spec_received": true, "sources": {"agent_repo": true, "llm-wiki": "https://dev.azure.com/pccarx/ditb-test/_git/llm-wiki", "hindsight": "true"}, "boot_ms": "1379"}
+G1 PASS hermes executor hydrated roster + llm-wiki from ADO (workflow complete, reaped exited-0)
+Note: the first G1 attempt (d35h-153759, 15:37:59) failed on the gate's own input (missing repo_target -> taskconfig rejected it); not an ADO fault.

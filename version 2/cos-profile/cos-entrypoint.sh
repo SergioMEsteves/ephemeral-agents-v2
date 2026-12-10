@@ -17,7 +17,7 @@ echo "{\"event\":\"boot\",\"task_id\":\"$TASK_ID\"}"
 LLM_WIKI="${LLM_WIKI_DIR:-/work/llm-wiki}"
 git config --global credential.helper store   # /root/.git-credentials (mounted, read-only)
 mkdir -p "$LLM_WIKI"
-git -C "$LLM_WIKI" fetch --depth 1 origin main 2>/dev/null || git clone --depth 1 https://github.com/arvisdev/llm-wiki.git "$LLM_WIKI" 2>/dev/null || echo "{\"event\":\"wiki-degrade\",\"reason\":\"clone unavailable — graceful\"}"
+git -C "$LLM_WIKI" fetch --depth 1 origin main 2>/dev/null || git clone --depth 1 "${LLM_WIKI_REPO_URL:-https://github.com/arvisdev/llm-wiki}" "$LLM_WIKI" 2>/dev/null || echo "{\"event\":\"wiki-degrade\",\"reason\":\"clone unavailable — graceful\"}"
 
 # hindsight pointer write (CoS write class) — one boot pointer
 if [ -n "${HINDSIGHT_URL:-}" ] && [ -n "${HINDSIGHT_WRITE_TOKEN:-}" ]; then

@@ -215,3 +215,18 @@ func TestBuildReport(t *testing.T) {
 		}
 	}
 }
+
+// Estate D-35: the catalog clone URL is host-neutral (GitHub and Azure DevOps).
+func TestCatalogCloneURLHosts(t *testing.T) {
+	cases := map[string]string{
+		"https://github.com/owner/agent-roster.git":                     "https://x-access-token:TOK@github.com/owner/agent-roster.git",
+		"git@github.com:owner/agent-roster.git":                         "https://x-access-token:TOK@github.com/owner/agent-roster.git",
+		"https://dev.azure.com/org/proj/_git/agent-roster":              "https://x-access-token:TOK@dev.azure.com/org/proj/_git/agent-roster",
+	}
+	for in, want := range cases {
+		got := config{catalogRepo: in, readToken: "TOK"}.catalogCloneURL()
+		if got != want {
+			t.Errorf("%s: got %s want %s", in, got, want)
+		}
+	}
+}

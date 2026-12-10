@@ -10,7 +10,8 @@ if [ "$TOKEN_FILE" = - ]; then val="$(tr -d '[:space:]')"; else
   [ -s "$TOKEN_FILE" ] || { echo "token file empty/missing"; exit 1; }
   val="$(tr -d '[:space:]' < "$TOKEN_FILE")"; fi
 [ -n "$val" ] || { echo "empty token"; exit 1; }
-printf 'https://arvisdev:%s@github.com\n' "$val" | sudo tee /opt/ea/cos/profile/git-credentials >/dev/null
+# Estate D-35: GIT_CRED_HOST=dev.azure.com for Azure DevOps (any username works with a PAT)
+printf 'https://%s:%s@%s\n' "${GIT_CRED_USER:-arvisdev}" "$val" "${GIT_CRED_HOST:-github.com}" | sudo tee /opt/ea/cos/profile/git-credentials >/dev/null
 sudo chmod 600 /opt/ea/cos/profile/git-credentials
 sudo chown poc:poc /opt/ea/cos/profile/git-credentials
 sudo sh -c 'echo "staged (value not displayed)"; wc -c < /opt/ea/cos/profile/git-credentials' 

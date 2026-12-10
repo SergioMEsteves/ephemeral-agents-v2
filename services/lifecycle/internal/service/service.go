@@ -166,9 +166,15 @@ func (s *Service) Spawn(ctx context.Context, cfg taskconfig.TaskConfig) (taskcon
 		}
 	case "coder":
 		// GITHUB_TOKEN: the scoped App installation token, issued at spawn (§1c).
-		tok, err := s.issueToken()
-		if err != nil {
-			return taskconfig.SpawnResponse{}, fmt.Errorf("issue token (§1c): %w", err)
+		// Estate D-35: a static GIT_WRITE_TOKEN (Azure DevOps PAT, Code read &
+		// write) in m3.env takes precedence; the App path remains the fallback.
+		tok := s.m3Env["GIT_WRITE_TOKEN"]
+		if tok == "" {
+			var err error
+			tok, err = s.issueToken()
+			if err != nil {
+				return taskconfig.SpawnResponse{}, fmt.Errorf("issue token (§1c): %w", err)
+			}
 		}
 		env = append(env, "GITHUB_TOKEN="+tok, "ANTHROPIC_API_KEY="+s.m3Env["ANTHROPIC_API_KEY"],
 			"REPO_URL="+s.repoURLPrefix()+strings.TrimPrefix(cfg.RepoTarget, "repos/")) // repo_target is repos/<repo> relative to the org; coder edits the project repo, not the agent catalog
@@ -409,6 +415,7 @@ func m3FromEnv() map[string]string {
 		"EA_READ_TOKEN_REPOS", // optional: comma list narrowing the per-spawn read token
 		"MODEL_DEFAULT", // coder model id (z-ai/glm-5.3-flash) — was missing → empty --model at spawn
 		"EA_GITHUB_URL_PREFIX", // REPO_URL org prefix (repo_target is repos/<repo>, org-relative)
+		"GIT_WRITE_TOKEN",      // estate D-35: static coder write token (ADO PAT); App used when empty
 	}
 	out := map[string]string{}
 	for _, k := range keys {
