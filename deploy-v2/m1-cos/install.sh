@@ -83,12 +83,16 @@ confirm "add the cos service to the ea-m5 compose and deploy"
 # Estate D-35: GIT_BASE points at the repo host, e.g. https://dev.azure.com/<org>/<project>/_git
 GIT_BASE="${GIT_BASE:-https://github.com/${GH_OWNER:-arvisdev}}"
 sed "s#https://github.com/arvisdev/#${GIT_BASE}/#g" "$COS/cos-entrypoint.sh" > /tmp/cos-entrypoint.sh
-scp -q "$COS/AGENTS.md" /tmp/cos-entrypoint.sh "${VM_XA:-192.0.2.10}:/tmp/"
+scp -q "$COS/AGENTS.md" "$COS/ESTATE.md" /tmp/cos-entrypoint.sh "${VM_XA:-192.0.2.10}:/tmp/"
+# Estate D-38: estate skills (ea-estate, ea-dispatch, ado-read) ship with the profile
+tar -C "$COS" -czf /tmp/cos-skills.tgz skills && scp -q /tmp/cos-skills.tgz "${VM_XA:-192.0.2.10}:/tmp/"
 ssh "${VM_XA:-192.0.2.10}" "sudo mkdir -p /opt/ea/cos/profile /opt/ea/cos/state /opt/ea/cos/roster /opt/ea/repos \
            && sudo cp /tmp/AGENTS.md /opt/ea/cos/profile/AGENTS.md \
+           && sudo cp /tmp/ESTATE.md /opt/ea/cos/profile/ESTATE.md \
+           && sudo rm -rf /opt/ea/cos/profile/skills && sudo tar -C /opt/ea/cos/profile -xzf /tmp/cos-skills.tgz \
            && sudo cp /tmp/cos-entrypoint.sh /opt/ea/cos/profile/cos-entrypoint.sh \
            && sudo chmod 755 /opt/ea/cos/profile/cos-entrypoint.sh \
-           && sudo chown -R poc:poc /opt/ea/cos /opt/ea/repos"
+           && sudo chown -R poc:poc /opt/ea/cos/profile /opt/ea/cos/roster /opt/ea/repos && sudo chown root:root /opt/ea/cos/state"   # D-38: /state must be owned by the in-container gateway user (root) or hermes refuses its control socket
 # roster checkout for persona + index (read-only to the CoS)
 # Estate D-32: our roster is private — clone with the staged read credential
 # (m1-cos/stage-repo-read-token.sh must have run first; file is also the CoS mount).

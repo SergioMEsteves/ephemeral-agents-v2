@@ -55,7 +55,7 @@ services:
       MODEL_API_TOKEN: "${LLM_PROXY_COS_TOKEN}"
       # Estate D-32: no OPENROUTER_API_KEY — the CoS reaches the model only via
       # the llm-proxy (MODEL_API_BASE + CoS token); the proxy holds the provider key.
-      MODEL_DEFAULT: "zai-org/GLM-5.3-Flash"   # Abacus id for GLM 5.3 Flash
+      MODEL_DEFAULT: "claude-sonnet-5"   # D-38: CoS on sonnet (owner); executors keep their own default
       ANTHROPIC_BASE_URL: "http://${BROKER_HOST}:9999"
       ANTHROPIC_API_KEY: "${LLM_PROXY_COS_TOKEN}"
       GATEWAY_SESSION_TOKEN: "${COS_SESSION_TOKEN}"
