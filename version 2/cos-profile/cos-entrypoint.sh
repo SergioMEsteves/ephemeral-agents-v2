@@ -37,11 +37,35 @@ echo "{\"event\":\"self-report\",\"task_id\":\"$TASK_ID\",\"boot_ms\":$BOOT_MS,\
 hermes profile list 2>/dev/null | grep -q "cos " || hermes profile create cos --description "Chief of Staff — proposes, owner disposes" >/dev/null
 cp /profile/AGENTS.md "${HERMES_HOME:-/root/.hermes}/profiles/cos/AGENTS.md"   # the CoS prompt IS the profile; HERMES_HOME=/state keeps the board durable (D12)
 hermes profile use cos >/dev/null                            # sticky default profile
+
+# Estate D-38: make the CoS rules and estate map actually load. Hermes reads
+# AGENTS.md only from the session cwd (here `/`), so the copy above never reached
+# the prompt. SOUL.md in the profile home always loads, so assemble it:
+# estate rules (AGENTS.md) + deployment map (ESTATE.md) + roster persona.
+P="${HERMES_HOME:-/root/.hermes}/profiles/cos"
+R=/work/roster/bus-org/chief-of-staff
+{
+  cat /profile/AGENTS.md; printf '\n\n'
+  [ -f /profile/ESTATE.md ] && { cat /profile/ESTATE.md; printf '\n\n'; }
+  printf '# Persona (roster bus-org/chief-of-staff)\n\n'
+  printf '_Style and values only. Where the roster mentions platform parts (RAG VM, event-bus topics, git commits, spooler), the deployment map above wins._\n\n'
+  for f in SOUL.md PERSONA.md; do [ -f "$R/$f" ] && { sed '1{/^# /d}' "$R/$f"; printf '\n'; }; done
+} > "$P/SOUL.md.new" && mv "$P/SOUL.md.new" "$P/SOUL.md"
+# estate skills (ea-estate, ea-dispatch, ado-read) — reinstalled from the image-mounted profile every boot
+if [ -d /profile/skills ]; then
+  mkdir -p "$P/skills/ea" && rm -rf "$P/skills/ea/"* && cp -r /profile/skills/. "$P/skills/ea/"
+  ln -sf "$P/skills/ea/ea-dispatch/scripts/ea_dispatch.py" /root/.local/bin/ea-dispatch
+  ln -sf "$P/skills/ea/ado-read/scripts/ado_read.py" /root/.local/bin/ado-read
+  chmod 755 "$P/skills/ea/"*/scripts/*.py
+fi
+# no Hermes subagents (delegation = gateway packages), no unattended jobs, no device control
+hermes -p cos config set agent.disabled_toolsets "[delegation, computer_use, mobile_device, cronjob, image_gen, tts, connections]" >/dev/null
+hermes -p cos config set context_file_max_chars 40000 >/dev/null
 # Estate D-32: the CoS talks ONLY to the llm-proxy (MODEL_API_BASE, OpenAI-compatible
 # /v1) with its CoS-class token; the proxy signs upstream with the provider key, so
 # the CoS never holds a provider key (M1 §5). Both the cos profile and the default
 # profile (what `serve` binds as its base) get the same route.
-CMODEL="${MODEL_DEFAULT:-zai-org/GLM-5.3-Flash}"
+CMODEL="${MODEL_DEFAULT:-claude-sonnet-5}"   # D-38: owner chose sonnet as the CoS default
 for prof in cos default; do
   hermes -p "$prof" config set model.provider custom >/dev/null
   hermes -p "$prof" config set model.base_url "${MODEL_API_BASE%/}/v1" >/dev/null
