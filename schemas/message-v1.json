@@ -38,6 +38,11 @@
       "enum": ["high", "normal", "low"],
       "description": "OPTIONAL (M1, OQ1/OQ4) - coarse priority enum; the broker queue is declared with x-max-priority and the manager validates + passes the field through (the CoS never talks to the broker directly, D8). Absent = normal broker semantics. Additive-only evolution; field and consumer land in the same gated change."
     },
+    "executor": {
+      "type": "string",
+      "enum": ["hermes", "coder"],
+      "description": "OPTIONAL (estate D-40) - executor class for this task. Absent = the lifecycle's EA_EXECUTOR_DEFAULT. The manager only forwards values in its EA_ALLOWED_EXECUTORS allow-list (the publisher's choice of privilege is bounded by operator config). Additive-only evolution."
+    },
     "approval_hash": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$",

@@ -141,3 +141,50 @@ func TestMarshalStrictAllowsM1Fields(t *testing.T) {
 		t.Errorf("omitempty leak: %s", b)
 	}
 }
+
+// estate D-40
+func TestAMQPPriority(t *testing.T) {
+	for p, want := range map[string]uint8{"high": 3, "normal": 2, "": 2, "low": 1} {
+		if got := AMQPPriority(p); got != want {
+			t.Errorf("AMQPPriority(%q)=%d want %d", p, got, want)
+		}
+	}
+}
+
+func TestExecutorGate(t *testing.T) {
+	none, _ := ParseAllowedExecutors("")
+	both, bad := ParseAllowedExecutors(" hermes, coder ,bogus")
+	if len(bad) != 1 || bad[0] != "bogus" {
+		t.Errorf("unknown executor not reported: %v", bad)
+	}
+	if CheckExecutor("", none) != nil || CheckExecutor("", both) != nil {
+		t.Error("empty executor must always pass (lifecycle default)")
+	}
+	if CheckExecutor("coder", none) == nil {
+		t.Error("coder accepted with empty allow-list")
+	}
+	if CheckExecutor("coder", both) != nil || CheckExecutor("hermes", both) != nil {
+		t.Error("allowed executor rejected")
+	}
+	if CheckExecutor("bogus", both) == nil {
+		t.Error("unknown executor accepted")
+	}
+}
+
+func TestExecutorInMessage(t *testing.T) {
+	agent := AgentIndexEntry{Folder: "f", SpecRef: "s"}
+	msg, err := ComposeTaskMessage(TaskRequest{Executor: "coder", Priority: "low"}, agent, "u", "r", "o", 45, 900)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := msg.MarshalStrict()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), `"executor":"coder"`) || !strings.Contains(string(b), `"priority":"low"`) {
+		t.Errorf("wire message missing fields: %s", b)
+	}
+	if _, err := ComposeTaskMessage(TaskRequest{Executor: "root"}, agent, "u", "r", "o", 45, 900); err == nil {
+		t.Error("unknown executor composed")
+	}
+}

@@ -33,11 +33,13 @@ import (
 	"os"
 	"os/signal"
 	"regexp"
+	"strconv"
 	"syscall"
 	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 	enumspb "go.temporal.io/api/enums/v1"
+	"go.temporal.io/api/workflowservice/v1"
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/temporal"
 )
@@ -50,6 +52,10 @@ const (
 	envTasksExchange = "TASKS_EXCHANGE" // agent.tasks
 	envTasksQueue    = "TASKS_QUEUE"    // agent.tasks.durable
 	envDLQQueue      = "DLQ_QUEUE"      // agent.tasks.dlq
+	// estate D-40: cap on concurrently running TaskWorkflows. 0/unset =
+	// unlimited (upstream behaviour). With a cap, excess tasks stay in the
+	// x-max-priority queue, so message priority decides which starts next.
+	envMaxConcurrent = "EA_MAX_CONCURRENT_TASKS"
 )
 
 // TaskWorkflow is the workflow started per valid task message (M1 doc §1 step 4).
@@ -67,6 +73,11 @@ type TaskMessage struct {
 	RepoTarget     string `json:"repo_target"`
 	Requester      string `json:"requester"`
 	TTLS           *int64 `json:"ttl_s,omitempty"`
+	// Optional additive fields (message-v1). Executor reaches the lifecycle's
+	// TaskConfig.Executor (estate D-40); priority is broker-level only.
+	Priority     string `json:"priority,omitempty"`
+	ApprovalHash string `json:"approval_hash,omitempty"`
+	Executor     string `json:"executor,omitempty"`
 }
 
 var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -82,7 +93,18 @@ var requiredStringFields = []struct {
 var allowedFields = map[string]bool{
 	"task_id": true, "agent_ref": true, "behavioral_spec": true,
 	"repo_target": true, "requester": true, "ttl_s": true,
+	// additive-optional fields already in schemas/message-v1.json (M1 priority /
+	// approval_hash; estate D-40 executor). Before D-40 the bridge DLQ'd any
+	// message carrying them.
+	"priority": true, "approval_hash": true, "executor": true,
 }
+
+var enumFields = map[string]map[string]bool{
+	"priority": {"high": true, "normal": true, "low": true},
+	"executor": {"hermes": true, "coder": true},
+}
+
+var hashRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 // ValidateTaskMessage validates a raw message body against schemas/message-v1.json
 // exactly: required task_id (UUID format), agent_ref, behavioral_spec, repo_target,
@@ -134,6 +156,21 @@ func ValidateTaskMessage(body []byte) string {
 		}
 	}
 
+	for name, enum := range enumFields {
+		if v, ok := raw[name]; ok {
+			var s string
+			if err := json.Unmarshal(v, &s); err != nil || !enum[s] {
+				return fmt.Sprintf("field %q has a value outside its enum: %s", name, string(v))
+			}
+		}
+	}
+	if v, ok := raw["approval_hash"]; ok {
+		var s string
+		if err := json.Unmarshal(v, &s); err != nil || !hashRe.MatchString(s) {
+			return "approval_hash must be 64 lowercase hex chars"
+		}
+	}
+
 	return ""
 }
 
@@ -166,7 +203,70 @@ func startWorkflow(ctx context.Context, tc client.Client, m TaskMessage) error {
 	return err
 }
 
-func handleMessage(ctx context.Context, ch *amqp.Channel, tc client.Client, dlq string, delivery amqp.Delivery) {
+// runningTasks counts open TaskWorkflows (visibility store).
+func runningTasks(ctx context.Context, tc client.Client) (int64, error) {
+	r, err := tc.CountWorkflow(ctx, &workflowservice.CountWorkflowExecutionsRequest{
+		Query: `WorkflowType="TaskWorkflow" AND ExecutionStatus="Running"`,
+	})
+	if err != nil {
+		return 0, err
+	}
+	return r.GetCount(), nil
+}
+
+// gate is the D-40 concurrency cap. admit returns true when the delivery may
+// start now. When at capacity it holds (prefetch=1, so nothing else is
+// dispatched); once capacity frees, a delivery that had to wait is requeued
+// so the broker hands out the highest-priority message next, not this one.
+type gate struct {
+	max     int64
+	started int64     // our own last count+1 (covers visibility lag)
+	lastAt  time.Time // when we last started a workflow
+}
+
+func (g *gate) admit(ctx context.Context, tc client.Client, d amqp.Delivery) bool {
+	if g.max <= 0 {
+		return true
+	}
+	waited := false
+	deadline := time.Now().Add(10 * time.Minute) // well under consumer_timeout (30 min)
+	for {
+		n, err := runningTasks(ctx, tc)
+		if err != nil {
+			log.Printf("concurrency gate: count failed (%v) — admitting (fail open)", err)
+			return true
+		}
+		if time.Since(g.lastAt) < 5*time.Second && n < g.started {
+			n = g.started // visibility has not caught up with our own last start
+		}
+		if n < g.max {
+			if waited {
+				log.Printf("concurrency gate: capacity free (%d/%d) — requeue delivery %d so priority picks next", n, g.max, d.DeliveryTag)
+				_ = d.Nack(false, true)
+				g.lastAt = time.Time{}
+				return false
+			}
+			g.started, g.lastAt = n+1, time.Now()
+			return true
+		}
+		if !waited {
+			log.Printf("concurrency gate: %d/%d running — holding queue", n, g.max)
+		}
+		waited = true
+		if time.Now().After(deadline) {
+			_ = d.Nack(false, true)
+			return false
+		}
+		select {
+		case <-ctx.Done():
+			_ = d.Nack(false, true)
+			return false
+		case <-time.After(5 * time.Second):
+		}
+	}
+}
+
+func handleMessage(ctx context.Context, ch *amqp.Channel, tc client.Client, dlq string, delivery amqp.Delivery, g *gate) {
 	// 3. Validate; invalid -> DLQ with reason, then ack (never requeue).
 	if reason := ValidateTaskMessage(delivery.Body); reason != "" {
 		log.Printf("invalid message (delivery tag %d): %s", delivery.DeliveryTag, reason)
@@ -188,6 +288,11 @@ func handleMessage(ctx context.Context, ch *amqp.Channel, tc client.Client, dlq 
 			return
 		}
 		_ = delivery.Ack(false)
+		return
+	}
+
+	// D-40: concurrency cap (priority only matters while tasks wait in the queue).
+	if !g.admit(ctx, tc, delivery) {
 		return
 	}
 
@@ -233,6 +338,15 @@ func main() {
 	if rabbitURL == "" {
 		log.Fatalf("%s is required", envRabbitMQURL)
 	}
+	g := &gate{}
+	if v := os.Getenv(envMaxConcurrent); v != "" {
+		n, err := strconv.ParseInt(v, 10, 64)
+		if err != nil || n < 0 {
+			log.Fatalf("%s=%q must be a non-negative integer", envMaxConcurrent, v)
+		}
+		g.max = n
+	}
+	log.Printf("concurrency cap: %d (0 = unlimited)", g.max)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -248,7 +362,7 @@ func main() {
 	defer tc.Close()
 
 	for { // restart: unless-stopped wrapper; reconnect to RabbitMQ forever
-		if err := consumeLoop(ctx, rabbitURL, exchange, queue, dlq, tc); err != nil {
+		if err := consumeLoop(ctx, rabbitURL, exchange, queue, dlq, tc, g); err != nil {
 			log.Printf("consume loop ended: %v; reconnecting in 5s", err)
 		}
 		select {
@@ -260,7 +374,7 @@ func main() {
 	}
 }
 
-func consumeLoop(ctx context.Context, rabbitURL, exchange, queue, dlq string, tc client.Client) error {
+func consumeLoop(ctx context.Context, rabbitURL, exchange, queue, dlq string, tc client.Client, g *gate) error {
 	conn, err := amqp.Dial(rabbitURL)
 	if err != nil {
 		return fmt.Errorf("rabbitmq dial: %w", err)
@@ -312,7 +426,7 @@ func consumeLoop(ctx context.Context, rabbitURL, exchange, queue, dlq string, tc
 			if !ok {
 				return errors.New("delivery channel closed (connection lost)")
 			}
-			handleMessage(ctx, ch, tc, dlq, d)
+			handleMessage(ctx, ch, tc, dlq, d, g)
 		}
 	}
 }

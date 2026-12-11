@@ -79,6 +79,9 @@ def cmd_draft(a):
         p.setdefault("ttl_s", 1800); p.setdefault("priority", "normal")
         if p["priority"] not in ("high", "normal", "low"):
             errs.append(f"package {i}: priority must be high|normal|low")
+        # estate D-40: optional executor class; absent = estate default (hermes)
+        if p.get("executor") not in (None, "", "hermes", "coder"):
+            errs.append(f"package {i}: executor must be hermes|coder (or omitted)")
         if len(p.get("brief", "").encode()) > 60000:
             errs.append(f"package {i}: brief over 60 KB")
     if errs:
@@ -90,10 +93,10 @@ def cmd_draft(a):
                "state": "proposed", "packages": pkgs, "submitted": {}}, open(path, "w"), indent=1)
     print(f"PROPOSAL {h}  ({len(pkgs)} package(s)) saved to {path}")
     for i, p in enumerate(pkgs, 1):
-        print(f"  {i}. [{p['priority']}] {p['title']}  -> {p['agent']}  ttl {p['ttl_s']}s")
+        print(f"  {i}. [{p['priority']}] {p['title']}  -> {p['agent']}  on {p.get('executor') or 'default (hermes)'}  ttl {p['ttl_s']}s")
     print(f"Show this to the owner. Submit only after the owner approves proposal {h}:")
     print(f"  ea-dispatch submit {h} --approved-by '<owner words>'")
-    print("NOTE: gateway tasks run on the default executor (hermes); see ea-estate before promising real work.")
+    print("NOTE: hermes = analysis/drafting, no repo writes; coder = Claude Code that pushes a task/<id> branch. See ea-estate.")
 
 
 def load(h):
@@ -114,8 +117,11 @@ def cmd_submit(a):
     for i, p in enumerate(prop["packages"]):
         if str(i) in prop["submitted"]:
             print(f"  {i+1}. already submitted: {prop['submitted'][str(i)]}"); continue
-        code, r = http("POST", GW + "/", {"title": p["title"], "agent_capability": p["agent"],
-                                           "task_brief": p["brief"], "ttl_s": int(p["ttl_s"])}, "GATEWAY_API_TOKEN")
+        body = {"title": p["title"], "agent_capability": p["agent"], "task_brief": p["brief"],
+                "ttl_s": int(p["ttl_s"]), "priority": p.get("priority", "normal")}
+        if p.get("executor"):
+            body["executor"] = p["executor"]   # estate D-40
+        code, r = http("POST", GW + "/", body, "GATEWAY_API_TOKEN")
         if code in (200, 201, 202) and isinstance(r, dict) and r.get("task_id"):
             prop["submitted"][str(i)] = r["task_id"]
             print(f"  {i+1}. SUBMITTED {p['title']} -> task_id {r['task_id']}")
@@ -155,7 +161,7 @@ def cmd_record(a):
 def main():
     p = argparse.ArgumentParser(prog="ea-dispatch"); s = p.add_subparsers(dest="cmd", required=True)
     r = s.add_parser("roster"); r.add_argument("--check"); r.set_defaults(f=cmd_roster)
-    d = s.add_parser("draft"); d.add_argument("file", help="JSON list of {title, agent, brief, priority?, ttl_s?} or '-'"); d.set_defaults(f=cmd_draft)
+    d = s.add_parser("draft"); d.add_argument("file", help="JSON list of {title, agent, brief, priority?, executor?, ttl_s?} or '-'"); d.set_defaults(f=cmd_draft)
     u = s.add_parser("submit"); u.add_argument("hash"); u.add_argument("--approved-by", required=True); u.set_defaults(f=cmd_submit)
     t = s.add_parser("status"); t.add_argument("task_id"); t.add_argument("--wait", type=int, default=0); t.set_defaults(f=cmd_status)
     c = s.add_parser("record"); c.add_argument("task_id"); c.add_argument("--agent"); c.add_argument("--summary"); c.add_argument("--learning"); c.set_defaults(f=cmd_record)

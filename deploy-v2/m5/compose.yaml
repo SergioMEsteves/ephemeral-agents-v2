@@ -28,6 +28,9 @@ services:
       RESPONSE_QUEUE: "ea-tasks.response"
       REPO_TARGET: "${REPO_TARGET:-repos/ea-demo-repo}"   # estate D-26: overridable from .env; project repo the manager's tasks write to (manager env contract)
       REPORTS_DIR: "/reports"
+      # estate D-40: executors a gateway request may name explicitly ("" = none;
+      # every task then uses the lifecycle's EA_EXECUTOR_DEFAULT, upstream behaviour)
+      EA_ALLOWED_EXECUTORS: "${EA_ALLOWED_EXECUTORS-hermes,coder}"
     volumes: ["/opt/ea/reports:/reports"]     # human-report artifacts land here
     restart: unless-stopped
 
