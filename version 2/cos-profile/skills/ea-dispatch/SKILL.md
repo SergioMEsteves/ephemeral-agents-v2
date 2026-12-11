@@ -44,7 +44,9 @@ $D record <task_id> --summary "..." --learning "..."  # Hindsight pointer (you a
    retries around the gateway.
 
 ## Executor caveat (say it before you submit)
-Gateway tasks currently run on the default **hermes** executor. It hydrates and
-reports, but does not yet run an LLM over the brief, so `success` means the
-pipeline ran, not that the work was done. The coder executor (real repo commits)
-cannot be selected through the gateway yet. See `ea-estate`.
+Gateway tasks run on the default **hermes** executor: a one-shot Hermes agent with
+the roster persona works the brief (analysis, drafting, reviews) and its output is
+the task log on vm-xb. It cannot push to repos. The coder executor (real repo
+commits) cannot be selected through the gateway yet. The full deliverable is not
+readable from vm-xa; the Hindsight entry for the task carries an outcome excerpt.
+See `ea-estate`.
