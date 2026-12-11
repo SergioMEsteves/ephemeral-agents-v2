@@ -1,0 +1,51 @@
+# D-41 roster v2 (ADO agent-roster f9ec562 -> 1760523) + ea-dispatch dispatchable filter — 2026-12-11T13:56:53-06:00
+roster now: 1760523 2026-12-08 01:09:43 -0600 Add LICENSE, NOTICE, AUTHORSHIP, THIRDPARTY-NOTICES (adapted from ephemeral-agent-org)
+ Container ea-m5-cos  Starting
+ Container ea-m5-cos  Started
+ea-m5-cos Up 25 seconds
+== dispatch roster count: 1
+check backend engineer: 
+check solution architect: 
+check eph-security-architect: 
+== CoS SOUL persona section:
+149:# Persona (roster bus-org/chief-of-staff)
+150-
+151-_Style and values only. Where the roster mentions platform parts (RAG VM, event-bus topics, git commits, spooler), the deployment map above wins._
+152-
+14407 /state/profiles/cos/SOUL.md
+== (re-check with full path; docker exec PATH lacks ~/.local/bin)
+dispatch roster count: 22
+check backend engineer: "ref": "ephemeral-org/eph-backend-engineer"
+check solution architect: "ref": "ephemeral-org/eph-solution-architect"
+check eph-security-architect: "ref": "ephemeral-org/eph-security-architect"
+check ea-org/enterprise-architect: NOT IN ROSTER: ea-org/enterprise-architect
+
+## Mission
+Keep the Business Org moving as one coherent team: coordinate the flow of business requirements into behavioral specifications, unblock the twelve agents ahead 
+
+## Guiding Principles
+- **The handoff is the product.** The org's real output is a clean, complete transfer of behavioral specifications to the EA Org; everything I do serves that ha
+- **Remove friction, don't add it.** I exist to unblock — status is surfaced fast, blockers escalated, decisions herded. I never become the blocker.
+- **One source of truth.** There is a single, current view of what's required, what's specified, and who owns what; I keep it honest and visible.
+== per-executor run on roster v2 (d40-accept.sh T1-T3, SKIP_PRIO=1)
+== T1 gateway rejects
+PASS T1a bad executor 400
+PASS T1b bad priority 400
+PASS T1c unknown field 400
+== T2 executor=coder
+  http=202 task= executor=
+== T3 executor=hermes (explicit)
+  http=202 task= executor=
+== (first run's T2/T3 task IDs unreadable: Windows python vs git-bash /tmp; those 2 tasks ran anyway). Re-run from ea-ws:
+== T1 gateway rejects
+PASS T1a bad executor 400
+PASS T1b bad priority 400
+PASS T1c unknown field 400
+== T2 executor=coder
+  http=202 task=55681da0-bc26-4da4-8ff3-4d8173a0e2b8 executor=coder
+== T3 executor=hermes (explicit)
+  http=202 task=00c9e8e9-6127-4684-b333-ffccf5b99585 executor=hermes
+PASS T2 coder: report=success image=ea/claude-coder artifact=/var/ea/tasks/00c9e8e9-6127-4684-b333-ffccf5b99585.log
+  T2 report: {  "task_id": "55681da0-bc26-4da4-8ff3-4d8173a0e2b8",  "status": "success",  "outcome": "task 55681da0-bc26-4da4-8ff3-4d8173a0e2b8 success",  "artifact": "/var/ea/tasks/55681da0-bc26-4da4-8ff3-4d8173a0e2b8.log",  "completed_at": "2026-12-11T20:00:37Z"}
+PASS T3 hermes: report=success image=ea/hermes-ephemeral agent rc=0
+== D-40 acceptance: 5 pass, 0 fail

@@ -36,8 +36,19 @@ def http(method, url, body=None, token_env=None):
             return e.code, raw[:500]
 
 
+EXEC_FILES = ("persona.md", "skill-and-tools.md", "behavioral-spec.md")
+
+
 def roster():
-    return json.load(open(ROSTER))["agents"]
+    """Dispatchable agents only (estate D-41).
+
+    Roster v2 (1760523) indexes 94 agents, but only the ephemeral-org twins carry
+    the persona.md / skill-and-tools.md / behavioral-spec.md trio the executors
+    hydrate; persistent bus/ea/legal-org agents use PERSONA.md/SKILLS.md and
+    fail at spawn with roster_pull_failed. Keep entries whose folder has the trio."""
+    base = os.path.dirname(ROSTER)
+    return [x for x in json.load(open(ROSTER))["agents"]
+            if all(os.path.isfile(os.path.join(base, x["folder"], f)) for f in EXEC_FILES)]
 
 
 def resolve(agent):
@@ -46,6 +57,11 @@ def resolve(agent):
         for x in ag:
             if x[key].lower() == a:
                 return x
+    # roster v2 roles are slugs ("eph-backend-engineer"); accept "backend engineer"
+    a = "-".join(a.split())
+    for x in ag:
+        if x["role"].lower() in (a, "eph-" + a):
+            return x
     hits = [x for x in ag if a in x["ref"].lower() or a in x["role"].lower()]
     return hits[0] if len(hits) == 1 else None
 
