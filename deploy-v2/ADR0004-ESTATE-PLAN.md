@@ -42,6 +42,26 @@ each one goes in `FIXES-ADR0004-<date>.md` and on a fork branch for Ron.
 | G9 | Infisical needs operator TLS material (`tls/infisical.crt|key`) and a minted project-scoped service token | `shared/infisical` | Self-signed CA on the workstation, or internal CA |
 | G10 | Infisical VM spec 2c/4G/40G; existing LXC 204 (`infisical`, .167) is 10G disk | ADR-0004 recorded row | New VM, or reuse 204 after resize |
 
+| G11 | Scripts expect an `INFISICAL_SERVICE_TOKEN` Bearer. Current Infisical prefers machine identities (universal auth: client id/secret → short-lived access token). | all vault readers | Machine identity `ea-ditb-deployer`; deploy wrapper logs in and exports the access token as `INFISICAL_SERVICE_TOKEN` per run |
+| G12 | `shared/hindsight` + `shared/registry` read `GET /api/v3/secrets/<KEY>` and parse `secret.secretValue`; that endpoint is the encrypted (non-raw) one. xa/xb use `/api/v3/secrets/raw/` (correct) | `shared/hindsight/install.sh:114`, `shared/registry/install.sh:106` | Switch to `/raw/` (expected to fail on first run otherwise; verify) |
+| G13 | `shared/infisical/install.sh` assumes a fresh VM with compose; estate reuses existing native LXC 204 (other projects live there) | `shared/infisical` | Do NOT run it on 204. Additive only: nginx TLS front on :443, project `ea-ditb`, machine identity. Smoke assertions run by hand (below) |
+
+## Owner decisions (2026-12-11)
+
+1. Vault: **reuse LXC 204** (`infisical`, 192.168.1.167). Already initialised (1 org, 2 users, 6 other projects, e.g. BA-in-a-box, Pharmagenetic-in-a-box) — left untouched. Snapshot `pre-ea-adr0004-20261211` taken first.
+2. IPs: **.215 hindsight, .216 registry, .217 Xa, .218 Xb** (.219 spare). VMIDs = last octet.
+3. Memory: **fresh hindsight**; the v1 export in ADO is the fallback source if needed.
+4. TLS: owner unsure → **estate internal CA** (`CN=EA ditb internal CA`, 10 y, keyUsage set). CA key on the workstation at `~/secrets/ea-ca/` (and `ea-ws:/root/ea-ca`), never on a VM. Leaf for 192.168.1.167 (825 d). CA cert installed in the trust store of 204 and the four new VMs. Can be replaced by a company CA later by re-issuing leaves only.
+
+## Done so far (P1 infra)
+
+| Item | State |
+|---|---|
+| 204 TLS front | nginx `192.168.1.167:443` → Infisical `:8080` (existing HTTP endpoint unchanged); `openssl s_client` verify 0 with the estate CA |
+| Template | VMID 9000 `ubuntu-2610-ea-base` (Ubuntu 26.10 cloud image, sha256 checked, cloud-init user `poc` + workstation key) |
+| VMs | 215 hindsight 4c/8G/40G · 216 registry 2c/4G/80G · 217 Xa 4c/8G/40G · 218 Xb 8c/16G/80G — all docker 29.7 / compose 2.40, 218 rootless podman 5.8.6 + linger; onboot=1 |
+| Waiting on owner | Infisical UI: project `ea-ditb` + machine identity (click-steps in the chat / below) |
+
 ## Capacity
 
 proxmox2: 56 CPU, 629 GB RAM (95 GB used), `proxmox2-data` ZFS 2.2 TB free. A full new 5-VM set
