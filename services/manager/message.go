@@ -46,6 +46,12 @@ const (
 	EnvRepoTarget      = "REPO_TARGET"      // project repo the coder writes to
 	EnvRequester       = "REQUESTER"        // who asked (response path)
 	EnvListen          = "LISTEN"           // manager API, default 0.0.0.0:8086
+	// estate D-40: executors a gateway request may name explicitly
+	// (comma list, e.g. "hermes,coder"). Empty = none: an explicit executor
+	// is rejected and the lifecycle's EA_EXECUTOR_DEFAULT decides (upstream
+	// behaviour: the publisher does not choose its own privilege level unless
+	// the operator allows it here).
+	EnvAllowedExecutors = "EA_ALLOWED_EXECUTORS"
 )
 
 // Sane defaults for the configurable TTL inputs.
@@ -68,6 +74,7 @@ type TaskMessage struct {
 	// M1 additive fields (field+consumer land in the same gated change):
 	Priority     string `json:"priority,omitempty"`      // OQ1 coarse enum high|normal|low
 	ApprovalHash string `json:"approval_hash,omitempty"` // SHA-256 over behavioral_spec, whitespace-exact (§7.10)
+	Executor     string `json:"executor,omitempty"`      // estate D-40: hermes|coder; empty = lifecycle default
 }
 
 // AgentIndexEntry is one row of the agent roster's index.json
@@ -90,6 +97,7 @@ type TaskRequest struct {
 	TaskBrief       string `json:"task_brief"`
 	TTLS            int64  `json:"ttl_s,omitempty"` // brief estimate only; manager owns the final value
 	Priority        string `json:"priority,omitempty"` // OQ1 coarse enum, pass-through with M1
+	Executor        string `json:"executor,omitempty"` // estate D-40: hermes|coder, gated by EA_ALLOWED_EXECUTORS
 }
 
 // TaskResponse is what the M2 worker publishes to ea-tasks.response
@@ -161,6 +169,7 @@ func ComposeTaskMessage(req TaskRequest, agent AgentIndexEntry, catalogRepoURL, 
 		Requester:      requester,
 		TTLS:           &ttl,
 		Priority:       req.Priority,
+		Executor:       req.Executor,
 	}
 	return msg, msg.Validate()
 }
@@ -188,6 +197,9 @@ func (m TaskMessage) Validate() error {
 	if err := ValidatePriority(m.Priority); err != nil {
 		return err
 	}
+	if m.Executor != "" && !ExecutorEnum[m.Executor] {
+		return fmt.Errorf("executor %q outside the enum (hermes|coder) — reject", m.Executor)
+	}
 	return nil
 }
 
@@ -206,6 +218,7 @@ func (m TaskMessage) MarshalStrict() ([]byte, error) {
 		"task_id": true, "agent_ref": true, "behavioral_spec": true,
 		"repo_target": true, "requester": true, "ttl_s": true,
 		"priority": true, "approval_hash": true, // M1 additive fields
+		"executor": true, // estate D-40
 	}
 	for k := range probe {
 		if !allowed[k] {

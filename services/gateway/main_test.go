@@ -105,3 +105,23 @@ func TestRoutes(t *testing.T) {
 		t.Errorf("malformed task_id status = %d, want 400", resp.StatusCode)
 	}
 }
+
+// estate D-40
+func TestValidateRoutingFields(t *testing.T) {
+	base := taskRequest{Title: "t", AgentCapability: "a", TaskBrief: "b"}
+	ok := base
+	ok.Priority, ok.Executor = "high", "coder"
+	if err := validateRequest(ok); err != nil {
+		t.Fatalf("valid priority/executor rejected: %v", err)
+	}
+	bad := base
+	bad.Priority = "urgent"
+	if validateRequest(bad) == nil {
+		t.Error("bad priority accepted")
+	}
+	bad = base
+	bad.Executor = "root"
+	if validateRequest(bad) == nil {
+		t.Error("bad executor accepted")
+	}
+}

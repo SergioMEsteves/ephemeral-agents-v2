@@ -15,8 +15,12 @@
 // Command gateway is the M5 Hermes Agent Gateway on vm-xa — the "tall narrow
 // bar" in the diagram. The engineer's desktop talks ONLY to this service:
 //
-//	POST /                        {title, agent_capability, task_brief}
+//	POST /                        {title, agent_capability, task_brief,
+//	                               ttl_s?, priority?, executor?}
 //	                              -> forwarded to the manager (MANAGER_API).
+//	                              estate D-40: priority high|normal|low,
+//	                              executor hermes|coder (manager enforces
+//	                              its EA_ALLOWED_EXECUTORS allow-list).
 //	GET  /healthz                 liveness.
 //	GET  /gateway/reports/{id}    proxies the manager's /reports/{id}
 //	                              (the report contract the desktop polls).
@@ -50,7 +54,15 @@ type taskRequest struct {
 	AgentCapability string `json:"agent_capability"`
 	TaskBrief       string `json:"task_brief"`
 	TTLS            int64  `json:"ttl_s,omitempty"` // optional brief estimate; the manager owns the final ttl_s
+	// estate D-40: optional per-task routing (validated here, enforced again by the manager)
+	Priority string `json:"priority,omitempty"` // high|normal|low
+	Executor string `json:"executor,omitempty"` // hermes|coder; empty = lifecycle EA_EXECUTOR_DEFAULT
 }
+
+var (
+	validPriority = map[string]bool{"high": true, "normal": true, "low": true}
+	validExecutor = map[string]bool{"hermes": true, "coder": true}
+)
 
 var taskIDRe = regexp.MustCompile(`^[0-9a-fA-F-]{36}$`)
 
@@ -73,6 +85,12 @@ func validateRequest(r taskRequest) error {
 	const maxBrief = 64 * 1024
 	if len(r.TaskBrief) > maxBrief {
 		return fmt.Errorf("task_brief exceeds %d bytes", maxBrief)
+	}
+	if r.Priority != "" && !validPriority[r.Priority] {
+		return fmt.Errorf("priority %q invalid (high|normal|low)", r.Priority)
+	}
+	if r.Executor != "" && !validExecutor[r.Executor] {
+		return fmt.Errorf("executor %q invalid (hermes|coder)", r.Executor)
 	}
 	return nil
 }
@@ -98,6 +116,7 @@ func newHandler(managerURL string) http.Handler {
 	mux.HandleFunc("POST /", func(w http.ResponseWriter, r *http.Request) {
 		var req taskRequest
 		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+		dec.DisallowUnknownFields() // D-40: a misspelt "executer"/"prio" must fail loudly, not silently fall back
 		if err := dec.Decode(&req); err != nil {
 			httpError(w, http.StatusBadRequest, "invalid JSON body: "+err.Error())
 			return

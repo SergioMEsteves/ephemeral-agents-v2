@@ -17,6 +17,11 @@ services:
       TASKS_EXCHANGE: agent.tasks
       TASKS_QUEUE: ea-tasks
       DLQ_QUEUE: ea-tasks.dlq
+      # estate D-40: max concurrently running TaskWorkflows (0 = unlimited,
+      # upstream behaviour). Excess tasks wait in ea-tasks (x-max-priority 3),
+      # so gateway `priority` decides which starts next.
+      # default 5 = inputs.yaml MAX_PARALLEL_AGENTS (the CoS's "at most 5 in parallel")
+      EA_MAX_CONCURRENT_TASKS: "${EA_MAX_CONCURRENT_TASKS:-5}"
     # NOTE: rabbitmq/temporal are M0 compose projects, NOT services in this file —
     # depends_on cannot reach across projects. The bridge reconnects on start
     # (restart: unless-stopped); M1 §0's prereq checks are the real gate.

@@ -43,6 +43,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"strings"
 	"sync"
 )
 
@@ -52,6 +53,56 @@ var PriorityEnum = map[string]bool{
 	"high":   true,
 	"normal": true,
 	"low":    true,
+}
+
+// AMQPPriority maps the coarse enum onto the ea-tasks queue's
+// x-max-priority=3 (estate D-40). Absent = normal, so an unprioritised
+// task is not starved behind every explicitly "low" one.
+func AMQPPriority(p string) uint8 {
+	switch p {
+	case "high":
+		return 3
+	case "low":
+		return 1
+	default:
+		return 2
+	}
+}
+
+// ExecutorEnum is the set of executor classes the lifecycle knows (estate D-40).
+var ExecutorEnum = map[string]bool{"hermes": true, "coder": true}
+
+// ParseAllowedExecutors reads EA_ALLOWED_EXECUTORS ("hermes,coder").
+// Unknown names are dropped (and reported) so a typo cannot widen the set.
+func ParseAllowedExecutors(v string) (map[string]bool, []string) {
+	out, bad := map[string]bool{}, []string{}
+	for _, e := range strings.Split(v, ",") {
+		e = strings.TrimSpace(e)
+		if e == "" {
+			continue
+		}
+		if ExecutorEnum[e] {
+			out[e] = true
+		} else {
+			bad = append(bad, e)
+		}
+	}
+	return out, bad
+}
+
+// CheckExecutor gates a request's explicit executor against the operator
+// allow-list. Empty is always fine (the lifecycle default applies).
+func CheckExecutor(e string, allowed map[string]bool) error {
+	if e == "" {
+		return nil
+	}
+	if !ExecutorEnum[e] {
+		return fmt.Errorf("executor %q unknown (hermes|coder)", e)
+	}
+	if !allowed[e] {
+		return fmt.Errorf("executor %q not allowed by this manager (EA_ALLOWED_EXECUTORS)", e)
+	}
+	return nil
 }
 
 // ValidatePriority returns an error for any value outside the coarse

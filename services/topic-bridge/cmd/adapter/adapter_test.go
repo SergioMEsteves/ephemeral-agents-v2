@@ -151,3 +151,39 @@ func Example_validateUUIDFormat() {
 	fmt.Println(reason == "")
 	// Output: true
 }
+
+// estate D-40: the additive message-v1 fields must pass; bad enum values must not.
+func TestValidateAcceptsAdditiveFields(t *testing.T) {
+	m := map[string]interface{}{}
+	for k, v := range validMessage {
+		m[k] = v
+	}
+	m["priority"] = "high"
+	m["executor"] = "coder"
+	m["approval_hash"] = "0000000000000000000000000000000000000000000000000000000000000000"
+	if reason := ValidateTaskMessage(mustJSON(t, m)); reason != "" {
+		t.Fatalf("expected valid with priority/executor/approval_hash, got: %s", reason)
+	}
+	for field, bad := range map[string]interface{}{"priority": "urgent", "executor": "root", "approval_hash": "XYZ"} {
+		m2 := map[string]interface{}{}
+		for k, v := range validMessage {
+			m2[k] = v
+		}
+		m2[field] = bad
+		if reason := ValidateTaskMessage(mustJSON(t, m2)); reason == "" {
+			t.Errorf("%s=%v accepted, want reject", field, bad)
+		}
+	}
+}
+
+func TestExecutorReachesWorkflowInput(t *testing.T) {
+	m := map[string]interface{}{}
+	for k, v := range validMessage {
+		m[k] = v
+	}
+	m["executor"] = "coder"
+	var tm TaskMessage
+	if err := json.Unmarshal(mustJSON(t, m), &tm); err != nil || tm.Executor != "coder" {
+		t.Fatalf("executor not carried into TaskMessage: %+v %v", tm, err)
+	}
+}

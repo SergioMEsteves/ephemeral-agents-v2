@@ -29,13 +29,18 @@ $D record <task_id> --summary "..." --learning "..."  # Hindsight pointer (you a
   "brief": "Goal: …\nInputs: … (ADO repo/paths)\nAcceptance check: …\nOut of scope: …",
   "priority": "normal", "ttl_s": 1800}]
 ```
+Optional `"executor": "hermes" | "coder"` per package (omitted = hermes).
+`priority` (high|normal|low) only matters when tasks queue up behind the estate
+concurrency cap: a high task starts before waiting normal/low ones; it never
+pre-empts a running task.
 
 ## Procedure
 1. Decompose the request. One package per agent and outcome. Each brief must stand
    on its own: the executor sees only the agent spec plus your brief.
 2. `draft` the packages. Fix any roster or validation errors it prints.
-3. Show the owner a table: #, title, agent, priority, ttl, dependencies, plus the
-   proposal hash and the executor caveat below. Ask for approval.
+3. Show the owner a table: #, title, agent, executor, priority, ttl, dependencies,
+   plus the proposal hash and the executor caveat below. Ask for approval. Any
+   `coder` package must be called out: it gets repo write access.
 4. Only on an explicit yes to that hash: `submit`. Hold dependent packages until
    their upstream report is in. Run at most 5 in parallel.
 5. `status --wait` each task_id. When it reports, `record` it, then roll up
@@ -44,9 +49,12 @@ $D record <task_id> --summary "..." --learning "..."  # Hindsight pointer (you a
    retries around the gateway.
 
 ## Executor caveat (say it before you submit)
-Gateway tasks run on the default **hermes** executor: a one-shot Hermes agent with
-the roster persona works the brief (analysis, drafting, reviews) and its output is
-the task log on vm-xb. It cannot push to repos. The coder executor (real repo
-commits) cannot be selected through the gateway yet. The full deliverable is not
-readable from vm-xa; the Hindsight entry for the task carries an outcome excerpt.
+- **hermes** (default): a one-shot Hermes agent with the roster persona works the
+  brief (analysis, drafting, reviews). Output is the task log on vm-xb; it cannot
+  push to repos. The full deliverable is not readable from vm-xa; the Hindsight
+  entry for the task carries an outcome excerpt.
+- **coder**: Claude Code edits the project repo (`repos/ea-demo-repo`) and pushes
+  a `task/<task_id>` branch to Azure DevOps. Use it only for code changes, and
+  only when the owner approved that package as `coder`. The gateway rejects it if
+  the estate has not allowed it.
 See `ea-estate`.

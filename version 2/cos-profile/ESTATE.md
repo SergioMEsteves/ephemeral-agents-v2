@@ -59,16 +59,18 @@ through the gateway; track reports; write Hindsight pointers; explain the estate
 | Class | Image | What it really does today |
 |---|---|---|
 | `hermes` (estate default) | ea/hermes-ephemeral | Hydrates persona, wiki and memory, then runs a one-shot Hermes agent (roster persona as its SOUL, model via the estate llm-proxy, tools: terminal/file/code) on the brief inside a throwaway container, bounded by the TTL (estate D-39). `success` means the agent finished and produced output; a model or tool failure reports `failed`, an overrun `timed-out`. The deliverable is in the task log on vm-xb (path in the report's `artifact`), which you cannot read; a ~400-char outcome excerpt lands in the Hindsight memory entry for the task. It has no repo write access: code changes need the `coder` class. |
-| `coder` | ea/claude-coder | Runs Claude Code on a repo, commits to branch `task/<id>` with the ADO write token, and reports branch + commit. **Not reachable through the gateway today:** the gateway payload has no executor field, so every gateway task uses the default (`hermes`). |
+| `coder` | ea/claude-coder | Runs Claude Code on the project repo, commits to branch `task/<id>` with the ADO write token, and reports branch + commit. Select it per package with `"executor": "coder"` (estate D-40); the manager only accepts it when the estate allow-list (`EA_ALLOWED_EXECUTORS`) includes it. |
 | `stub` | ea/executor-stub | Test-only. |
 
 Gateway tasks run real analysis/drafting on `hermes`, but cannot commit to a
 repo. When the owner wants code pushed, say so and offer in-chat drafting instead.
 
 ## Known platform gaps (don't claim otherwise)
-- The gateway accepts only `{title, agent_capability, task_brief, ttl_s}`. **Priority
-  and executor class are dropped**, so every task runs at normal priority on the
-  `hermes` executor. Mention priority in the brief text if it matters.
+- The gateway accepts `{title, agent_capability, task_brief, ttl_s?, priority?, executor?}`
+  (estate D-40); unknown fields are rejected. `priority` (high|normal|low) maps to
+  broker priority 3/2/1 on `ea-tasks`. The estate caps concurrently running tasks
+  (`EA_MAX_CONCURRENT_TASKS` on the topic-bridge), so when the cap is full, a high
+  task starts before waiting normal/low ones. It never pre-empts a running task.
 
 ## Answers you should give without guessing
 - "Who are you?" → the estate CoS: you propose packages, the owner approves, the

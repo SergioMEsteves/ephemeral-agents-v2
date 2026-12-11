@@ -136,6 +136,7 @@ type config struct {
 	repoTarget    string
 	requester     string
 	listen        string
+	allowedExec   map[string]bool // estate D-40
 }
 
 func loadConfig() config {
@@ -153,6 +154,11 @@ func loadConfig() config {
 	}
 	c.bootP50S = getInt64(EnvBootP50S, DefaultBootP50S)
 	c.briefEstS = getInt64(EnvBriefEstimateS, DefaultBriefEstS)
+	var bad []string
+	c.allowedExec, bad = ParseAllowedExecutors(os.Getenv(EnvAllowedExecutors))
+	if len(bad) > 0 {
+		log.Printf("warn: %s has unknown executor(s) %v — ignored", EnvAllowedExecutors, bad)
+	}
 	return c
 }
 
@@ -288,6 +294,14 @@ func (s *server) handleTask(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusBadRequest, "title, agent_capability and task_brief are required")
 		return
 	}
+	if err := ValidatePriority(req.Priority); err != nil {
+		httpError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	if err := CheckExecutor(req.Executor, s.cfg.allowedExec); err != nil {
+		httpError(w, http.StatusBadRequest, err.Error())
+		return
+	}
 
 	dir, err := s.cloneCatalog()
 	if err != nil {
@@ -327,21 +341,30 @@ func (s *server) handleTask(w http.ResponseWriter, r *http.Request) {
 		httpError(w, http.StatusInternalServerError, "marshal task message: "+err.Error())
 		return
 	}
-	if err := s.publish(wire, RoutingKey(req.AgentCapability)); err != nil {
+	if err := s.publish(wire, RoutingKey(req.AgentCapability), AMQPPriority(msg.Priority)); err != nil {
 		httpError(w, http.StatusBadGateway, "publish to "+s.cfg.tasksExchange+": "+err.Error())
 		return
 	}
 	s.pending.add(msg.TaskID, req)
-	log.Printf("published task_id=%s routing_key=%s ttl_s=%d agent_ref=%s",
-		msg.TaskID, RoutingKey(req.AgentCapability), *msg.TTLS, msg.AgentRef)
+	log.Printf("published task_id=%s routing_key=%s ttl_s=%d priority=%s(%d) executor=%s agent_ref=%s",
+		msg.TaskID, RoutingKey(req.AgentCapability), *msg.TTLS, orDefault(msg.Priority, "normal"),
+		AMQPPriority(msg.Priority), orDefault(msg.Executor, "lifecycle-default"), msg.AgentRef)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusAccepted)
 	json.NewEncoder(w).Encode(map[string]any{
 		"task_id": msg.TaskID, "agent_ref": msg.AgentRef, "ttl_s": *msg.TTLS,
+		"priority": orDefault(msg.Priority, "normal"), "executor": orDefault(msg.Executor, "lifecycle-default"),
 	})
 }
 
-func (s *server) publish(body []byte, routingKey string) error {
+func orDefault(v, d string) string {
+	if v == "" {
+		return d
+	}
+	return v
+}
+
+func (s *server) publish(body []byte, routingKey string, priority uint8) error {
 	conn, ch, err := s.connectAMQP()
 	if err != nil {
 		return err
@@ -363,7 +386,7 @@ func (s *server) publish(body []byte, routingKey string) error {
 		}
 	}
 	return ch.PublishWithContext(context.Background(), s.cfg.tasksExchange, routingKey, false, false,
-		amqp.Publishing{ContentType: "application/json", Body: body, DeliveryMode: amqp.Persistent})
+		amqp.Publishing{ContentType: "application/json", Body: body, DeliveryMode: amqp.Persistent, Priority: priority})
 }
 
 func (s *server) connectAMQP() (*amqp.Connection, *amqp.Channel, error) {
