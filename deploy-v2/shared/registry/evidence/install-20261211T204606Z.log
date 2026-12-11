@@ -1,0 +1,11 @@
+[registry 20:46:06] === shared/registry install start (check-only=1 no-gc=0) ===
+[registry 20:46:06] prereqs
+[registry 20:46:06] OK   - TLS material: read from Infisical
+[registry 20:46:06] deploying registry on poc@ditb-v2-registry-216 (TLS + bcrypt auth, delete enabled, GC keep-last-3)
+[registry 20:46:06] check-only: would stage /opt/ea/deploy-v2/shared/registry/ (compose, certs, auth, retain cron)
+[registry 20:46:06] check-only: would stage registry-retain.sh + weekly cron
+[registry 20:46:06] check-only: would open UFW 5000 from 192.168.1.0/24 only
+[registry 20:46:06] check-only: would install the CA into /etc/docker/certs.d/192.168.1.216:5000
+[registry 20:46:06] smoke suite -> /root/v2/deploy-v2/shared/registry/evidence/
+[registry 20:46:06] check-only: smoke suite skipped
+[registry 20:46:06] === shared/registry install complete ===

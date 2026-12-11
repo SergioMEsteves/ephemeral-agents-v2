@@ -1,0 +1,18 @@
+[registry 20:50:21] === shared/registry install start (check-only=0 no-gc=0) ===
+[registry 20:50:21] prereqs
+[registry 20:50:22] OK   - prereqs
+[registry 20:50:22] OK   - TLS material: read from Infisical
+[registry 20:50:22] deploying registry on poc@ditb-v2-registry-216 (TLS + bcrypt auth, delete enabled, GC keep-last-3)
+[registry 20:50:24] OK   - registry up: https://192.168.1.216:5000
+[registry 20:50:25] running one retention/GC pass now (--no-gc skips)
+[registry 20:50:26] OK   - retention/GC staged (keep-last-3, weekly cron)
+[registry 20:50:26] UFW not active on poc@ditb-v2-registry-216 — skipped (LAN-only policy unenforced; record in evidence)
+[registry 20:50:26] OK   - workstation CA trust installed: /etc/docker/certs.d/192.168.1.216:5000/ca.crt
+[registry 20:50:26] WARN - docker daemon may need a restart to pick up the CA (systemd: sudo systemctl restart docker)
+[registry 20:50:26] smoke suite -> /root/v2/deploy-v2/shared/registry/evidence/
+[registry 20:50:26] OK   - S1 TLS login 200
+[registry 20:50:26] OK   - S2 auth-negative 401
+[registry 20:50:30] OK   - S3 push/pull/delete round-trip (digest sha256:f97baa533a26513c453a362be331a43eb60214302f449c16571b23cea141dce4)
+[registry 20:50:30] OK   - S4 plain HTTP 400
+[registry 20:50:30] OK   - smoke suite PASS (/root/v2/deploy-v2/shared/registry/evidence/smoke-20261211T205026Z.txt)
+[registry 20:50:30] === shared/registry install complete ===

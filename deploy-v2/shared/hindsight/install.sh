@@ -108,11 +108,12 @@ remote() {  # remote <cmd…> — run on the memory VM (or echo under --check-on
 # file and never appears in the log.
 vault_get() {
   local key="$1"
-  if [ -n "${INFISICAL_SERVICE_TOKEN:-}" ] && [ -n "${INFISICAL_URL:-}" ]; then
+  if [ -n "${INFISICAL_SERVICE_TOKEN:-${INFISICAL_TOKEN:-}}" ] && [ -n "${INFISICAL_URL:-}" ]; then
     local curlargs=(curl -fsS --max-time 10)
     [ "${K1_INSECURE_TLS:-0}" = "1" ] && curlargs+=(-k)
-    "${curlargs[@]}" "$INFISICAL_URL/api/v3/secrets/$key?environment=prod&workspaceId=${INFISICAL_PROJECT_ID:-}" \
-      -H "Authorization: Bearer $INFISICAL_SERVICE_TOKEN" \
+  [ -n "${INFISICAL_CACERT:-}" ] && curlargs+=(--cacert "$INFISICAL_CACERT")  # FIX-ADR0004-G12: verify internal CA instead of -k
+    "${curlargs[@]}" "$INFISICAL_URL/api/v3/secrets/raw/$key?environment=${INFISICAL_ENVIRONMENT:-prod}&workspaceId=${INFISICAL_PROJECT_ID:-}" \
+      -H "Authorization: Bearer ${INFISICAL_SERVICE_TOKEN:-${INFISICAL_TOKEN:-}}" \
       | python3 -c 'import json,sys; print(json.load(sys.stdin)["secret"]["secretValue"])'
     return 0
   fi
@@ -128,7 +129,7 @@ vault_or_env() {
     return 0
   fi
   local envf="$SCRIPT_DIR/.env"
-  if [ -z "${INFISICAL_SERVICE_TOKEN:-}" ] && [ -f "$envf" ]; then
+  if [ -z "${INFISICAL_SERVICE_TOKEN:-${INFISICAL_TOKEN:-}}" ] && [ -f "$envf" ]; then
     v="$(grep -E "^${var}=" "$envf" | head -1 | cut -d= -f2-)"
     if [ -n "$v" ]; then
       printf -v "$var" '%s' "$v"; export "$var"
@@ -145,6 +146,7 @@ prereqs() {
   local t; t="$(mktemp)"
   # assets (local, cheap): the Go API service must exist to build
   [ -d "$REPO_ROOT/services/hindsight-api" ] || die "missing asset: services/hindsight-api/ (build it first, per the POC Go convention)"
+  [ -f "$DEPLOY_V2/m4/hindsight/Dockerfile.api" ] || die "missing asset: deploy-v2/m4/hindsight/Dockerfile.api"
   # remote reachability + docker
   if [ "$CHECK_ONLY" = "0" ]; then
     ssh -o BatchMode=yes -o ConnectTimeout=8 "$HINDSIGHT_VM" "docker version >/dev/null" 2>"$t" \
@@ -170,9 +172,10 @@ deploy() {
   fi
   # 1. build + ship the API image (registry-first ordering means the shared
   #    registry may not exist yet — docker save/load is the transport)
-  docker build -q "$REPO_ROOT/services/hindsight-api" -f "$REPO_ROOT/services/hindsight-api/Dockerfile" \
-    -t "ea/hindsight-api:$IMAGE_TAG" 2>/dev/null \
-    || docker build "$REPO_ROOT/services/hindsight-api" -t "ea/hindsight-api:$IMAGE_TAG"
+  # FIX-ADR0004-G17: services/hindsight-api has no Dockerfile; the image recipe
+  # lives at deploy-v2/m4/hindsight/Dockerfile.api (same as m4/install.sh).
+  docker build -f "$DEPLOY_V2/m4/hindsight/Dockerfile.api" "$REPO_ROOT/services/hindsight-api" \
+    -t "ea/hindsight-api:$IMAGE_TAG"
   docker save "ea/hindsight-api:$IMAGE_TAG" | ssh "$HINDSIGHT_VM" "docker load"
   # 2. stage: /opt/ea is root-owned — create with sudo, then hand to the ssh user
   remote "sudo mkdir -p /opt/ea/deploy-v2/shared/hindsight && sudo chown -R \"\$(id -un):\$(id -gn)\" /opt/ea/deploy-v2/shared"

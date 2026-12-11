@@ -1,0 +1,12 @@
+[hindsight 20:47:42] === shared/hindsight install start (check-only=0) ===
+[hindsight 20:47:42] prereqs
+[hindsight 20:47:43] OK   - prereqs
+[hindsight 20:47:43] deploying hindsight on poc@ditb-v2-hindsight-215 (final-era state)
+[hindsight 20:48:34] OK   - hindsight up: http://192.168.1.215:8081
+[hindsight 20:48:34] UFW not active on poc@ditb-v2-hindsight-215 — skipped (LAN-only policy unenforced; record in evidence)
+[hindsight 20:48:34] smoke suite -> /root/v2/deploy-v2/shared/hindsight/evidence/
+[hindsight 20:48:34] OK   - S1 /healthz 200
+[hindsight 20:48:35] OK   - S2 scope write -> pointer recall -> read-back
+[hindsight 20:48:35] OK   - S3 pgvector store reachable (isolated instance ea-hindsight-pg)
+[hindsight 20:48:35] OK   - smoke suite PASS (/root/v2/deploy-v2/shared/hindsight/evidence/smoke-20261211T204834Z.txt)
+[hindsight 20:48:35] === shared/hindsight install complete ===

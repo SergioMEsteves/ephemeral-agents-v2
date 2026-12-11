@@ -1,0 +1,9 @@
+[hindsight 20:45:54] === shared/hindsight install start (check-only=1) ===
+[hindsight 20:45:54] prereqs
+[hindsight 20:45:54] OK   - prereqs
+[hindsight 20:45:54] deploying hindsight on poc@ditb-v2-hindsight-215 (final-era state)
+[hindsight 20:45:54] check-only: would build ea/hindsight-api:1.0.0 and stage /opt/ea/deploy-v2/shared/hindsight/
+[hindsight 20:45:54] check-only: would open UFW 8081 from 192.168.1.0/24
+[hindsight 20:45:54] smoke suite -> /root/v2/deploy-v2/shared/hindsight/evidence/
+[hindsight 20:45:54] check-only: smoke suite skipped
+[hindsight 20:45:54] === shared/hindsight install complete ===

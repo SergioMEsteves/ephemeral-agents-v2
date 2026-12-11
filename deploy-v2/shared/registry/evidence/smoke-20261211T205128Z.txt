@@ -1,0 +1,5 @@
+# registry smoke — Fri Dec 11 20:51:28 UTC 2026 · ADR-0004 §4 suite (no secret values recorded)
+S1 TLS login 200 : PASS
+S2 auth-negative 401 : PASS
+S3 push/pull/delete round-trip (digest sha256:37e109f3426efa25189583f73c7c9c39066e474b4f71117fa0404ae53d997f73) : PASS
+S4 plain HTTP 400 : PASS

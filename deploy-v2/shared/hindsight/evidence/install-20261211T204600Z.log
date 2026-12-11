@@ -1,0 +1,4 @@
+[hindsight 20:46:00] === shared/hindsight install start (check-only=0) ===
+[hindsight 20:46:00] prereqs
+[hindsight 20:46:01] OK   - prereqs
+[hindsight 20:46:01] deploying hindsight on poc@ditb-v2-hindsight-215 (final-era state)

@@ -100,11 +100,12 @@ remote() {
 # ---------------------------------------------------------------- vault reads
 vault_get() {  # KEY -> stdout (unescaped PEM supported)
   local key="$1" v
-  [ -n "${INFISICAL_SERVICE_TOKEN:-}" ] && [ -n "${INFISICAL_URL:-}" ] || return 1
+  [ -n "${INFISICAL_SERVICE_TOKEN:-${INFISICAL_TOKEN:-}}" ] && [ -n "${INFISICAL_URL:-}" ] || return 1
   local curlargs=(curl -fsS --max-time 10)
   [ "${K1_INSECURE_TLS:-0}" = "1" ] && curlargs+=(-k)
-  v="$("${curlargs[@]}" "$INFISICAL_URL/api/v3/secrets/$key?environment=prod&workspaceId=${INFISICAL_PROJECT_ID:-}" \
-        -H "Authorization: Bearer $INFISICAL_SERVICE_TOKEN" \
+  [ -n "${INFISICAL_CACERT:-}" ] && curlargs+=(--cacert "$INFISICAL_CACERT")  # FIX-ADR0004-G12: verify internal CA instead of -k
+  v="$("${curlargs[@]}" "$INFISICAL_URL/api/v3/secrets/raw/$key?environment=${INFISICAL_ENVIRONMENT:-prod}&workspaceId=${INFISICAL_PROJECT_ID:-}" \
+        -H "Authorization: Bearer ${INFISICAL_SERVICE_TOKEN:-${INFISICAL_TOKEN:-}}" \
         | python3 -c 'import json,sys; print(json.load(sys.stdin)["secret"]["secretValue"])')" || return 1
   printf '%b\n' "$v"   # \n-escaped PEM -> real newlines
 }
@@ -116,7 +117,7 @@ vault_or_env() {
     return 0
   fi
   local envf="$SCRIPT_DIR/.env"
-  if [ -z "${INFISICAL_SERVICE_TOKEN:-}" ] && [ -f "$envf" ]; then
+  if [ -z "${INFISICAL_SERVICE_TOKEN:-${INFISICAL_TOKEN:-}}" ] && [ -f "$envf" ]; then
     v="$(grep -E "^${var}=" "$envf" | head -1 | cut -d= -f2-)"
     if [ -n "$v" ]; then
       printf -v "$var" '%s' "$v"; export "$var"
@@ -224,7 +225,9 @@ services:
       # (curl /v2/ with the auth pair would need the password inside the
       # compose env, which the no-secrets-in-compose rule forbids).
       # registry:2 is alpine/busybox — wget is present, curl is not.
-      test: ["CMD-SHELL", "wget -S -T 5 -O /dev/null http://127.0.0.1:5000/v2/ 2>&1 | grep -q '401 Unauthorized'"]
+      # FIX-ADR0004-G22: the port is TLS-only (plain HTTP -> 400, see smoke S4),
+      # so probe https; cert check skipped because the leaf SAN is the LAN IP.
+      test: ["CMD-SHELL", "wget -S -T 5 --no-check-certificate -O /dev/null https://127.0.0.1:5000/v2/ 2>&1 | grep -q '401 Unauthorized'"]
       interval: 15s
       timeout: 10s
       retries: 5
@@ -248,12 +251,13 @@ stage_gc() {
   ssh "$REGISTRY_VM" "cat > /opt/ea/deploy-v2/shared/registry/registry-retain.sh" <<SCRIPT
 #!/usr/bin/env bash
 # registry-retain — keep-last-N manifests per repo, then garbage-collect.
-# Staged by shared/registry/install.sh; runs weekly via cron. Uses the same
+# Staged by shared/registry/install.sh; runs weekly via cron.
+# FIX-ADR0004-G16: HOST is the registry IP (leaf SAN), not localhost. Uses the same
 # basic-auth pair from the vault read (baked at staging, 0600 file).
 set -euo pipefail
 KEEP=\${REGISTRY_GC_KEEP_LAST:-$REGISTRY_GC_KEEP_LAST}
 USER="$REGISTRY_USER"; PASS="$REGISTRY_PASS"
-HOST="https://localhost:5000"; CA="--cacert /opt/ea/deploy-v2/shared/registry/certs/ca.crt"
+HOST="https://$REGISTRY_HOSTPORT"; CA="--cacert /opt/ea/deploy-v2/shared/registry/certs/ca.crt"
 for repo in \$(curl -s \$CA -u "\$USER:\$PASS" "\$HOST/v2/_catalog" | python3 -c 'import json,sys; print(*json.load(sys.stdin).get("repositories",[]),sep="\n")'); do
   tags=\$(curl -s \$CA -u "\$USER:\$PASS" "\$HOST/v2/\$repo/tags/list" \
         | python3 -c 'import json,sys; t=json.load(sys.stdin).get("tags") or []; [print(x) for x in t[:-KEEP]] if KEEP>=0 else None' 2>/dev/null || true)
@@ -320,7 +324,7 @@ smoke() {
   pass_assert() { echo "$1 : PASS" | tee -a "$out"; ok "$1"; }
   local cacert="/tmp/ea-registry-ca.$$.crt" code img digest r
   printf '%s\n' "$REGISTRY_CA_CERT" > "$cacert"
-  trap 'rm -f "$cacert"' EXIT
+  trap "rm -f '$cacert'" EXIT   # FIX-ADR0004-G20: expand now; local var is unbound at EXIT under set -u
   # S1 — TLS login 200 (auth-positive over TLS)
   code="$(curl -s -o /dev/null -w '%{http_code}' --cacert "$cacert" -u "$REGISTRY_USER:$REGISTRY_PASS" "$REGISTRY_URL/v2/")"
   [ "$code" = "200" ] && pass_assert "S1 TLS login 200" || fail_assert "S1 TLS login 200 (got $code)"
@@ -329,14 +333,28 @@ smoke() {
   [ "$code" = "401" ] && pass_assert "S2 auth-negative 401" || fail_assert "S2 auth-negative 401 (got $code)"
   # S3 — push/pull/delete round-trip with a tiny throwaway tag
   img="ea/smoke:$((RANDOM))"
-  docker pull busybox:1 >/dev/null 2>&1 && docker tag busybox:1 "$REGISTRY_HOSTPORT/$img" \
+  # FIX-ADR0004-G18: registry is basic-auth; push needs a docker login first
+  printf '%s' "$REGISTRY_PASS" | docker login "$REGISTRY_HOSTPORT" -u "$REGISTRY_USER" --password-stdin >/dev/null 2>&1 \
+    || fail_assert "S3 push/pull/delete round-trip (docker login)"
+  # FIX-ADR0004-G21: unique content per run. Re-pushing busybox:1 reuses a
+  # manifest digest a previous smoke run DELETEd -> registry:2 answers 404 for
+  # the tag, so the suite was not re-runnable. A one-line label changes the digest.
+  docker pull busybox:1 >/dev/null 2>&1 \
+    && printf 'FROM busybox:1\nLABEL ea.smoke=%s\n' "${img#ea/smoke:}-$(date +%s)" \
+       | docker build -q -t "$REGISTRY_HOSTPORT/$img" - >/dev/null 2>&1 \
     || fail_assert "S3 push/pull/delete round-trip (cannot prepare busybox:1)"
   docker push "$REGISTRY_HOSTPORT/$img" >/dev/null 2>&1 || fail_assert "S3 push/pull/delete round-trip (push)"
-  digest="$(docker inspect --format='{{index .RepoDigests 0}}' "$REGISTRY_HOSTPORT/$img" 2>/dev/null | cut -d@ -f2)"
+  # FIX-ADR0004-G19: with the containerd image store (Docker >= 29 default)
+  # RepoDigests[0] is the upstream multi-arch INDEX digest, but push uploads
+  # only the local platform manifest -> ask the registry for the pushed digest.
+  digest="$(curl -sI --cacert "$cacert" -u "$REGISTRY_USER:$REGISTRY_PASS" \
+             -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.docker.distribution.manifest.list.v2+json' \
+             "$REGISTRY_URL/v2/ea/smoke/manifests/${img#ea/smoke:}" | tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest" {print $2}')"
   [ -n "$digest" ] || fail_assert "S3 push/pull/delete round-trip (no digest after push)"
   docker pull "$REGISTRY_HOSTPORT/$img@$digest" >/dev/null 2>&1 || fail_assert "S3 push/pull/delete round-trip (pull by digest)"
   code="$(curl -s -o /dev/null -w '%{http_code}' --cacert "$cacert" -u "$REGISTRY_USER:$REGISTRY_PASS" \
            -X DELETE "$REGISTRY_URL/v2/ea/smoke/manifests/$digest")"
+  docker logout "$REGISTRY_HOSTPORT" >/dev/null 2>&1 || true
   [ "$code" = "202" ] && pass_assert "S3 push/pull/delete round-trip (digest $digest)" || fail_assert "S3 push/pull/delete round-trip (delete got $code)"
   # S4 — plain HTTP 400 (registry refuses non-TLS on a TLS-configured port)
   code="$(curl -s -o /dev/null -w '%{http_code}' "http://$REGISTRY_HOSTPORT/v2/")"

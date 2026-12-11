@@ -1,0 +1,4 @@
+# hindsight smoke — Fri Dec 11 20:48:34 UTC 2026 · ADR-0004 §4 suite
+S1 /healthz 200 : PASS
+S2 scope write -> pointer recall -> read-back : PASS
+S3 pgvector store reachable (isolated instance ea-hindsight-pg) : PASS

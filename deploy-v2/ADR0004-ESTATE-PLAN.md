@@ -46,6 +46,17 @@ each one goes in `FIXES-ADR0004-<date>.md` and on a fork branch for Ron.
 | G12 | `shared/hindsight` + `shared/registry` read `GET /api/v3/secrets/<KEY>` and parse `secret.secretValue`; that endpoint is the encrypted (non-raw) one. xa/xb use `/api/v3/secrets/raw/` (correct) | `shared/hindsight/install.sh:114`, `shared/registry/install.sh:106` | Switch to `/raw/` (expected to fail on first run otherwise; verify) |
 | G13 | `shared/infisical/install.sh` assumes a fresh VM with compose; estate reuses existing native LXC 204 (other projects live there) | `shared/infisical` | Do NOT run it on 204. Additive only: nginx TLS front on :443, project `ea-ditb`, machine identity. Smoke assertions run by hand (below) |
 
+| G14 | Smoke expects `/api/healthz`; this Infisical build has no such route (404) | `shared/infisical` smoke | Use `/api/status` (TP-P1 run) |
+| G15 | xa/xb `vault_get` may write the raw-API JSON body instead of `.secret.secretValue` into `.env` — **to verify at P3** | `project/xa/install.sh:96`, `project/xb/install.sh:114` | Parse `.secret.secretValue` if confirmed |
+| G16 | Registry retention script calls `https://localhost:5000`; leaf SAN is the LAN IP → TLS fail, GC pass crashed with JSONDecodeError | `shared/registry` `registry-retain.sh` | **Fixed**: use `$REGISTRY_HOSTPORT` |
+| G17 | `shared/hindsight` builds from `services/hindsight-api/Dockerfile`, which does not exist | `shared/hindsight` deploy() | **Fixed**: `-f deploy-v2/m4/hindsight/Dockerfile.api` (same as m4) |
+| G18 | Registry smoke S3 pushes without `docker login` (registry is basic-auth) | `shared/registry` smoke | **Fixed**: login before push, logout after |
+| G19 | Smoke S3 takes `RepoDigests[0]` = upstream multi-arch index digest; with Docker 29 containerd store only the platform manifest is pushed → pull-by-digest 404 | `shared/registry` smoke | **Fixed**: read `Docker-Content-Digest` from the registry |
+| G20 | `trap 'rm -f "$cacert"' EXIT` refers to a function-local var → "unbound variable" at exit under `set -u` | `shared/registry` smoke | **Fixed**: expand at trap time |
+| G21 | Smoke not re-runnable: re-pushing the same busybox digest after a previous run's DELETE → tag 404 | `shared/registry` smoke | **Fixed**: unique LABEL per run |
+| G22 | Container healthcheck probes `http://` on a TLS-only port → 400 → container permanently `unhealthy` | `shared/registry` compose | **Fixed**: probe `https://` (`--no-check-certificate`) |
+| G23 | Docker Desktop daemon (workstation) only reads `certs.d` after a restart; installer writes `/etc/docker/certs.d` inside the workspace container, not the daemon | `shared/registry` trust_workstation | Workaround: run the smoke's docker steps on a VM daemon (`DOCKER_HOST=ssh://ditb-v2-xa-217`); `~/.docker/certs.d/192.168.1.216:5000/ca.crt` placed for the next Desktop restart |
+
 ## Owner decisions (2026-12-11)
 
 1. Vault: **reuse LXC 204** (`infisical`, 192.168.1.167). Already initialised (1 org, 2 users, 6 other projects, e.g. BA-in-a-box, Pharmagenetic-in-a-box) — left untouched. Snapshot `pre-ea-adr0004-20261211` taken first.
@@ -60,7 +71,11 @@ each one goes in `FIXES-ADR0004-<date>.md` and on a fork branch for Ron.
 | 204 TLS front | nginx `192.168.1.167:443` → Infisical `:8080` (existing HTTP endpoint unchanged); `openssl s_client` verify 0 with the estate CA |
 | Template | VMID 9000 `ubuntu-2610-ea-base` (Ubuntu 26.10 cloud image, sha256 checked, cloud-init user `poc` + workstation key) |
 | VMs | 215 hindsight 4c/8G/40G · 216 registry 2c/4G/80G · 217 Xa 4c/8G/40G · 218 Xb 8c/16G/80G — all docker 29.7 / compose 2.40, 218 rootless podman 5.8.6 + linger; onboot=1 |
-| Waiting on owner | Infisical UI: project `ea-ditb` + machine identity (click-steps in the chat / below) |
+| Vault project | `ea-ditb` (prod) + identity `ea-ditb-deployer` (universal auth); TP-P1 PASS (`shared/infisical/evidence/tp-p1-ditb-20261211.txt`) |
+| Vault seeded | 24 keys: ADO tokens + Abacus key from `~/secrets/*` by path, config values, registry TLS (estate-CA leaf for .216), 9 generated passwords/tokens. Seeder `ea-ws:/root/inf-seed.py` (create-only for generated values) |
+| P2 hindsight .215 | `shared/hindsight/install.sh` smoke S1–S3 PASS ×2 (idempotent); containers healthy; EMBEDDING_PROVIDER=none (D-21) |
+| P2 registry .216 | `shared/registry/install.sh` smoke S1–S4 PASS ×3 (re-runnable); container healthy; weekly GC cron |
+| UFW | inactive on 215/216 → installers skip the LAN rule (recorded). Enable with the H1/ADR-0005 pass |
 
 ## Capacity
 
