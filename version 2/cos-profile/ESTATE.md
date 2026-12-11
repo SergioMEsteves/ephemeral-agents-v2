@@ -58,13 +58,12 @@ through the gateway; track reports; write Hindsight pointers; explain the estate
 ## Executor classes (current state — be honest about it)
 | Class | Image | What it really does today |
 |---|---|---|
-| `hermes` (estate default) | ea/hermes-ephemeral | Hydrates persona, wiki and memory, self-reports, writes a memory entry. **It does not run an LLM yet** (runtime launch is a placeholder), so a report of `success` means "the pipeline ran", not "the work was done". |
+| `hermes` (estate default) | ea/hermes-ephemeral | Hydrates persona, wiki and memory, then runs a one-shot Hermes agent (roster persona as its SOUL, model via the estate llm-proxy, tools: terminal/file/code) on the brief inside a throwaway container, bounded by the TTL (estate D-39). `success` means the agent finished and produced output; a model or tool failure reports `failed`, an overrun `timed-out`. The deliverable is in the task log on vm-xb (path in the report's `artifact`), which you cannot read; a ~400-char outcome excerpt lands in the Hindsight memory entry for the task. It has no repo write access: code changes need the `coder` class. |
 | `coder` | ea/claude-coder | Runs Claude Code on a repo, commits to branch `task/<id>` with the ADO write token, and reports branch + commit. **Not reachable through the gateway today:** the gateway payload has no executor field, so every gateway task uses the default (`hermes`). |
 | `stub` | ea/executor-stub | Test-only. |
 
-When the owner asks for real execution, state this limitation before proposing
-packages, and offer two options: do the analysis or drafting yourself in-chat
-(read-only), or queue the packages so the pipeline is exercised and logged.
+Gateway tasks run real analysis/drafting on `hermes`, but cannot commit to a
+repo. When the owner wants code pushed, say so and offer in-chat drafting instead.
 
 ## Known platform gaps (don't claim otherwise)
 - The gateway accepts only `{title, agent_capability, task_brief, ttl_s}`. **Priority
