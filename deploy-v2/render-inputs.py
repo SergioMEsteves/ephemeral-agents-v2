@@ -68,14 +68,20 @@ def validate(doc) -> list[str]:
     if len(set(names)) != len(names):
         errs.append(f"semantic: duplicate machine names: {names}")
 
-    # Projects (ADR-0004 §2): unique names, unique pair IPs, IPs not reused
-    projects = doc.get("projects", [])
+    # Projects (ADR-0004 §2): unique names, unique pair IPs, IPs not reused.
+    # Pooled entries (one shared VM-Xb, N VM-Xa fronts) flatten to one
+    # effective pair per Xa — named <pool>-<xa> — before the uniqueness run.
+    projects, perrs = flatten_projects(doc)
+    errs.extend(perrs)
     pnames = [p.get("name") for p in projects]
     if len(set(pnames)) != len(pnames):
-        errs.append(f"semantic: duplicate project names: {pnames}")
+        errs.append(f"semantic: duplicate effective project names: {pnames}")
+    # Xa fronts must be unique; a shared VM-Xb pool INTENTIONALLY repeats its
+    # ip_xb across flattened pairs, so Xb IPs are only checked against Xa/machine IPs.
+    pxa = [p.get("ip_xa") for p in projects]
+    if len(set(pxa)) != len(pxa):
+        errs.append(f"semantic: duplicate VM-Xa IPs: {pxa}")
     pips = [p.get(k) for p in projects for k in ("ip_xa", "ip_xb")]
-    if len(set(pips)) != len(pips):
-        errs.append(f"semantic: duplicate project pair IPs: {pips}")
     overlap = set(ips) & set(pips)
     if overlap:
         errs.append(f"semantic: project IPs overlap machine IPs: {sorted(overlap)}")
@@ -94,6 +100,66 @@ def validate(doc) -> list[str]:
             errs.append(f"de-identification: field '{k}' holds a long literal value — "
                         "path-referencing fields must end in _path")
     return errs
+
+
+def flatten_projects(doc) -> tuple[list[dict], list[str]]:
+    """Normalize the projects block into one effective pair per VM-Xa.
+
+    Two declared shapes (inputs.schema.json projects oneOf):
+      dedicated pair — {name, tier, vmid_xa, ip_xa, vmid_xb, ip_xb}
+      shared pool    — {name, tier, pool: {vmid_xb, ip_xb},
+                        xas: [{name, vmid_xa, ip_xa}, ...]}
+    A pool flattens to N pairs named "<pool.name>-<xa.name>", all sharing the
+    pool's VM-Xb — the multi-Xa-on-one-shared-Xb layout. Optional per-Xa
+    allow_cidrs / ports ride along on each flattened pair.
+    """
+    errs: list[str] = []
+    out: list[dict] = []
+    for p in doc.get("projects", []):
+        if "pool" in p or "xas" in p:
+            pool = p.get("pool") or {}
+            xas = p.get("xas") or []
+            if not pool.get("ip_xb") or not pool.get("vmid_xb"):
+                errs.append(f"semantic: pooled project '{p.get('name')}' needs pool.vmid_xb + pool.ip_xb")
+                continue
+            if not xas:
+                errs.append(f"semantic: pooled project '{p.get('name')}' needs a non-empty xas list")
+                continue
+            xnames = [x.get("name") for x in xas]
+            if len(set(xnames)) != len(xnames) or not all(xnames):
+                errs.append(f"semantic: pooled project '{p.get('name')}' xas names must be non-empty and unique: {xnames}")
+                continue
+            for x in xas:
+                out.append({
+                    "name": f"{p['name']}-{x['name']}",
+                    "tier": p.get("tier"),
+                    "vmid_xa": x.get("vmid_xa"),
+                    "ip_xa": x.get("ip_xa"),
+                    "vmid_xb": pool["vmid_xb"],
+                    "ip_xb": pool["ip_xb"],
+                    "allow_cidrs": x.get("allow_cidrs") or p.get("allow_cidrs"),
+                    "ports": x.get("ports") or p.get("ports"),
+                    "pooled": True,
+                })
+        else:
+            q = dict(p)
+            q.setdefault("pooled", False)
+            out.append(q)
+    return out, errs
+
+
+def _project_ports(project, doc) -> dict:
+    """Effective host ports for a flattened project: per-project overrides
+    win, estate-wide ports block is the default."""
+    p = doc["ports"]
+    o = project.get("ports") or {}
+    return {
+        "pipeline_gateway": o.get("pipeline_gateway", p["pipeline_gateway"]),
+        "cos_backend": o.get("cos_backend", p["cos_backend"]),
+        "broker_amqp": o.get("broker_amqp", 5672),
+        "temporal": o.get("temporal", 7233),
+        "broker_mgmt": o.get("broker_mgmt", p["broker_mgmt"]),
+    }
 
 
 def _walk(doc, prefix=""):
@@ -123,6 +189,17 @@ def check_files(doc) -> list[str]:
     return errs
 
 
+def _model_access_lines(doc) -> list[str]:
+    """llm-proxy provider-access config, rendered as env vars (NO key value —
+    the key stays on disk at model.provider_key_path / in the vault)."""
+    a = doc["model"].get("provider_access") or {}
+    lines = [f"MODEL_ACCESS_MODE={a.get('mode', 'openrouter')}"]
+    lines.append(f"MODEL_UPSTREAM_URL={a.get('upstream_url', '')}")
+    lines.append(f"MODEL_REFERER={a.get('referer', '')}")
+    lines.append(f"MODEL_TITLE={a.get('title', '')}")
+    return lines
+
+
 def render_hosts_env(doc) -> str:
     lines = [
         "# hosts.env — GENERATED by render-inputs.py from inputs.yaml. Do not hand-edit;",
@@ -145,13 +222,17 @@ def render_hosts_env(doc) -> str:
     # ADDITIVE: project vars are namespaced PROJECT_<NAME>_* so existing
     # hosts.env consumers (VM_XA/VM_XB/VM_HINDSIGHT/VM_REGISTRY/ENGINE/...)
     # are untouched; project pair install scripts read the namespaced vars.
-    for p in doc.get("projects", []):
+    projects, _ = flatten_projects(doc)   # validated already — errors would have exited
+    for p in projects:
         safe = re.sub(r"[^A-Za-z0-9]", "_", p["name"]).upper()
-        lines.append(f"# project: {p['name']} (tier: {p['tier']})")
+        tag = " (shared VM-Xb pool)" if p.get("pooled") else ""
+        lines.append(f"# project: {p['name']} (tier: {p['tier']}){tag}")
         lines.append(f"PROJECT_{safe}_VMID_XA={p['vmid_xa']}")
         lines.append(f"PROJECT_{safe}_IP_XA={p['ip_xa']}")
         lines.append(f"PROJECT_{safe}_VMID_XB={p['vmid_xb']}")
         lines.append(f"PROJECT_{safe}_IP_XB={p['ip_xb']}")
+        if p.get("allow_cidrs"):
+            lines.append(f"PROJECT_{safe}_ALLOW_CIDRS={','.join(p['allow_cidrs'])}")
         lines.append("")
     # Container engine: podman = ROOTLESS Podman on the EXECUTION VM only;
     # every other VM is Docker (see decision-log.md). The install scripts
@@ -177,7 +258,8 @@ def render_hosts_env(doc) -> str:
               f"ROSTER_REF={g['repos'].get('roster_ref', '')}",
               f"WIKI_REPO={g['repos']['wiki']}",
               f"DEMO_REPO={g['repos']['demo']}", f"MODEL_PROVIDER={doc['model']['provider']}",
-              f"MODEL_DEFAULT={doc['model']['default_model']}"]
+              f"MODEL_DEFAULT={doc['model']['default_model']}",
+              *_model_access_lines(doc)]
     return "\n".join(lines) + "\n"
 
 
@@ -187,6 +269,7 @@ def render_project_hosts_env(doc, project) -> str:
     full contract). Derived from inputs.yaml, never hand-edited."""
     safe = re.sub(r"[^A-Za-z0-9]", "_", project["name"]).lower()
     c, g = doc["config"], doc["github"]
+    ports = _project_ports(project, doc)
     lines = [
         "# hosts.env — GENERATED by render-inputs.py from inputs.yaml. Do not hand-edit;",
         f"# project: {project['name']} (tier: {project['tier']})",
@@ -208,9 +291,17 @@ def render_project_hosts_env(doc, project) -> str:
         "INFISICAL_TOKEN_FILE=deploy-v2/project/.infisical-token",
         "",
         f"ENGINE={c['engine']}",
-        f"PORT_PIPELINE_GATEWAY={doc['ports']['pipeline_gateway']}",
-        f"PORT_COS_BACKEND={doc['ports']['cos_backend']}",
-        f"GATEWAY_ALLOW_CIDR=192.0.2.0/24",
+        # Per-project ports: overrides win; estate-wide ports block is the
+        # default. Each Xa front is deployable with distinct ports — required
+        # when several fronts share ONE VM-Xb (shared pool).
+        f"PORT_PIPELINE_GATEWAY={ports['pipeline_gateway']}",
+        f"PORT_COS_BACKEND={ports['cos_backend']}",
+        f"PORT_BROKER_AMQP={ports['broker_amqp']}",
+        f"PORT_TEMPORAL={ports['temporal']}",
+        f"PORT_BROKER_MGMT={ports['broker_mgmt']}",
+        # Firewall allow-list: one or more CIDRs (comma-separated when more
+        # than one) that may reach the pair's published ports.
+        f"GATEWAY_ALLOW_CIDR={','.join(project.get('allow_cidrs') or ['192.0.2.0/24'])}",
         f"EA_NET=172.18.0.0/16",
         f"PODMAN_ALIAS=192.0.2.15",
         f"IMAGE_TAG=1.0.0",
@@ -222,6 +313,7 @@ def render_project_hosts_env(doc, project) -> str:
         f"DEMO_REPO={g['repos']['demo']}",
         f"MODEL_PROVIDER={doc['model']['provider']}",
         f"MODEL_DEFAULT={doc['model']['default_model']}",
+        *_model_access_lines(doc),
     ]
     return "\n".join(lines) + "\n"
 
@@ -280,7 +372,9 @@ def main() -> int:
         # the active file at any listed project before running the pair.
         proj_dir = HERE / "project"
         proj_dir.mkdir(parents=True, exist_ok=True)
-        projects = doc.get("projects", [])
+        # Flattened view: a shared VM-Xb pool renders one hosts.env per Xa
+        # front (named <pool>-<xa>), all pointing at the pool's shared VM-Xb.
+        projects = flatten_projects(doc)[0]
         for p in projects:
             sname = re.sub(r"[^A-Za-z0-9]", "_", p["name"]).lower()
             pf = proj_dir / f"hosts.env.{sname}"

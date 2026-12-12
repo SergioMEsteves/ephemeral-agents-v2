@@ -29,7 +29,7 @@ manager does not already enforce.
 | D3 | CoS runtime | The CoS is a **Hermes profile on the VM-Xa gateway** (long-lived Hermes Agent instance, CoS persona), not a hand-rolled service imitating one. |
 | D4 | Project source of truth | The **git repository the VM-Xa agent works from** — not the desktop. The desktop holds no project state. |
 | D5 | Desktop role | Thin window: converse, research (thinking layer), consolidate, hand off, receive results. The desktop MAY upload files/data into the VM-Xa session; it never holds project context. |
-| D6 | Multi-project | One project = one VM-Xa = one gateway = one resident CoS. The desktop registers N gateways (one per project) simultaneously; projects are isolated by default (separate CoS instance, memory, sessions). No shared CoS across projects. |
+| D6 | Multi-project | One project = one VM-Xa = one gateway = one resident CoS. The desktop registers N gateways (one per project) simultaneously; projects are isolated by default (separate CoS instance, memory, sessions). No shared CoS across projects. **SUPERSEDED (2026-12-12): the CoS-granularity question is re-decided in D6-REV2 / ADR-0009–0010** — a project owns one shared VM-Xb pool; domains are the scaling unit; one CoS may cover all domains (`cos_scope: single`) or one CoS per domain (`per-domain`). This row remains as the dated history of the M1 decision. |
 | D7 | CoS management model | The CoS operates as a manager of people: (a) selects the best-fit agent from the roster for each task; (b) maintains a working backlog in its own session state and decides order and parallelism; (c) handles change requests arriving mid-flight; (d) escalates to the owner with exact, clear questions when its judgment is insufficient — ask-or-proceed, never guess-and-fire. |
 | D8 | Prioritization | The CoS **declares** priority in the work package (new optional `priority` field in message-v1); the **manager validates and applies** it; RabbitMQ per-message priority and/or Temporal task-queue priority enforces pickup order. The CoS never touches the broker. *OQ1 closed (owner, 2026-11-10):* the encoding is **coarse — `high` / `normal` / `low`** (an enum; out-of-range values are rejected outright). Rationale: the declarer is an LLM — a 1–10 scale would carry precision the judgment source doesn't have; three levels survive judgment, make declare-everything-high visible and auditable, and map cleanly onto RabbitMQ `x-max-priority` / Temporal priorities. Finer ordering stays in the CoS's own backlog sequence and submission timing — where fine-grained ordering belongs (judgment, applied through submission order). |
 | D9 | Parallelism | Independent packages are submitted concurrently and run in parallel (pipeline already supports this). Dependent packages are held by the CoS until the upstream report returns. |
@@ -94,6 +94,12 @@ build must pass assertion 6):
    m3.env source, value never displayed) + `MODEL_DEFAULT:
    z-ai/glm-5.3-flash`; the proxy-perimeter property is suspended for the
    CoS until re-centralized, tracked for the A+/hardening pass.
+   **Superseded (2026-12-12, ADR-0013):** the provider is configuration
+   (openrouter is the default mode, not the architecture), the
+   `OPENROUTER_API_KEY` naming is one instance of the general
+   `provider_key_path` mechanism, and the standing privacy rule applies —
+   provider keys are never persisted in the repo (env files / Infisical
+   only, referenced by path).
 2. **Gateway session token** (inbound, for the desktop connection) — D3/§3.
    Its value is staged twice in the CoS env: `GATEWAY_SESSION_TOKEN` and
    `HERMES_DASHBOARD_SESSION_TOKEN` (the bundled session-token provider that

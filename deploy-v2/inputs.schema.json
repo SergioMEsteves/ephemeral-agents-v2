@@ -36,17 +36,59 @@
       "minItems": 1,
       "uniqueItems": true,
       "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": ["name", "tier", "vmid_xa", "ip_xa", "vmid_xb", "ip_xb"],
-        "properties": {
-          "name": {"type": "string", "pattern": "^[a-z0-9-]+$"},
-          "tier": {"enum": ["xlg", "xsm"]},
-          "vmid_xa": {"type": "integer", "minimum": 100, "maximum": 999999999},
-          "ip_xa": {"type": "string", "format": "ipv4"},
-          "vmid_xb": {"type": "integer", "minimum": 100, "maximum": 999999999},
-          "ip_xb": {"type": "string", "format": "ipv4"}
-        }
+        "oneOf": [
+          {
+            "title": "Dedicated pair — one (VM-Xa, VM-Xb) pair per project (D6-REV)",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "tier", "vmid_xa", "ip_xa", "vmid_xb", "ip_xb"],
+            "properties": {
+              "name": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+              "tier": {"enum": ["xlg", "xsm"]},
+              "vmid_xa": {"type": "integer", "minimum": 100, "maximum": 999999999},
+              "ip_xa": {"type": "string", "format": "ipv4"},
+              "vmid_xb": {"type": "integer", "minimum": 100, "maximum": 999999999},
+              "ip_xb": {"type": "string", "format": "ipv4"},
+              "allow_cidrs": {"$ref": "#/$defs/cidr_list"},
+              "ports": {"$ref": "#/$defs/project_ports"}
+            }
+          },
+          {
+            "title": "Shared pool — N VM-Xa fronts against ONE shared VM-Xb",
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "tier", "pool", "xas"],
+            "properties": {
+              "name": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+              "tier": {"enum": ["xlg", "xsm"]},
+              "pool": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["vmid_xb", "ip_xb"],
+                "properties": {
+                  "vmid_xb": {"type": "integer", "minimum": 100, "maximum": 999999999},
+                  "ip_xb": {"type": "string", "format": "ipv4"}
+                }
+              },
+              "xas": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "vmid_xa", "ip_xa"],
+                  "properties": {
+                    "name": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+                    "vmid_xa": {"type": "integer", "minimum": 100, "maximum": 999999999},
+                    "ip_xa": {"type": "string", "format": "ipv4"},
+                    "allow_cidrs": {"$ref": "#/$defs/cidr_list"},
+                    "ports": {"$ref": "#/$defs/project_ports"}
+                  }
+                }
+              }
+            }
+          }
+        ]
       }
     },
     "ssh": {
@@ -87,7 +129,22 @@
       "properties": {
         "provider": {"type": "string", "minLength": 1},
         "default_model": {"type": "string", "minLength": 1},
-        "provider_key_path": {"type": "string", "minLength": 1}
+        "provider_key_path": {"type": "string", "minLength": 1},
+        "provider_access": {
+          "description": "How the llm-proxy talks to the provider (provider-agnostic platform: OpenRouter is one choice among many). The key itself is NEVER here — provider_key_path points at it on disk.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode"],
+          "properties": {
+            "mode": {
+              "enum": ["openrouter", "openai-compatible", "anthropic"],
+              "description": "openrouter = Authorization bearer + optional HTTP-Referer/X-Title (default upstream https://openrouter.ai); openai-compatible = plain bearer, arbitrary base URL (OpenAI, Groq, Together, local vLLM/Ollama) — upstream_url required; anthropic = x-api-key + anthropic-version (default upstream https://api.anthropic.com)."
+            },
+            "upstream_url": {"type": "string", "minLength": 1},
+            "referer": {"type": "string"},
+            "title": {"type": "string"}
+          }
+        }
       }
     },
     "embedding": {
@@ -120,6 +177,26 @@
         "pipeline_gateway": {"type": "integer", "minimum": 1024, "maximum": 65535},
         "cos_backend": {"type": "integer", "minimum": 1024, "maximum": 65535},
         "registry": {"type": "integer", "minimum": 1024, "maximum": 65535},
+        "broker_mgmt": {"type": "integer", "minimum": 1024, "maximum": 65535}
+      }
+    }
+  },
+  "$defs": {
+    "cidr_list": {
+      "description": "Firewall allow-list: one or more CIDRs/IPs the published ports accept traffic from. Comma or whitespace separated when rendered.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"type": "string", "pattern": "^[0-9a-fA-F.:]+/[0-9]{1,2}$"}
+    },
+    "project_ports": {
+      "description": "Optional per-project host-port overrides (defaults come from the estate-wide ports block). Needed when several Xa fronts share ONE VM-Xb: each pair's Xb-side ports must differ.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "pipeline_gateway": {"type": "integer", "minimum": 1024, "maximum": 65535},
+        "cos_backend": {"type": "integer", "minimum": 1024, "maximum": 65535},
+        "broker_amqp": {"type": "integer", "minimum": 1024, "maximum": 65535},
+        "temporal": {"type": "integer", "minimum": 1024, "maximum": 65535},
         "broker_mgmt": {"type": "integer", "minimum": 1024, "maximum": 65535}
       }
     }

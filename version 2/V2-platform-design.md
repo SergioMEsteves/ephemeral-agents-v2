@@ -369,6 +369,13 @@ the shared memory VM) is named when the first second project arrives;
 per-project gateway token lifecycle is stated then. Single-project M1 is
 unaffected.
 
+> **Superseded note (2026-12-12, D6-REV2 / ADR-0009–0012):** the identity
+> rule is now domain-based — a project owns ONE shared VM-Xb execution
+> pool; a domain is one VM-Xa CoS + gateway + HITL client; N domains share
+> the pool. `cos_scope: single | per-domain` is declared in project.yaml;
+> Hindsight/Infisical scoping and UFW allow-lists extend per domain. The
+> paragraph above remains the dated history of the earlier decision.
+
 ### 9.5 Build-phase file-level impact inventory (owner directive)
 
 **Before the first V2 milestone runs**, the build phase opens with a

@@ -61,7 +61,7 @@ func TestComputeTTLS(t *testing.T) {
 func TestComposeTaskMessageSchemaConformance(t *testing.T) {
 	msg, err := ComposeTaskMessage(testReq(), testAgent(),
 		"https://github.com/owner/agent-roster.git",
-		"https://github.com/owner/project.git", "desktop-engineer", 60, 100)
+		"https://github.com/owner/project.git", "desktop-engineer", "ea-tasks.response.domain-a", 60, 100)
 	if err != nil {
 		t.Fatalf("ComposeTaskMessage: %v", err)
 	}
@@ -98,28 +98,115 @@ func TestComposeTaskMessageSchemaConformance(t *testing.T) {
 			t.Errorf("wire format missing %q: %s", k, b)
 		}
 	}
-	if len(probe) != 6 {
-		t.Errorf("wire format has %d keys, want exactly the 6 schema properties: %s", len(probe), b)
+	if len(probe) != 7 {
+		t.Errorf("wire format has %d keys, want exactly the 7 schema properties (incl. reply_to): %s", len(probe), b)
+	}
+	if probe["reply_to"] != "ea-tasks.response.domain-a" {
+		t.Errorf("reply_to not stamped on the outbound message: %s", b)
 	}
 	// unique task_ids across compositions (idempotency key)
-	msg2, _ := ComposeTaskMessage(testReq(), testAgent(), "r", "rt", "rq", 1, 1)
+	msg2, _ := ComposeTaskMessage(testReq(), testAgent(), "r", "rt", "rq", "", 1, 1)
 	if msg2.TaskID == msg.TaskID {
 		t.Error("two compositions produced the same task_id")
 	}
 }
 
 func TestComposeTaskMessageRejections(t *testing.T) {
-	if _, err := ComposeTaskMessage(testReq(), AgentIndexEntry{Role: "dev"}, "repo", "rt", "rq", 1, 1); err == nil {
+	if _, err := ComposeTaskMessage(testReq(), AgentIndexEntry{Role: "dev"}, "repo", "rt", "rq", "", 1, 1); err == nil {
 		t.Error("entry without folder accepted")
 	}
-	if _, err := ComposeTaskMessage(testReq(), testAgent(), "", "rt", "rq", 1, 1); err == nil {
+	if _, err := ComposeTaskMessage(testReq(), testAgent(), "", "rt", "rq", "", 1, 1); err == nil {
 		t.Error("empty catalog repo accepted")
 	}
-	if _, err := ComposeTaskMessage(testReq(), testAgent(), "repo", "", "rq", 1, 1); err == nil {
+	if _, err := ComposeTaskMessage(testReq(), testAgent(), "repo", "", "rq", "", 1, 1); err == nil {
 		t.Error("empty repo_target accepted")
 	}
-	if _, err := ComposeTaskMessage(testReq(), testAgent(), "repo", "rt", "", 1, 1); err == nil {
+	if _, err := ComposeTaskMessage(testReq(), testAgent(), "repo", "rt", "", "", 1, 1); err == nil {
 		t.Error("empty requester accepted")
+	}
+}
+
+// --- reply_to: present stamps the manager's queue; absent stays absent ------
+
+func TestReplyToStampedAndOmitted(t *testing.T) {
+	msg, err := ComposeTaskMessage(testReq(), testAgent(), "repo", "rt", "rq", "ea-tasks.response.domain-b", 1, 1)
+	if err != nil {
+		t.Fatalf("ComposeTaskMessage: %v", err)
+	}
+	if msg.ReplyTo != "ea-tasks.response.domain-b" {
+		t.Errorf("reply_to = %q, want the publishing manager's queue", msg.ReplyTo)
+	}
+	b, err := msg.MarshalStrict()
+	if err != nil {
+		t.Fatalf("MarshalStrict: %v", err)
+	}
+	if !strings.Contains(string(b), `"reply_to":"ea-tasks.response.domain-b"`) {
+		t.Errorf("marshaled message missing reply_to: %s", b)
+	}
+	// Absent reply_to (legacy manager): the field must not leak onto the wire
+	// so old lifecycle publishers fall back to the shared queue.
+	legacy, err := ComposeTaskMessage(testReq(), testAgent(), "repo", "rt", "rq", "", 1, 1)
+	if err != nil {
+		t.Fatalf("ComposeTaskMessage legacy: %v", err)
+	}
+	b, err = legacy.MarshalStrict()
+	if err != nil {
+		t.Fatalf("MarshalStrict legacy: %v", err)
+	}
+	if strings.Contains(string(b), "reply_to") {
+		t.Errorf("absent reply_to leaked onto the wire (omitempty): %s", b)
+	}
+}
+
+// --- per-domain response queue derivation (wrong-queue isolation) -----------
+
+func TestResponseQueueNameDerivation(t *testing.T) {
+	cases := []struct{ env, id, want string }{
+		{"", "", DefaultResponseQueue},                       // legacy default
+		{"", "domain-a", DefaultResponseQueue + ".domain-a"}, // per-domain
+		{"", "domain-b", DefaultResponseQueue + ".domain-b"}, // distinct per manager
+		{"custom-queue", "domain-a", "custom-queue"},         // explicit RESPONSE_QUEUE wins
+		{"custom-queue", "", "custom-queue"},                 // explicit with no id
+	}
+	for _, tc := range cases {
+		if got := ResponseQueueName(tc.env, tc.id); got != tc.want {
+			t.Errorf("ResponseQueueName(%q,%q) = %q, want %q", tc.env, tc.id, got, tc.want)
+		}
+	}
+	if ResponseQueueName("", "domain-a") == ResponseQueueName("", "domain-b") {
+		t.Error("two managers with different MANAGER_ID derived the same response queue — no isolation")
+	}
+}
+
+// --- per-request repo_target allow-list (Change 2) --------------------------
+
+func TestValidateRepoTarget(t *testing.T) {
+	static := "repos/primary"
+	none := map[string]bool{}
+	listed := ParseRepoTargetAllowlist(" repos/docs , repos/infra ,")
+
+	// Absent per-request target → static fallback, always allowed.
+	if err := ValidateRepoTarget("", static, none); err != nil {
+		t.Errorf("empty target must fall back to static, got %v", err)
+	}
+	// Static target always permitted.
+	if err := ValidateRepoTarget(static, static, none); err != nil {
+		t.Errorf("static target rejected: %v", err)
+	}
+	// Empty allow-list: only the static target is permitted.
+	if err := ValidateRepoTarget("repos/docs", static, none); err == nil {
+		t.Error("non-allowlisted target accepted with empty allow-list")
+	}
+	// Non-empty allow-list: listed targets pass, unlisted fail.
+	if err := ValidateRepoTarget("repos/docs", static, listed); err != nil {
+		t.Errorf("allow-listed target rejected: %v", err)
+	}
+	if err := ValidateRepoTarget("repos/other", static, listed); err == nil {
+		t.Error("unlisted target accepted despite non-empty allow-list")
+	}
+	// Parse hygiene.
+	if listed["repos/docs"] == false || listed["repos/infra"] == false || listed[""] == true {
+		t.Errorf("ParseRepoTargetAllowlist mishandled entries: %v", listed)
 	}
 }
 

@@ -48,7 +48,7 @@ func TestPriorityPassThrough(t *testing.T) {
 		Role: "backend engineer", Folder: "ephemeral-org/eph-backend-engineer",
 		SpecRef: "ephemeral-org/eph-backend-engineer/behavioral-spec.md"}
 	msg, err := ComposeTaskMessage(req, agent, "https://example.test/roster",
-		"repo", "owner", 45, 900)
+		"repo", "owner", "ea-tasks.response.m1", 45, 900)
 	if err != nil {
 		t.Fatalf("ComposeTaskMessage with priority: %v", err)
 	}
@@ -56,7 +56,7 @@ func TestPriorityPassThrough(t *testing.T) {
 		t.Errorf("priority not passed through: %q", msg.Priority)
 	}
 	if _, err := ComposeTaskMessage(TaskRequest{Priority: "urgent"},
-		agent, "u", "r", "o", 45, 900); err == nil {
+		agent, "u", "r", "o", "", 45, 900); err == nil {
 		t.Error("out-of-range priority accepted at compose time")
 	}
 }
@@ -123,7 +123,8 @@ func TestMarshalStrictAllowsM1Fields(t *testing.T) {
 	h := ApprovalHash("s")
 	msg := TaskMessage{TaskID: "44444444-4444-4444-8444-444444444444",
 		AgentRef: "r#f", BehavioralSpec: "s", RepoTarget: "rt",
-		Requester: "o", Priority: "low", ApprovalHash: h}
+		Requester: "o", Priority: "low", ApprovalHash: h,
+		ReplyTo: "ea-tasks.response.m1"}
 	b, err := msg.MarshalStrict()
 	if err != nil {
 		t.Fatalf("MarshalStrict with M1 fields: %v", err)

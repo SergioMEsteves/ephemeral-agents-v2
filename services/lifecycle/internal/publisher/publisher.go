@@ -29,8 +29,20 @@ import (
 	"github.com/ephemeral-agents/ea/services/lifecycle/internal/taskconfig"
 )
 
-// QueueName is the response queue; also the routing key on the default exchange.
+// QueueName is the legacy shared response queue; also the routing key on the
+// default exchange. Messages carrying reply_to (multi-domain routing) are
+// routed to that queue instead; an absent reply_to falls back here so a
+// mixed-version fleet keeps working.
 const QueueName = "ea-tasks.response"
+
+// ResolveQueue picks the response queue for a message: reply_to when present,
+// the legacy shared queue otherwise.
+func ResolveQueue(replyTo string) string {
+	if replyTo != "" {
+		return replyTo
+	}
+	return QueueName
+}
 
 // AMQP wraps a lazily-reconnecting connection+channel.
 type AMQP struct {
@@ -38,9 +50,12 @@ type AMQP struct {
 	mu   sync.Mutex
 	conn *amqp.Connection
 	ch   *amqp.Channel
+	// declared tracks queues this publisher has declared on the current
+	// connection (per-manager reply_to queues are declared on first use).
+	declared map[string]bool
 }
 
-func New(url string) *AMQP { return &AMQP{url: url} }
+func New(url string) *AMQP { return &AMQP{url: url, declared: map[string]bool{}} }
 
 func (p *AMQP) channel() (*amqp.Channel, error) {
 	p.mu.Lock()
@@ -49,6 +64,7 @@ func (p *AMQP) channel() (*amqp.Channel, error) {
 		return p.ch, nil
 	}
 	p.ch, p.conn = nil, nil
+	p.declared = map[string]bool{} // fresh connection: queues need re-declaring
 	conn, err := amqp.Dial(p.url)
 	if err != nil {
 		return nil, fmt.Errorf("rabbitmq dial: %w", err)
@@ -58,30 +74,46 @@ func (p *AMQP) channel() (*amqp.Channel, error) {
 		_ = conn.Close()
 		return nil, err
 	}
-	// Declare idempotently (M0 owns topology; this keeps publish self-healing).
-	// durable=true matches M0 §3's declaration — a durability mismatch would
-	// make this re-declare fail with a PRECONDITION_FAILED channel error.
-	if _, err := ch.QueueDeclare(QueueName, true, false, false, false, nil); err != nil {
-		_ = conn.Close()
-		return nil, err
-	}
 	p.conn, p.ch = conn, ch
 	return ch, nil
 }
 
-// PublishResponse sends the correlated response on the default exchange.
-func (p *AMQP) PublishResponse(ctx context.Context, r taskconfig.Response) error {
+// ensureQueue declares the response queue idempotently on first use per
+// connection (M0 owns topology; this keeps publish self-healing). durable=true
+// matches M0 §3's declaration — a durability mismatch would make this
+// re-declare fail with a PRECONDITION_FAILED channel error.
+func (p *AMQP) ensureQueue(ch *amqp.Channel, queue string) error {
+	if p.declared[queue] {
+		return nil
+	}
+	if _, err := ch.QueueDeclare(queue, true, false, false, false, nil); err != nil {
+		return err
+	}
+	p.declared[queue] = true
+	return nil
+}
+
+// PublishResponse sends the correlated response on the default exchange,
+// routed to replyTo (the publishing manager's response queue) when present,
+// the legacy shared queue otherwise (backward compatibility).
+func (p *AMQP) PublishResponse(ctx context.Context, r taskconfig.Response, replyTo string) error {
 	body, err := marshal(r)
 	if err != nil {
 		return err
 	}
+	queue := ResolveQueue(replyTo)
 	ch, err := p.channel()
 	if err != nil {
 		return err
 	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if err := p.ensureQueue(ch, queue); err != nil {
+		return err
+	}
 	pctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	return ch.PublishWithContext(pctx, "" /* default exchange */, QueueName, false, false,
+	return ch.PublishWithContext(pctx, "" /* default exchange */, queue, false, false,
 		amqp.Publishing{ContentType: "application/json", Body: body})
 }
 

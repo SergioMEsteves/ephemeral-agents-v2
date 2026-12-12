@@ -28,7 +28,9 @@ services:
     container_name: ea-${PROJECT_NAME}-manager
     image: "ea/manager:${IMAGE_TAG}"
     environment:
-      RABBITMQ_URL: "amqp://ea:${RABBITMQ_PASS:?vault-read RABBITMQ_PASS}@${BROKER_HOST:?vault-read IP_XB}:5672"
+      # Broker port is per-pair overridable (multi-Xa on one shared VM-Xb:
+      # each pair's AMQP host port may differ).
+      RABBITMQ_URL: "amqp://ea:${RABBITMQ_PASS:?vault-read RABBITMQ_PASS}@${BROKER_HOST:?vault-read IP_XB}:${PORT_BROKER_AMQP:-5672}"
       AGENT_LIST_REPO: "${AGENT_LIST_REPO:?vault-read ROSTER_REPO}"
       GITHUB_READ_TOKEN: "${AGENT_LIST_READ_TOKEN}"   # App installation token — read-only, per-project scope
       EA_TASKS_QUEUE: "ea-tasks"                      # queue-direct publish (default exchange)
@@ -54,11 +56,17 @@ services:
     ports:
       - "${PORT_COS_BACKEND:-8084}:8080"   # the desktop's named remote connection (8083 is the gateway)
     environment:
-      MODEL_API_BASE: "http://${IP_XB}:9999"
+      # llm-proxy on the (possibly shared) VM-Xb; the port is per-Xa
+      # overridable via PORT_LLM_PROXY (multi-Xa: one shared Xb can serve
+      # one provider-facing proxy for all fronts — or dedicated ones).
+      MODEL_API_BASE: "http://${IP_XB}:${PORT_LLM_PROXY:-9999}"
       MODEL_API_TOKEN: "${LLM_PROXY_COS_TOKEN:?vault-read LLM_PROXY_COS_TOKEN}"
+      # PROVIDER_API_KEY is the provider-agnostic name; OPENROUTER_API_KEY is
+      # the legacy alias kept for the existing CoS profile contract.
+      PROVIDER_API_KEY: "${PROVIDER_API_KEY:-${OPENROUTER_API_KEY:-}}"
       OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:?vault-read OPENROUTER_API_KEY}"
       MODEL_DEFAULT: "${MODEL_DEFAULT:?source m0/hosts.env}"
-      ANTHROPIC_BASE_URL: "http://${IP_XB}:9999"
+      ANTHROPIC_BASE_URL: "http://${IP_XB}:${PORT_LLM_PROXY:-9999}"
       ANTHROPIC_API_KEY: "${LLM_PROXY_COS_TOKEN}"
       GATEWAY_SESSION_TOKEN: "${COS_SESSION_TOKEN:?vault-read COS_SESSION_TOKEN}"
       HERMES_DASHBOARD_SESSION_TOKEN: "${COS_SESSION_TOKEN}"   # same value — the bundled session-token provider's public-bind key

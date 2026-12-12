@@ -3,7 +3,11 @@
 # project/xa — FRONT-OF-HOUSE role install (final-era state, not a replay)
 # =============================================================================
 # ADR-0004 D-deploy-roles / D6-REV: one project = one (VM-Xa, VM-Xb) pair;
-# this script produces the pair's front-of-house FINAL-era state directly:
+# MULTI-XA: every Xa is independently deployable — the compose project,
+# container names, and stage dir are PROJECT_NAME-derived, and every port is
+# env-overridable per Xa, so N Xa fronts (each its own project/domain name)
+# can run against ONE shared VM-Xb without colliding.
+# This script produces the pair's front-of-house FINAL-era state directly:
 #   gateway + manager (Go) + CoS profile service on the project's VM-Xa,
 #   compose project + container names derived from PROJECT_NAME (hosts.env),
 #   every credential staged as a DERIVED ARTIFACT of an Infisical vault read
@@ -27,7 +31,10 @@
 #   IMAGE_TAG
 # Vault keys read (per-project Infisical scope):
 #   RABBITMQ_PASS, AGENT_LIST_READ_TOKEN, LLM_PROXY_COS_TOKEN, COS_SESSION_TOKEN,
-#   COS_API_TOKEN, HINDSIGHT_WRITE_TOKEN, OPENROUTER_API_KEY
+#   COS_API_TOKEN, HINDSIGHT_WRITE_TOKEN, PROVIDER_API_KEY
+#     (PROVIDER_API_KEY is the provider-agnostic key; estates minted before
+#      that change keep it under the legacy name OPENROUTER_API_KEY — read
+#      as a fallback, never renamed silently)
 #
 # Read-only outside deploy-v2/project/**. RFC 5737 IPs only in tracked files.
 # =============================================================================
@@ -99,6 +106,18 @@ vault_get() {
   [ -n "$val" ] || die "vault returned an empty value for '$key' — mint it in the $PROJECT_NAME scope first"
   printf '%s' "$val"
 }
+# vault_get_soft KEY — like vault_get but returns empty on ANY failure
+# (used for keys with a legacy alias; never for load-bearing secrets).
+vault_get_soft() {
+  local key="$1" token=""
+  token="${INFISICAL_TOKEN:-}"
+  if [ -z "$token" ] && [ -n "${INFISICAL_TOKEN_FILE:-}" ] && [ -r "$INFISICAL_TOKEN_FILE" ]; then
+    token="$(cat "$INFISICAL_TOKEN_FILE")"
+  fi
+  [ -n "$token" ] || return 1
+  printf 'header = "Authorization: Bearer %s"\n' "$token" | curl -sf --max-time 15 -K - \
+    "$VAULT_URL/api/v3/secrets/raw/$key?workspaceId=$INFISICAL_PROJECT_ID&environment=$INFISICAL_ENVIRONMENT" 2>/dev/null
+}
 
 # ---------------------------------------------------------------- assets
 check_assets() {
@@ -162,7 +181,7 @@ stage_assets() {
 
   # ---- vault-derived .env (merge-never-clobber): staged keys WIN; keys not
   # re-staged are preserved. Every value here is a vault read, not hand truth.
-  local tmp="$PROJ/xa/.env.staged.$$"
+  local tmp="$PROJ/xa/.env.staged.$$" pkey
   umask 077
   {
     printf 'PROJECT_NAME=%s\n' "$PROJECT_NAME"
@@ -170,6 +189,8 @@ stage_assets() {
     printf 'IP_XA=%s\nIP_XB=%s\nIP_HINDSIGHT=%s\n' "$IP_XA" "$IP_XB" "$IP_HINDSIGHT"
     printf 'BROKER_HOST=%s\n' "$IP_XB"
     printf 'PORT_PIPELINE_GATEWAY=%s\nPORT_COS_BACKEND=%s\n' "$PORT_PIPELINE_GATEWAY" "$PORT_COS_BACKEND"
+    # Broker host port on the (possibly shared) VM-Xb — per-Xa overridable.
+    printf 'PORT_BROKER_AMQP=%s\nPORT_LLM_PROXY=%s\n' "${PORT_BROKER_AMQP:-5672}" "${PORT_LLM_PROXY:-9999}"
     printf 'AGENT_LIST_REPO=https://github.com/%s/%s.git\n' "${GITHUB_ORG:-arvisdev}" "${ROSTER_REPO:-arvisdev/agent-roster}"
     printf 'ROSTER_REF=%s\n' "${ROSTER_REF:-}"
     printf 'DEMO_REPO=%s\n' "${DEMO_REPO:?DEMO_REPO not set in hosts.env}"
@@ -180,7 +201,13 @@ stage_assets() {
     printf 'COS_SESSION_TOKEN=%s\n' "$(vault_get COS_SESSION_TOKEN)"
     printf 'COS_API_TOKEN=%s\n' "$(vault_get COS_API_TOKEN)"
     printf 'HINDSIGHT_WRITE_TOKEN=%s\n' "$(vault_get HINDSIGHT_WRITE_TOKEN)"
-    printf 'OPENROUTER_API_KEY=%s\n' "$(vault_get OPENROUTER_API_KEY)"
+    # Provider-agnostic key staging: PROVIDER_API_KEY is the platform-neutral
+    # name. Estates minted before the provider-agnostic change hold the key
+    # under the legacy OpenRouter-era name — fall back so both layouts work.
+    # The VALUE goes into the 0600 staged .env only; it is never in git.
+    pkey="$(vault_get_soft PROVIDER_API_KEY || true)"
+    [ -n "$pkey" ] || pkey="$(vault_get OPENROUTER_API_KEY)"
+    printf 'PROVIDER_API_KEY=%s\nOPENROUTER_API_KEY=%s\n' "$pkey" "$pkey"
   } > "$tmp"
   scp -q "$tmp" "$VM_XA:$STAGE_DIR/.env.staged" && rm -f "$tmp"
   ssh "$VM_XA" "cd $STAGE_DIR && umask 077 && \
@@ -195,12 +222,18 @@ bring_up() {
   if [ "$CHECK_ONLY" = "1" ]; then return 0; fi
   ssh "$VM_XA" "cd $STAGE_DIR && docker compose up -d"
   if ssh "$VM_XA" "sudo -n ufw status 2>/dev/null | grep -q 'Status: active'"; then
-    local cidr="${GATEWAY_ALLOW_CIDR:-}"
-    if [ -n "$cidr" ]; then
-      ssh "$VM_XA" "sudo -n ufw allow from $cidr to any port $PORT_PIPELINE_GATEWAY proto tcp \
-        && sudo -n ufw allow from $cidr to any port $PORT_COS_BACKEND proto tcp" \
-        || die "ufw rules failed on $VM_XA"
-      ok "§3   UFW: $PORT_PIPELINE_GATEWAY (gateway) + $PORT_COS_BACKEND (CoS) open from $cidr"
+    # GATEWAY_ALLOW_CIDR accepts ONE CIDR or a comma/space-separated LIST —
+    # multi-Xa estates name every source allowed to reach this Xa's ports.
+    local cidr entries
+    entries="$(printf '%s' "${GATEWAY_ALLOW_CIDR:-}" | tr ',[:space:]' '  ')"
+    if [ -n "$entries" ]; then
+      local rc=0
+      for cidr in $entries; do
+        ssh "$VM_XA" "sudo -n ufw allow from $cidr to any port $PORT_PIPELINE_GATEWAY proto tcp \
+          && sudo -n ufw allow from $cidr to any port $PORT_COS_BACKEND proto tcp" || rc=1
+      done
+      [ "$rc" = "0" ] || die "ufw rules failed on $VM_XA"
+      ok "§3   UFW: $PORT_PIPELINE_GATEWAY (gateway) + $PORT_COS_BACKEND (CoS) open from: $(printf '%s' "$entries" | tr ' ' ',')"
     else
       warn "§3   GATEWAY_ALLOW_CIDR unset — UFW openings skipped"
     fi
@@ -230,9 +263,12 @@ smoke_cos() {
   [ "$health" = "healthy" ] || die "smoke: $container health=$health (want healthy)"
   ssh "$VM_XA" "docker inspect $container --format '{{range .Config.Env}}{{println .}}{{end}}'" > "$EVIDENCE/cos-env.txt"
   # vault-sourced credentials present in the running container's env
-  for kv in MODEL_API_TOKEN GATEWAY_SESSION_TOKEN GATEWAY_API_TOKEN HINDSIGHT_WRITE_TOKEN OPENROUTER_API_KEY; do
+  for kv in MODEL_API_TOKEN GATEWAY_SESSION_TOKEN GATEWAY_API_TOKEN HINDSIGHT_WRITE_TOKEN; do
     grep -Eq "^$kv=..+" "$EVIDENCE/cos-env.txt" || env_missing+=("$kv")
   done
+  # provider key: PROVIDER_API_KEY or its legacy alias OPENROUTER_API_KEY
+  grep -Eq '^(PROVIDER_API_KEY|OPENROUTER_API_KEY)=..+' "$EVIDENCE/cos-env.txt" \
+    || env_missing+=("PROVIDER_API_KEY")
   [ "${#env_missing[@]}" -eq 0 ] || die "smoke: CoS container missing vault-sourced credentials: ${env_missing[*]}"
   # allow-list: no credential-shaped keys beyond the allow-list may appear
   for kv in GITHUB_TOKEN GITHUB_READ_TOKEN RABBITMQ_URL TEMPORAL_ADDRESS REGISTRY; do

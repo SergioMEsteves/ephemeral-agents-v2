@@ -50,13 +50,14 @@ func (f *fakeAPI) Reap(_ context.Context, taskID, _ string) error {
 }
 
 type fakePub struct {
-	got    taskconfig.Response
-	called bool
-	err    error
+	got     taskconfig.Response
+	replyTo string
+	called  bool
+	err     error
 }
 
-func (p *fakePub) PublishResponse(_ context.Context, r taskconfig.Response) error {
-	p.got, p.called = r, true
+func (p *fakePub) PublishResponse(_ context.Context, r taskconfig.Response, replyTo string) error {
+	p.got, p.replyTo, p.called = r, replyTo, true
 	return p.err
 }
 
@@ -68,8 +69,13 @@ var testLog = slog.New(slog.NewTextHandler(io.Discard, nil))
 
 func run(t *testing.T, api *fakeAPI, pub *fakePub) taskconfig.Response {
 	t.Helper()
+	return runCfg(t, api, pub, cfg())
+}
+
+func runCfg(t *testing.T, api *fakeAPI, pub *fakePub, c taskconfig.TaskConfig) taskconfig.Response {
+	t.Helper()
 	a := &Activity{API: api, Publisher: pub, PollEvery: time.Millisecond, Log: testLog}
-	resp, err := a.Execute(context.Background(), cfg())
+	resp, err := a.Execute(context.Background(), c)
 	if err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
@@ -116,6 +122,26 @@ func TestExecute_TTLTimeoutReaps(t *testing.T) {
 		t.Fatalf("want timed-out/ttl, got %s/%s", status, reason)
 	}
 	_ = expired
+}
+
+// reply_to (multi-domain routing) must ride from the TaskConfig to the
+// publisher; empty falls back to the legacy shared queue at the publisher.
+func TestExecute_ReplyToRouted(t *testing.T) {
+	api := &fakeAPI{states: []taskconfig.StatusResponse{{TaskID: "t001", State: "exited", ExitCode: 0}}}
+	pub := &fakePub{}
+	c := cfg()
+	c.ReplyTo = "ea-tasks.response.domain-a"
+	runCfg(t, api, pub, c)
+	if !pub.called || pub.replyTo != "ea-tasks.response.domain-a" {
+		t.Fatalf("reply_to not routed to publisher: called=%v replyTo=%q", pub.called, pub.replyTo)
+	}
+	// Absent reply_to: publisher receives "" (falls back to the shared queue).
+	api = &fakeAPI{states: []taskconfig.StatusResponse{{TaskID: "t001", State: "exited", ExitCode: 0}}}
+	pub = &fakePub{}
+	run(t, api, pub)
+	if pub.replyTo != "" {
+		t.Errorf("empty reply_to must stay empty for backward compatibility, got %q", pub.replyTo)
+	}
 }
 
 func TestExecute_PublishFailureReturnsError(t *testing.T) {

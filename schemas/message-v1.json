@@ -38,6 +38,10 @@
       "enum": ["high", "normal", "low"],
       "description": "OPTIONAL (M1, OQ1/OQ4) - coarse priority enum; the broker queue is declared with x-max-priority and the manager validates + passes the field through (the CoS never talks to the broker directly, D8). Absent = normal broker semantics. Additive-only evolution; field and consumer land in the same gated change."
     },
+    "reply_to": {
+      "type": "string",
+      "description": "OPTIONAL (multi-domain routing) - the publishing manager's own response queue name (default exchange, queue-direct). The lifecycle's publisher routes the response to msg.reply_to when present; absent = the shared ea-tasks.response queue (mixed-version fleet backward compatibility). With per-domain queues the response lands only at the publishing manager's queue instead of relying on task_id filtering across competing consumers."
+    },
     "approval_hash": {
       "type": "string",
       "pattern": "^[0-9a-f]{64}$",

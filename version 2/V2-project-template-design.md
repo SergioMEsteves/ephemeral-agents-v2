@@ -21,7 +21,7 @@ things:
 
 ## 2. Governing constraints (already-decided facts this builds on)
 
-- **One project = one VM-Xa = one gateway = one CoS = one primary repo** (V2-M1 architecture).
+- **One project = one VM-Xa = one gateway = one CoS = one primary repo** (V2-M1 architecture). *(Superseded 2026-12-12, D6-REV2 / ADR-0009–0010: the CoS granularity is now `cos_scope: single | per-domain` in `project.yaml` — under `single` one CoS covers all domains; the pool identity is ADR-0009's.)*
   Multi-repo is a declared exception via a per-project manifest.
 - **The desktop is stateless.** It connects to N agent systems concurrently and therefore holds NO
   project data as a source. The workstation may stage files locally, but staged files are a courier

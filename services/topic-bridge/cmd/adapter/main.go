@@ -44,12 +44,12 @@ import (
 
 // Env var names per the M1 compose block.
 const (
-	envRabbitMQURL   = "RABBITMQ_URL"   // e.g. amqp://ea:***@rabbitmq:5672/
-	envTemporalAddr  = "TEMPORAL_ADDR"  // e.g. temporal:7233
+	envRabbitMQURL   = "RABBITMQ_URL"       // e.g. amqp://ea:***@rabbitmq:5672/
+	envTemporalAddr  = "TEMPORAL_ADDR"      // e.g. temporal:7233
 	envTemporalNS    = "TEMPORAL_NAMESPACE" // optional, default "default"
-	envTasksExchange = "TASKS_EXCHANGE" // agent.tasks
-	envTasksQueue    = "TASKS_QUEUE"    // agent.tasks.durable
-	envDLQQueue      = "DLQ_QUEUE"      // agent.tasks.dlq
+	envTasksExchange = "TASKS_EXCHANGE"     // agent.tasks
+	envTasksQueue    = "TASKS_QUEUE"        // agent.tasks.durable
+	envDLQQueue      = "DLQ_QUEUE"          // agent.tasks.dlq
 )
 
 // TaskWorkflow is the workflow started per valid task message (M1 doc §1 step 4).
@@ -67,9 +67,18 @@ type TaskMessage struct {
 	RepoTarget     string `json:"repo_target"`
 	Requester      string `json:"requester"`
 	TTLS           *int64 `json:"ttl_s,omitempty"`
+	// M1 + multi-domain additive fields (field+consumer land in the same
+	// gated change). ReplyTo is forwarded in the workflow input so the
+	// lifecycle's publisher can route the response to the manager's queue.
+	ReplyTo      string `json:"reply_to,omitempty"`
+	Priority     string `json:"priority,omitempty"`
+	ApprovalHash string `json:"approval_hash,omitempty"`
 }
 
 var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+
+// approvalHashRe mirrors the schema's ^[0-9a-f]{64}$ pattern.
+var approvalHashRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 var requiredStringFields = []struct {
 	name string
@@ -78,10 +87,14 @@ var requiredStringFields = []struct {
 }
 
 // allowedFields mirrors the schema's `properties`; anything else is rejected
-// because the schema says additionalProperties: false.
+// because the schema says additionalProperties: false. Kept in lockstep with
+// schemas/message-v1.json — the stale whitelist (missing the M1 priority /
+// approval_hash and the multi-domain reply_to additive fields) is a
+// correctness bug: valid messages would be DLQ'd.
 var allowedFields = map[string]bool{
 	"task_id": true, "agent_ref": true, "behavioral_spec": true,
 	"repo_target": true, "requester": true, "ttl_s": true,
+	"priority": true, "approval_hash": true, "reply_to": true,
 }
 
 // ValidateTaskMessage validates a raw message body against schemas/message-v1.json
@@ -118,6 +131,37 @@ func ValidateTaskMessage(body []byte) string {
 
 	if !uuidRe.MatchString(m.TaskID) {
 		return fmt.Sprintf("task_id %q is not a valid UUID", m.TaskID)
+	}
+
+	// Additive optional string fields: type-check when present (schema: string).
+	for _, name := range []string{"reply_to", "priority", "approval_hash"} {
+		if v, ok := raw[name]; ok && (len(v) == 0 || string(v) == "null") {
+			return fmt.Sprintf("optional field %q must be a string", name)
+		}
+		if v, ok := raw[name]; ok {
+			var s string
+			if err := json.Unmarshal(v, &s); err != nil {
+				return fmt.Sprintf("field %q must be a string", name)
+			}
+		}
+	}
+	// priority: schema enum high|normal|low.
+	if v, ok := raw["priority"]; ok {
+		var s string
+		_ = json.Unmarshal(v, &s)
+		switch s {
+		case "high", "normal", "low":
+		default:
+			return fmt.Sprintf("priority %q is not one of high|normal|low", s)
+		}
+	}
+	// approval_hash: SHA-256 hex (64 chars).
+	if v, ok := raw["approval_hash"]; ok {
+		var s string
+		_ = json.Unmarshal(v, &s)
+		if !approvalHashRe.MatchString(s) {
+			return fmt.Sprintf("approval_hash %q is not a 64-char lowercase hex string", s)
+		}
 	}
 
 	if v, ok := raw["ttl_s"]; ok {

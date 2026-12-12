@@ -17,6 +17,16 @@
 #                       primary. Multi-repo is a declared exception — a
 #                       submitted work package's repo_target must exist
 #                       here or the manager rejects it deterministically.
+#   domains             the project's work domains — the SCALING UNIT
+#                       (domain-as-scaling-unit ADR direction). Each entry
+#                       is one logical slice of the project's work (e.g.
+#                       payments, billing); the CoS/carrier layout below is
+#                       declared against these, not against the whole repo.
+#   cos_scope           single | per-domain — where this project sits on the
+#                       scaling spectrum (see the cos_scope comment below).
+#   pools               OPTIONAL — shared execution-pool mapping for
+#                       multi-Xa estates (N VM-Xa fronts against ONE shared
+#                       VM-Xb; deploy-v2/inputs.yaml projects pool block).
 #   requirements_standard  OPTIONAL — repo-relative path (under
 #                       standards/) to YOUR organization's requirements
 #                       convention document. The CoS and the spec-producing
@@ -39,6 +49,53 @@ project: <project-name>
 project_type: <project-type>
 isolation_tier: xlg
 max_parallel_agents: 5
+
+# ---------------------------------------------------------------------------
+# DOMAINS + CoS SCOPE — the small-end vs large-end scaling spectrum
+#
+# A domain is the unit of scaling and isolation: work packages are tagged
+# with a domain, and the CoS/carrier layout is declared per domain rather
+# than per project. The spectrum has two ends:
+#
+#   SMALL END — one CoS serves ALL domains (cos_scope: single). One profile,
+#   one board, one gateway connection; domains are just labels on tasks.
+#   Cheapest to run; right for single-team projects.
+#
+#   LARGE END — one CoS PER domain (cos_scope: per-domain). Each domain gets
+#   its own Chief-of-Staff profile, board, and failure domain: a stuck domain
+#   cannot starve its neighbors, and each can scale its parallel-agent budget
+#   independently. Costs N profiles; right when domains are genuinely
+#   independent lines of work.
+#
+# Declare the domains even at the small end — the declaration is what makes
+# moving along the spectrum a CONFIG CHANGE (edit cos_scope), not a redesign.
+domains:
+  # One entry per logical domain of this project's work. Names are stable
+  # identifiers: work packages reference them, and per-domain CoS scoping
+  # keys off them. EXAMPLE: payments, billing, onboarding.
+  - name: <domain-name>
+  # Multi-domain example (uncomment, rename, edit):
+  # - name: <domain-2>
+  # - name: <domain-3>
+
+# single | per-domain — see the spectrum comment above. "single" (the small
+# end) is the default: one CoS, all domains.
+cos_scope: single
+
+# ---------------------------------------------------------------------------
+# POOLS — OPTIONAL; only for multi-Xa estates (several VM-Xa fronts against
+# ONE shared VM-Xb execution pool; declared in deploy-v2/inputs.yaml under
+# projects with the pool + xas shape). Each pool maps domains onto a named
+# shared execution pool so the manager can place work without hardcoding
+# VM addresses. Absent (the default) = every domain runs on the project's
+# own dedicated VM-Xb (the classic one-pair layout).
+#
+# pools:
+#   - name: <pool-name>              # matches the inputs.yaml pool entry
+#     ip_xb: 192.0.2.11              # the SHARED execution VM's address
+#     domains: [<domain-name>, ...]  # which of the domains land on this pool
+#     max_parallel_agents: 5         # OPTIONAL per-pool cap (overrides the
+#                                    # project-level number for this pool)
 
 repos:
   - name: <project-name>

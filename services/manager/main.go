@@ -124,32 +124,34 @@ type server struct {
 }
 
 type config struct {
-	rabbitURL     string
-	catalogRepo   string
-	readToken     string
-	tasksExchange string
-	tasksQueue    string
-	responseQueue string
-	reportsDir    string
-	bootP50S      int64
-	briefEstS     int64
-	repoTarget    string
-	requester     string
-	listen        string
+	rabbitURL           string
+	catalogRepo         string
+	readToken           string
+	tasksExchange       string
+	tasksQueue          string
+	responseQueue       string
+	reportsDir          string
+	bootP50S            int64
+	briefEstS           int64
+	repoTarget          string
+	repoTargetAllowlist string // REPO_TARGET_ALLOWLIST (comma-separated; empty = static only)
+	requester           string
+	listen              string
 }
 
 func loadConfig() config {
 	c := config{
-		rabbitURL:     getenv(EnvRabbitMQURL, "amqp://guest:guest@localhost:5672/"),
-		catalogRepo:   os.Getenv(EnvAgentListRepo),
-		readToken:     os.Getenv(EnvGitHubReadToken),
-		tasksExchange: getenv(EnvTasksExchange, ""),
-		tasksQueue:    getenv(EnvTasksQueue, "ea-tasks"),
-		responseQueue: getenv(EnvResponseQueue, "ea-tasks.response"),
-		reportsDir:    getenv(EnvReportsDir, "/reports"),
-		repoTarget:    os.Getenv(EnvRepoTarget),
-		requester:     getenv(EnvRequester, "desktop-engineer"),
-		listen:        getenv(EnvListen, "0.0.0.0:8086"),
+		rabbitURL:           getenv(EnvRabbitMQURL, "amqp://guest:guest@localhost:5672/"),
+		catalogRepo:         os.Getenv(EnvAgentListRepo),
+		readToken:           os.Getenv(EnvGitHubReadToken),
+		tasksExchange:       getenv(EnvTasksExchange, ""),
+		tasksQueue:          getenv(EnvTasksQueue, "ea-tasks"),
+		responseQueue:       ResponseQueueName(os.Getenv(EnvResponseQueue), os.Getenv(EnvManagerID)),
+		reportsDir:          getenv(EnvReportsDir, "/reports"),
+		repoTarget:          os.Getenv(EnvRepoTarget),
+		repoTargetAllowlist: os.Getenv(EnvRepoTargetAllowlist),
+		requester:           getenv(EnvRequester, "desktop-engineer"),
+		listen:              getenv(EnvListen, "0.0.0.0:8086"),
 	}
 	c.bootP50S = getInt64(EnvBootP50S, DefaultBootP50S)
 	c.briefEstS = getInt64(EnvBriefEstimateS, DefaultBriefEstS)
@@ -323,7 +325,22 @@ func (s *server) handleTask(w http.ResponseWriter, r *http.Request) {
 		spec = spec + "\n\n## Work package (task brief)\n" + strings.TrimSpace(req.TaskBrief) + "\n"
 	}
 	agent.SpecRef = spec // the behavioral spec the manager passes through (content or spec_ref)
-	msg, err := ComposeTaskMessage(req, agent, s.cfg.catalogRepo, s.cfg.repoTarget, s.cfg.requester, s.cfg.bootP50S, est)
+
+	// Per-request repo_target (Change 2): the request may override the static
+	// REPO_TARGET, but only onto an allow-listed repo. Empty allow-list = the
+	// static target is the only permitted value. Rejected with 400.
+	if err := ValidateRepoTarget(req.RepoTarget, s.cfg.repoTarget, ParseRepoTargetAllowlist(s.cfg.repoTargetAllowlist)); err != nil {
+		httpError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	repoTarget := req.RepoTarget
+	if repoTarget == "" {
+		repoTarget = s.cfg.repoTarget
+	}
+	// Change 1: stamp the manager's own response queue as reply_to so the
+	// lifecycle routes the response back to THIS domain manager's queue
+	// (absent reply_to falls back to the shared ea-tasks.response queue).
+	msg, err := ComposeTaskMessage(req, agent, s.cfg.catalogRepo, repoTarget, s.cfg.requester, s.cfg.responseQueue, s.cfg.bootP50S, est)
 	if err != nil {
 		httpError(w, http.StatusInternalServerError, "compose task message: "+err.Error())
 		return

@@ -27,8 +27,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"strings"
 	"regexp"
+	"strings"
 	"time"
 )
 
@@ -44,9 +44,17 @@ const (
 	EnvBootP50S        = "BOOT_P50_S"       // M3 B1 boot-time p50, seconds
 	EnvBriefEstimateS  = "BRIEF_ESTIMATE_S" // default brief estimate, seconds
 	EnvRepoTarget      = "REPO_TARGET"      // project repo the coder writes to
-	EnvRequester       = "REQUESTER"        // who asked (response path)
-	EnvListen          = "LISTEN"           // manager API, default 0.0.0.0:8086
-	EnvStrictCatalog   = "EA_STRICT_CATALOG" // "true": entries without a consumption classification are rejected, not warned (catalog-consumption contract)
+	// EnvRepoTargetAllowlist: comma-separated allow-list of repos a request may
+	// target via its optional per-request repo_target. Empty (default) = only
+	// the static REPO_TARGET is permitted.
+	EnvRepoTargetAllowlist = "REPO_TARGET_ALLOWLIST"
+	// EnvManagerID: per-domain manager identity; when RESPONSE_QUEUE is not
+	// explicitly set, the response queue derives from it so each domain
+	// manager consumes its own queue instead of sharing ea-tasks.response.
+	EnvManagerID     = "MANAGER_ID"
+	EnvRequester     = "REQUESTER"         // who asked (response path)
+	EnvListen        = "LISTEN"            // manager API, default 0.0.0.0:8086
+	EnvStrictCatalog = "EA_STRICT_CATALOG" // "true": entries without a consumption classification are rejected, not warned (catalog-consumption contract)
 )
 
 // Sane defaults for the configurable TTL inputs.
@@ -69,6 +77,11 @@ type TaskMessage struct {
 	// M1 additive fields (field+consumer land in the same gated change):
 	Priority     string `json:"priority,omitempty"`      // OQ1 coarse enum high|normal|low
 	ApprovalHash string `json:"approval_hash,omitempty"` // SHA-256 over behavioral_spec, whitespace-exact (§7.10)
+	// ReplyTo is the publishing manager's own response queue name (multi-domain
+	// routing): the lifecycle's publisher routes the response to it on the
+	// default exchange. Absent = the shared ea-tasks.response queue (backward
+	// compatible with mixed-version fleets).
+	ReplyTo string `json:"reply_to,omitempty"`
 }
 
 // AgentIndexEntry is one row of the agent roster's index.json
@@ -137,8 +150,13 @@ type TaskRequest struct {
 	Title           string `json:"title"`
 	AgentCapability string `json:"agent_capability"`
 	TaskBrief       string `json:"task_brief"`
-	TTLS            int64  `json:"ttl_s,omitempty"` // brief estimate only; manager owns the final value
+	TTLS            int64  `json:"ttl_s,omitempty"`    // brief estimate only; manager owns the final value
 	Priority        string `json:"priority,omitempty"` // OQ1 coarse enum, pass-through with M1
+	// RepoTarget: OPTIONAL per-request override of the manager's static
+	// REPO_TARGET. When present it must be allow-listed (REPO_TARGET_ALLOWLIST;
+	// an empty allow-list permits only the static target) — rejected with 400
+	// otherwise. Absent = the static REPO_TARGET (backward compatible).
+	RepoTarget string `json:"repo_target,omitempty"`
 }
 
 // TaskResponse is what the M2 worker publishes to ea-tasks.response
@@ -183,9 +201,11 @@ func ComputeTTLS(bootP50S, briefEstimate int64) int64 {
 // a fresh task_id (UUID, the single idempotency key), the agent_ref built
 // from the repo location + the agent's folder (Note 1), the behavioral spec,
 // the project repo target, the requester, and the manager-owned ttl_s.
+// replyTo is the publishing manager's own response queue name, stamped as
+// reply_to (multi-domain routing; empty omits the field — backward compat).
 // behaviorSpec is the spec the manager located in the clone (the
 // behavioral-spec.md content, or the index's spec_ref when unreadable).
-func ComposeTaskMessage(req TaskRequest, agent AgentIndexEntry, catalogRepoURL, repoTarget, requester string, bootP50S, briefEstimate int64) (TaskMessage, error) {
+func ComposeTaskMessage(req TaskRequest, agent AgentIndexEntry, catalogRepoURL, repoTarget, requester, replyTo string, bootP50S, briefEstimate int64) (TaskMessage, error) {
 	if agent.Folder == "" {
 		return TaskMessage{}, fmt.Errorf("agent index entry has no folder")
 	}
@@ -210,6 +230,7 @@ func ComposeTaskMessage(req TaskRequest, agent AgentIndexEntry, catalogRepoURL, 
 		Requester:      requester,
 		TTLS:           &ttl,
 		Priority:       req.Priority,
+		ReplyTo:        replyTo,
 	}
 	return msg, msg.Validate()
 }
@@ -255,6 +276,7 @@ func (m TaskMessage) MarshalStrict() ([]byte, error) {
 		"task_id": true, "agent_ref": true, "behavioral_spec": true,
 		"repo_target": true, "requester": true, "ttl_s": true,
 		"priority": true, "approval_hash": true, // M1 additive fields
+		"reply_to": true, // multi-domain response routing (additive)
 	}
 	for k := range probe {
 		if !allowed[k] {
@@ -363,6 +385,55 @@ func BuildReport(resp TaskResponse, reason string) (HumanReport, error) {
 		r.Reason = "task failed (no reason supplied by the worker)"
 	}
 	return r, nil
+}
+
+// DefaultResponseQueue is the legacy shared response queue; absent
+// MANAGER_ID and RESPONSE_QUEUE keep using it (backward compatible).
+const DefaultResponseQueue = "ea-tasks.response"
+
+// ResponseQueueName derives the manager's response queue name (multi-domain
+// routing): an explicit RESPONSE_QUEUE wins; otherwise MANAGER_ID yields a
+// per-domain queue "<default>.<manager_id>"; otherwise the legacy shared
+// default. Distinct managers therefore never consume each other's responses.
+func ResponseQueueName(responseQueueEnv, managerID string) string {
+	if responseQueueEnv != "" {
+		return responseQueueEnv
+	}
+	if managerID != "" {
+		return DefaultResponseQueue + "." + managerID
+	}
+	return DefaultResponseQueue
+}
+
+// ParseRepoTargetAllowlist splits REPO_TARGET_ALLOWLIST into a set, trimming
+// whitespace and dropping empty entries. Empty env → empty set (only the
+// static REPO_TARGET is permitted).
+func ParseRepoTargetAllowlist(raw string) map[string]bool {
+	allowed := map[string]bool{}
+	for _, part := range strings.Split(raw, ",") {
+		if p := strings.TrimSpace(part); p != "" {
+			allowed[p] = true
+		}
+	}
+	return allowed
+}
+
+// ValidateRepoTarget enforces the per-request repo_target contract:
+// requested empty → the static target applies (allowed). Otherwise the
+// requested target must be allow-listed — the static REPO_TARGET is always
+// permitted, plus every REPO_TARGET_ALLOWLIST entry (empty allow-list =
+// only the static target). A non-allowlisted target is a 400 at the manager.
+func ValidateRepoTarget(requested, static string, allowlist map[string]bool) error {
+	if requested == "" {
+		return nil // fall back to the static REPO_TARGET
+	}
+	if requested == static {
+		return nil
+	}
+	if !allowlist[requested] {
+		return fmt.Errorf("repo_target %q is not allow-listed (REPO_TARGET_ALLOWLIST)", requested)
+	}
+	return nil
 }
 
 // newUUID is a var so tests can pin task_id deterministically.

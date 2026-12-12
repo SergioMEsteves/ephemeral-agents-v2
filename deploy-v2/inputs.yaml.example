@@ -50,6 +50,43 @@ machines:
     ip: 192.0.2.13             # EXAMPLE: 192.0.2.53
     vmid: 2003                 # EXAMPLE: 2013
 
+projects:                      # per ADR-0004 §2 — N project pairs on one estate
+  # One project = one (VM-Xa, VM-Xb) pair (D6-REV). Add an entry per project;
+  # the pair's secret material lives in a per-project Infisical scope keyed
+  # by `name`.
+  # EXAMPLE: {name: acme-demo, tier: xlg, vmid_xa: 2020, ip_xa: <ip>,
+  #           vmid_xb: 2021, ip_xb: <ip>}
+  - name: example-project
+    tier: xlg                  # isolation_tier per ADR-0002 (xlg | xsm)
+    vmid_xa: 2010              # EXAMPLE: 2010
+    ip_xa: 192.0.2.10          # EXAMPLE: 192.168.1.55 (RFC 5737 placeholder shown)
+    vmid_xb: 2011              # EXAMPLE: 2011
+    ip_xb: 192.0.2.11          # EXAMPLE: 192.168.1.56 (RFC 5737 placeholder shown)
+
+  # MULTI-XA / SHARED-POOL form — N VM-Xa fronts against ONE shared VM-Xb.
+  # Use this INSTEAD of the dedicated-pair entry when several project fronts
+  # share one execution VM. One effective pair is rendered per Xa (named
+  # <pool-name>-<xa-name>); give each Xa its own ports when the shared Xb
+  # would otherwise collide on host ports, and list every Xa's source CIDR
+  # so the shared Xb's UFW rule accepts all of them.
+  # EXAMPLE (uncomment and edit):
+  # - name: shared-pool
+  #   tier: xsm
+  #   pool:
+  #     vmid_xb: 2021               # the ONE shared execution VM
+  #     ip_xb: 192.0.2.21
+  #   xas:                          # one entry per front-of-house VM
+  #     - name: team-a
+  #       vmid_xa: 2020
+  #       ip_xa: 192.0.2.10
+  #       allow_cidrs: [192.0.2.0/24]          # optional, default RFC 5737 /24
+  #       ports: {pipeline_gateway: 8083, cos_backend: 8084}   # optional overrides
+  #     - name: team-b
+  #       vmid_xa: 2022
+  #       ip_xa: 192.0.2.12
+  #       ports: {pipeline_gateway: 8183, cos_backend: 8184,
+  #               broker_amqp: 5772, temporal: 7333, broker_mgmt: 15772}
+
 ssh:
   # EXAMPLE: user: ops  — a dedicated user on every VM with passwordless
   # sudo and your SSH key authorized. The install scripts SSH as this user
@@ -101,6 +138,25 @@ model:
   # holding your provider API key. Path only — the renderer will reject
   # any key value pasted here.
   provider_key_path: ~/secrets/example-openrouter.key
+  # ---------------------------------------------------------------------------
+  # PROVIDER-AGNOSTIC llm-proxy access — OpenRouter is ONE configuration
+  # choice among many; the platform never hardcodes a provider.
+  #   mode: openrouter         — Authorization bearer + optional HTTP-Referer/
+  #                              X-Title attribution (default upstream
+  #                              https://openrouter.ai)
+  #         openai-compatible  — plain Authorization bearer against ANY base
+  #                              URL (OpenAI, Groq, Together, local vLLM/
+  #                              Ollama) — set upstream_url
+  #         anthropic          — x-api-key + anthropic-version (default
+  #                              upstream https://api.anthropic.com)
+  # The KEY is never declared here — provider_key_path above stays the key
+  # source; the vault/VM env stages it onto the proxy at runtime.
+  # EXAMPLE: {mode: openai-compatible, upstream_url: https://api.groq.com/openai/v1}
+  provider_access:
+    mode: openrouter
+    # upstream_url: https://api.groq.com/openai/v1   # REQUIRED for openai-compatible
+    # referer: https://example-corp.example           # openrouter only, optional
+    # title: Example Estate                           # openrouter only, optional
 
 embedding:                     # OPTIONAL — delete this whole block for zero-vector fallback
   enabled: false               # false = memory works, semantic ranking degraded

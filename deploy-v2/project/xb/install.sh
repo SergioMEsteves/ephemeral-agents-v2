@@ -4,6 +4,12 @@
 # =============================================================================
 # ADR-0004 D-deploy-roles / D6-REV: this script produces the pair's execution
 # VM FINAL-era state in ONE pass (no milestone ordering):
+# MULTI-XA: several project pairs may share ONE execution VM (a shared
+# VM-Xb pool). This script stays idempotent and PROJECT_NAME-derived
+# (compose project ea-${PROJECT_NAME}-xb, per-project stage dir), the
+# Xb-side host ports are env-overridable (PORT_BROKER_AMQP / PORT_TEMPORAL /
+# PORT_BROKER_MGMT), and the UFW allow-list accepts N Xa CIDRs (one entry or
+# a comma/space-separated GATEWAY_ALLOW_CIDR list).
 #   broker (RabbitMQ, ea-tasks family, x-max-priority declared exactly once)
 #   + temporal + its Postgres + topic-bridge + worker/lifecycle
 #   + executors (hermes-ephemeral + claude-coder), EA_EXECUTOR_DEFAULT=hermes
@@ -64,7 +70,12 @@ IP_REGISTRY="${IP_REGISTRY:?IP_REGISTRY not set}"
 IMAGE_TAG="${IMAGE_TAG:-1.0.0}"
 ENGINE="${ENGINE:-podman}"
 EA_TTL_DEFAULT="${EA_TTL_DEFAULT:-1800}"
+# GATEWAY_ALLOW_CIDR: one CIDR or a comma/space-separated LIST — multi-Xa
+# estates list every Xa (or its subnet) allowed to reach this shared Xb.
 GATEWAY_ALLOW_CIDR="${GATEWAY_ALLOW_CIDR:-}"
+PORT_BROKER_AMQP="${PORT_BROKER_AMQP:-5672}"
+PORT_TEMPORAL="${PORT_TEMPORAL:-7233}"
+PORT_BROKER_MGMT="${PORT_BROKER_MGMT:-15672}"
 PODMAN_ALIAS="${PODMAN_ALIAS:-192.0.2.15}"
 PODMAN_IF="${PODMAN_IF:-ens18}"
 COMPOSE_NAME="ea-${PROJECT_NAME}-xb"
@@ -171,17 +182,27 @@ setup_engine() {
 }
 
 open_firewall() {
-  local cidr="${GATEWAY_ALLOW_CIDR:-}"
-  if [ "$CHECK_ONLY" = "1" ]; then log "check-only: would open UFW 5672,7233,15672 on $VM_XB from ${cidr:-<unset>}"; return 0; fi
+  # MULTI-XA: GATEWAY_ALLOW_CIDR may be a LIST (comma/space-separated) of the
+  # N Xa fronts (or their subnets) allowed to reach this shared VM-Xb. UFW
+  # `allow` rules are additive and idempotent — re-running converges.
+  local entries cidr rc
+  entries="$(printf '%s' "${GATEWAY_ALLOW_CIDR:-}" | tr ',[:space:]' '  ')"
+  if [ "$CHECK_ONLY" = "1" ]; then
+    log "check-only: would open UFW $PORT_BROKER_AMQP,$PORT_TEMPORAL,$PORT_BROKER_MGMT on $VM_XB from ${entries:-<unset>}"
+    return 0
+  fi
   if ! ssh "$VM_XB" "sudo -n ufw status 2>/dev/null | grep -q 'Status: active'"; then
     log "§1b   UFW not active on $VM_XB — nothing to open"; return 0
   fi
-  [ -n "$cidr" ] || { warn "§1b GATEWAY_ALLOW_CIDR unset — UFW openings skipped"; return 0; }
-  ssh "$VM_XB" "sudo -n ufw allow from $cidr to any port 5672 proto tcp \
-    && sudo -n ufw allow from $cidr to any port 7233 proto tcp \
-    && sudo -n ufw allow from $cidr to any port 15672 proto tcp" \
-    || die "ufw rules failed on $VM_XB"
-  ok "§1b UFW: 5672 (AMQP) + 7233 (Temporal) + 15672 (mgmt) open from $cidr"
+  [ -n "$entries" ] || { warn "§1b GATEWAY_ALLOW_CIDR unset — UFW openings skipped"; return 0; }
+  rc=0
+  for cidr in $entries; do
+    ssh "$VM_XB" "sudo -n ufw allow from $cidr to any port $PORT_BROKER_AMQP proto tcp \
+      && sudo -n ufw allow from $cidr to any port $PORT_TEMPORAL proto tcp \
+      && sudo -n ufw allow from $cidr to any port $PORT_BROKER_MGMT proto tcp" || rc=1
+  done
+  [ "$rc" = "0" ] || die "ufw rules failed on $VM_XB"
+  ok "§1b UFW: $PORT_BROKER_AMQP (AMQP) + $PORT_TEMPORAL (Temporal) + $PORT_BROKER_MGMT (mgmt) open from: $(printf '%s' "$entries" | tr ' ' ',')"
 }
 
 # ---------------------------------------------------------------- §2 build
@@ -241,6 +262,12 @@ stage_assets() {
     printf 'PROJECT_NAME=%s\n' "$PROJECT_NAME"
     printf 'IMAGE_TAG=%s\n' "$IMAGE_TAG"
     printf 'EA_TTL_DEFAULT=%ss\n' "$EA_TTL_DEFAULT"
+    printf 'PORT_BROKER_AMQP=%s\nPORT_TEMPORAL=%s\nPORT_BROKER_MGMT=%s\n' \
+      "$PORT_BROKER_AMQP" "$PORT_TEMPORAL" "$PORT_BROKER_MGMT"
+    # Provider-agnostic llm-proxy config (carried so the shared VM-Xb's proxy
+    # launcher reads it from the per-project env; NO key value ever here).
+    printf 'MODEL_ACCESS_MODE=%s\nMODEL_UPSTREAM_URL=%s\nMODEL_REFERER=%s\nMODEL_TITLE=%s\n' \
+      "${MODEL_ACCESS_MODE:-openrouter}" "${MODEL_UPSTREAM_URL:-}" "${MODEL_REFERER:-}" "${MODEL_TITLE:-}"
     printf 'RABBITMQ_PASS=%s\n' "$(vault_get RABBITMQ_PASS)"
     printf 'TEMPORAL_DB_PASS=%s\n' "$(vault_get TEMPORAL_DB_PASS)"
     if [ "$ENGINE" = "podman" ]; then printf 'EA_SPAWN_NETWORK=pasta:-o,%s\n' "$PODMAN_ALIAS"; fi
@@ -289,8 +316,11 @@ install_egress_policy() {
   # idempotent systemd oneshot so the policy survives reboot (docker mode
   # reapplies DOCKER-USER after Docker creates its chains).
   if [ "$CHECK_ONLY" = "1" ]; then log "check-only: would install ea-egress-firewall on $VM_XB"; return 0; fi
+  # LAN (the egress allow-list's trusted network) takes the FIRST CIDR of the
+  # (possibly multi-entry) GATEWAY_ALLOW_CIDR list — the firewall script takes
+  # one LAN value; extra Xa CIDRs stay in UFW (§1b), not here.
   printf 'LAN=%s\nEA_NET=%s\nREGISTRY=%s\nHINDSIGHT=%s\nBROKER=%s\nPODMAN_SRC=%s\nPODMAN_IF=%s\n' \
-    "${GATEWAY_ALLOW_CIDR:-192.0.2.0/24}" "${EA_NET:-172.18.0.0/16}" "$IP_REGISTRY" "$IP_HINDSIGHT" "$IP_XB" "$PODMAN_ALIAS" "$PODMAN_IF" \
+    "$(printf '%s' "${GATEWAY_ALLOW_CIDR:-192.0.2.0/24}" | cut -d, -f1 | awk '{print $1}')" "${EA_NET:-172.18.0.0/16}" "$IP_REGISTRY" "$IP_HINDSIGHT" "$IP_XB" "$PODMAN_ALIAS" "$PODMAN_IF" \
     | ssh "$VM_XB" 'sudo tee /usr/local/etc/ea-egress.env >/dev/null && sudo chmod 600 /usr/local/etc/ea-egress.env'
   cat "$PROJ/xb/ea-egress-firewall.sh" | ssh "$VM_XB" 'sudo tee /usr/local/bin/ea-egress-firewall.sh >/dev/null && sudo chmod 750 /usr/local/bin/ea-egress-firewall.sh'
   ssh "$VM_XB" 'sudo tee /etc/systemd/system/ea-egress-firewall.service >/dev/null' <<'UNIT'
@@ -317,7 +347,7 @@ declare_topology() {
   # ea-tasks family, x-max-priority declared EXACTLY once (OQ4): probe before
   # PUT. Only a definitive 200 means declared; 404/empty/401 all declare —
   # a fresh-estate boot must not be misread as already-declared.
-  local base="http://127.0.0.1:15672" probe
+  local base="http://127.0.0.1:$PORT_BROKER_MGMT" probe
   if [ "$CHECK_ONLY" = "1" ]; then log "check-only: skip topology declare"; return 0; fi
   probe="$(ssh "$VM_XB" "PW=\$(grep '^RABBITMQ_PASS=' $STAGE_DIR/.env | cut -d= -f2); \
     curl -s -o /dev/null -w '%{http_code}' -u ea:\$PW $base/api/queues/%2F/ea-tasks 2>/dev/null || true")"
@@ -330,6 +360,8 @@ declare_topology() {
     printf 'user = \"ea:%s\"\\n' \"\$PW\" > /tmp/rmq-cfg && chmod 600 /tmp/rmq-cfg"
   ssh "$VM_XB" "B=$base bash -s" <<'RABBIT_API'
 set -e
+# B arrives via the ssh command env (B=$base above, PORT_BROKER_MGMT-aware);
+# the default here only fires if B was somehow unset.
 B=${B:-http://127.0.0.1:15672}
 curl -s -K /tmp/rmq-cfg -XPUT "$B/api/exchanges/%2F/agent.tasks" -d '{"type":"topic","durable":true}' -H 'content-type: application/json'
 curl -s -K /tmp/rmq-cfg -XPUT "$B/api/queues/%2F/ea-tasks" -d '{"durable":true,"arguments":{"x-max-priority":3}}' -H 'content-type: application/json'
@@ -358,7 +390,7 @@ bring_up() {
 # ---------------------------------------------------------------- §7 smoke
 rmq_stat() {  # $1 queue name -> json of the queue record
   ssh "$VM_XB" "PW=\$(grep '^RABBITMQ_PASS=' $STAGE_DIR/.env | cut -d= -f2); \
-    curl -s -u ea:\$PW http://127.0.0.1:15672/api/queues/%2F/$1"
+    curl -s -u ea:\$PW http://127.0.0.1:$PORT_BROKER_MGMT/api/queues/%2F/$1"
 }
 smoke_queue() {
   local consumers

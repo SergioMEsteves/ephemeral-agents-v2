@@ -26,7 +26,7 @@ import (
 func TestPendingSurvivesRestart(t *testing.T) {
 	dir := t.TempDir()
 	p1 := newPending(dir)
-	req := TaskRequest{Title: "t", AgentCapability: "dev", TaskBrief: "b"}
+	req := TaskRequest{Title: "t", AgentCapability: "dev", TaskBrief: "b", RepoTarget: "repos/docs"}
 	p1.add("11111111-1111-4111-8111-111111111111", req)
 
 	if _, err := os.Stat(filepath.Join(dir, "11111111-1111-4111-8111-111111111111.pending")); err != nil {
@@ -41,6 +41,22 @@ func TestPendingSurvivesRestart(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "11111111-1111-4111-8111-111111111111.pending")); !os.IsNotExist(err) {
 		t.Fatalf("pending file not removed on take: %v", err)
+	}
+}
+
+// The per-request repo_target (Change 2) rides inside the pending record so
+// the allow-listed override survives a manager restart.
+func TestPendingPreservesPerRequestRepoTarget(t *testing.T) {
+	dir := t.TempDir()
+	p := newPending(dir)
+	p.add("22222222-2222-4222-8222-222222222222",
+		TaskRequest{Title: "t", AgentCapability: "dev", TaskBrief: "b", RepoTarget: "repos/infra"})
+	got, ok := p.take("22222222-2222-4222-8222-222222222222")
+	if !ok {
+		t.Fatal("pending entry lost")
+	}
+	if got.RepoTarget != "repos/infra" {
+		t.Errorf("repo_target = %q, want repos/infra", got.RepoTarget)
 	}
 }
 

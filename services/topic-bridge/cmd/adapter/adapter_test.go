@@ -134,6 +134,59 @@ func TestValidateRejectsWrongTypes(t *testing.T) {
 	}
 }
 
+// Stale-whitelist regression: the bridge's allowedFields must stay in
+// lockstep with schemas/message-v1.json. The M1 fields (priority,
+// approval_hash) and the multi-domain reply_to field were missing from the
+// whitelist, so valid manager messages were DLQ'd.
+func TestValidateAcceptsAdditiveSchemaFields(t *testing.T) {
+	m := map[string]interface{}{}
+	for k, v := range validMessage {
+		m[k] = v
+	}
+	m["reply_to"] = "ea-tasks.response.domain-a"
+	m["priority"] = "high"
+	m["approval_hash"] = "a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b2773309d95f8f"
+	if reason := ValidateTaskMessage(mustJSON(t, m)); reason != "" {
+		t.Fatalf("message-v1 additive fields rejected by a stale whitelist: %s", reason)
+	}
+	// Each field alone must also pass (field+consumer land independently gated).
+	for _, extra := range []map[string]interface{}{
+		{"reply_to": "ea-tasks.response.domain-b"},
+		{"priority": "low"},
+	} {
+		m := map[string]interface{}{}
+		for k, v := range validMessage {
+			m[k] = v
+		}
+		for k, v := range extra {
+			m[k] = v
+		}
+		if reason := ValidateTaskMessage(mustJSON(t, m)); reason != "" {
+			t.Errorf("field %v rejected: %s", extra, reason)
+		}
+	}
+}
+
+func TestValidateRejectsBadAdditiveFieldValues(t *testing.T) {
+	bad := []map[string]interface{}{
+		{"priority": "urgent"},      // not in the enum
+		{"approval_hash": "nothex"}, // not SHA-256 hex
+		{"reply_to": 42},            // not a string
+	}
+	for _, extra := range bad {
+		m := map[string]interface{}{}
+		for k, v := range validMessage {
+			m[k] = v
+		}
+		for k, v := range extra {
+			m[k] = v
+		}
+		if reason := ValidateTaskMessage(mustJSON(t, m)); reason == "" {
+			t.Errorf("invalid %v accepted", extra)
+		}
+	}
+}
+
 func TestValidateRejectsNullRequiredField(t *testing.T) {
 	m := map[string]interface{}{}
 	for k, v := range validMessage {

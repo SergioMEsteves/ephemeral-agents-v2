@@ -126,7 +126,7 @@ files; auth is stated per endpoint.*
 | **Temporal (VM-Xb)** | its Postgres | 5432 (VM-internal) | `TEMPORAL_DB_PASS` | carried |
 | **RabbitMQ (VM-Xb)** | — (inbound only: 5672 AMQP, 15672 mgmt UI LAN-open per owner 2026-11-08) | — | AMQP user/pw; mgmt UI operator | carried; §9.1.4 compensating control |
 | **Registry VM** | — (inbound only: :5000, now TLS + basic auth, restricted to lifecycle/executor reach) | 5000 | basic-auth (new secret, staged per §9.1) | platform §9.1.1; fallback if TLS blocked: pre-stage images + firewall to lifecycle only |
-| **llm-proxy (VM-Xb)** | provider API (openrouter.ai etc.) | 443 | provider key held by the proxy; callers hold only class tokens | platform §9.1.2 one-service-owns-the-provider |
+| **llm-proxy (VM-Xb)** | LLM provider API (provider is configuration — openrouter default / openai-compatible / anthropic; ADR-0013) | 443 | provider key held by the proxy (from env file / Infisical via `provider_key_path`, never the repo); callers hold only class tokens | platform §9.1.2 one-service-owns-the-provider; ADR-0013 |
 
 Cross-cutting reach rules this table asserts: executors must NOT reach the
 broker (:5672), Temporal/its Postgres (:7233/:5432), the lifecycle (:8090),

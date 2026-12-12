@@ -13,6 +13,44 @@ contract-enforcer; the agent proposes, the code disposes.
 
 ![Ephemeral Agents v2 — Architecture & Pipeline](assets/architecture-pipeline.jpg)
 
+## What's shipped
+
+A running record of what has been delivered, newest first. Anything marked
+*validation pending* is built and merged but not yet proven on a live estate
+run — honest status stays in [Honest status](#honest-status) below.
+
+**2026-12-12 — multi-domain scaling + provider-agnostic LLM access** *(validation pending)*
+- The scaling model made official (ADR-0009): a **project = one shared
+  execution pool (VM-Xb)**; a **domain = its own Chief-of-Staff + gateway
+  (VM-Xa)** with its own human-in-the-loop Desktop client. One person can run
+  a single CoS covering every domain; a staffed company can run one CoS per
+  domain — segregation of duties — growing one domain at a time with no
+  re-architecture (ADR-0010).
+- Shared-pool multi-tenancy (ADR-0011): per-domain response routing
+  (`reply_to` in the message contract) so a report always lands at the
+  Chief-of-Staff that issued the work — the correctness blocker for N CoS
+  instances sharing one pool, now implemented in the manager, publisher, and
+  topic-bridge.
+- Domain isolation boundaries (ADR-0012): per-domain memory/vault scopes and
+  firewall allow-lists; the small-end single-CoS trade-off recorded as an
+  accepted risk with peel-off as the remedy.
+- Provider-agnostic LLM access (ADR-0013): the llm-proxy speaks OpenRouter,
+  any OpenAI-compatible endpoint, or Anthropic natively — upstream is
+  configuration, never a hardcode. Standing privacy rule: **provider keys are
+  never persisted in this repo** (VM env files / vault only).
+
+**2026-11-23 — public launch, v2.0.0**
+- The full gated build proven end to end: conversation → work package →
+  ephemeral executor → report, zero survivors; per-task GitHub tokens issued
+  and revoked-verified; the Chief-of-Staff front door live from the Desktop
+  (M0–M5 gates PASS, signed evidence).
+- The Second Edition book and user manual; repo de-identified in files and
+  full history.
+
+**2026-11-08 — authorship & licensing**
+- Apache-2.0 with a full AUTHORSHIP record: human-authored designs, AI as
+  rules-bound implementer.
+
 ## Architecture
 
 ```

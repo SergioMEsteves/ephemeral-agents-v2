@@ -25,11 +25,13 @@ import (
 	"github.com/ephemeral-agents/ea/services/lifecycle/internal/taskconfig"
 )
 
-// ResponsePublisher publishes {task_id, status, artifact} to the
-// ea-tasks.response queue via the RabbitMQ DEFAULT exchange (empty
-// exchange name, queue name as routing key — M0 declares it unbound).
+// ResponsePublisher publishes {task_id, status, artifact} to a response
+// queue via the RabbitMQ DEFAULT exchange (empty exchange name, queue name
+// as routing key — M0 declares it unbound). replyTo is the publishing
+// manager's response queue (message-v1 reply_to, multi-domain routing);
+// empty falls back to the legacy shared ea-tasks.response queue.
 type ResponsePublisher interface {
-	PublishResponse(ctx context.Context, r taskconfig.Response) error
+	PublishResponse(ctx context.Context, r taskconfig.Response, replyTo string) error
 }
 
 // LifecycleAPI is the boundary the worker's activity uses to reach the
@@ -71,7 +73,7 @@ func (a *Activity) Execute(ctx context.Context, cfg taskconfig.TaskConfig) (task
 		a.Log.Warn("reap failed (reaper backstop will retry)", "task_id", cfg.TaskID, "err", err)
 	}
 	resp := cfg.Response(status, fmt.Sprintf("/var/ea/tasks/%s.log", cfg.TaskID))
-	if pubErr := a.Publisher.PublishResponse(ctx, resp); pubErr != nil {
+	if pubErr := a.Publisher.PublishResponse(ctx, resp, cfg.ReplyTo); pubErr != nil {
 		// Activity error → Temporal retries (retry policy); reap is idempotent.
 		return taskconfig.Response{}, fmt.Errorf("publish response: %w (task %s %s)", pubErr, resp.TaskID, resp.Status)
 	}

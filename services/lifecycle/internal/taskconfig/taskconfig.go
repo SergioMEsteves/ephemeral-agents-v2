@@ -19,9 +19,9 @@
 package taskconfig
 
 import (
-	"strconv"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 )
 
@@ -59,6 +59,10 @@ type TaskConfig struct {
 	// AgentRepoURL / RepoFolder: where the agent catalog lives (M3 §1a, §2a).
 	AgentRepoURL string `json:"agent_repo_url,omitempty"`
 	RepoFolder   string `json:"repo_folder,omitempty"`
+	// ReplyTo: the publishing manager's own response queue name (message-v1
+	// reply_to, multi-domain routing). The activity passes it to the
+	// publisher; empty → the legacy shared ea-tasks.response queue.
+	ReplyTo string `json:"reply_to,omitempty"`
 }
 
 // MaxTurnsLabel renders the max-turns coder knob; empty when unset.

@@ -1306,3 +1306,65 @@ Assertion 13 is LIVE-INJECTION (estate-gated); VM-free part = design text
   (second required file, new failure mode, no enforcement gain);
   moving ephemeral-org definitions into this repo (forks the single
   catalog). See the ADR for the full list.
+
+## 2026-12-12 · D6-REV2 — the multi-domain scaling model (ADR-0009…0013)
+
+- **Trigger:** the owner-verified multi-domain scaling analysis of
+  2026-12-12; implementation authorized the same day. The pair-identity
+  decisions (D6, then D6-REV) tied growth to pairs; real growth runs
+  along domains — a solo operator runs many organizational domains
+  through one CoS before needing a second machine, and a staffed company
+  later needs one CoS per domain.
+- **Decision (D6-REV2, owner):**
+  - **ADR-0009 — domain-as-scaling-unit:** a **project** owns ONE shared
+    VM-Xb execution pool (Temporal, RabbitMQ, ephemeral executors); a
+    **domain** is one VM-Xa CoS + gateway + HITL desktop client; N domain
+    CoS instances share the one pool (segregation of duties). Spectrum:
+    one person (single CoS over ALL domains) → staffed company (one
+    VM-Xa per domain), growing one domain at a time. The (VM-Xa, VM-Xb)
+    pair becomes the **N=1 case**. D6-REV2 replaces D6-REV as the
+    identity decision.
+  - **ADR-0010 — CoS granularity spectrum:** `cos_scope: single |
+    per-domain` recorded in `project.yaml`; the single→per-domain
+    **peel-off** must require no re-architecture — provisioning +
+    re-pointing only.
+  - **ADR-0011 — shared VM-Xb multi-tenancy:** per-domain manager
+    response queues routed by `reply_to`; per-Xa task ingress; ONE shared
+    Temporal namespace; pool capacity **re-measured per domain attach**
+    (soak gate — a failing soak blocks the attach); cross-domain resource
+    quotas recorded as DEFERRED (not rejected); **domain-offboard is a
+    REQUIRED procedure** (teardown of one domain CoS without touching the
+    shared pool; the deploy layer implements it in this same pass).
+  - **ADR-0012 — domain isolation boundaries:** Hindsight and Infisical
+    scopes per domain; UFW allow-lists per VM-Xa; credentials scoped per
+    domain. The `single`-scope shared coordinator context is an ACCEPTED
+    confidentiality risk for the small end, with the peel-off named as
+    the remedy.
+  - **ADR-0013 — provider-agnostic LLM access:** the llm-proxy upstream
+    is configuration (`openrouter` default | `openai-compatible` |
+    `anthropic`); **standing privacy rule: provider keys are NEVER
+    persisted in the repo** — env files / Infisical only, referenced by
+    `provider_key_path`; same force as the existing credential rules.
+  - **Gate deltas:** **N-DOMAIN-REBOOT replaces N-PAIR-REBOOT** as the
+    standing gate case; per-domain-attach soak re-measure; domain-offboard
+    procedure recorded as REQUIRED (implemented deploy-side this pass —
+    behavior described here, not file diffs).
+- **Rejected alternatives (summary):** keeping the pair as the identity
+  (over-provisions the solo operator, under-provisions the staffed
+  company); per-domain Temporal namespaces (machinery cost with no
+  isolation the message layer doesn't provide); cross-domain quotas now
+  (no observed contention at the N the model first serves — deferred with
+  a trigger); building scope granularity for one endpoint only (forks the
+  spectrum). Full lists in the ADRs.
+- **Superseded-by notes added (no history rewritten):** V2-M1
+  D6 row + §5 OPENROUTER_API_KEY item; ADR-0004 D6-REV row; ADR-0005
+  D-pair-crash-domain row (gate renamed N-DOMAIN-REBOOT); ADR-0006
+  D-img-rollout row; V2-platform-design §9.4; V2-project-template-design
+  governing constraints. Provider-only claims generified in
+  V2-M1 §5 and the V2-impact-inventory egress table (dated ledger
+  entries keep their original wording).
+- **Book follow-up flagged (NOT edited here):** book ch14 and ch16 carry
+  pair-identity and N-PAIR-REBOOT statements that now trail the domain
+  model (ch14 "one pair can never starve a neighbor"; ch16 per-pair
+  boot/watchdog framing; the N-PAIR-REBOOT naming in both) — they need a
+  follow-up revision pass against ADR-0009–0012 before the next printing.

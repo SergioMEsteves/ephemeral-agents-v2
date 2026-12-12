@@ -29,8 +29,11 @@ services:
     image: "${RABBITMQ_IMAGE:-rabbitmq:4-management-alpine}"
     hostname: rabbitmq
     ports:
-      - "5672:5672"    # AMQP cross-VM (manager on vm-xa publishes here)
-      - "15672:15672"  # mgmt UI (firewall-scoped by install.sh)
+      # Host ports are per-pair overridable (PORT_BROKER_AMQP / PORT_BROKER_MGMT
+      # in .env) — multi-Xa estates running several pairs against ONE shared
+      # VM-Xb give each pair distinct host ports so fronts don't collide.
+      - "${PORT_BROKER_AMQP:-5672}:5672"    # AMQP cross-VM (manager on vm-xa publishes here)
+      - "${PORT_BROKER_MGMT:-15672}:15672"  # mgmt UI (firewall-scoped by install.sh)
     environment:
       RABBITMQ_DEFAULT_USER: ea
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:?vault-read RABBITMQ_PASS}
@@ -54,7 +57,7 @@ services:
     container_name: ea-${PROJECT_NAME}-temporal
     image: "${TEMPORAL_IMAGE:-temporalio/auto-setup:1.27.0}"
     ports:
-      - "7233:7233"
+      - "${PORT_TEMPORAL:-7233}:7233"
     environment:
       BIND_ON_IP: "0.0.0.0"
       DB: postgres12
