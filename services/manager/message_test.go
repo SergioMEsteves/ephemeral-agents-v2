@@ -16,6 +16,8 @@ package main
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -213,5 +215,73 @@ func TestBuildReport(t *testing.T) {
 		if _, ok := probe[k]; !ok {
 			t.Errorf("report JSON missing %q: %s", k, b)
 		}
+	}
+}
+
+// --- catalog-consumption contract --------------------------------------------
+// Only consumption:"runtime" entries are valid work-package targets.
+// Explicit "persona" is always rejected; absent classification warns and
+// proceeds unless EA_STRICT_CATALOG=true (older roster clones, fail-open).
+
+func TestCheckConsumption(t *testing.T) {
+	runtime := testAgent()
+	runtime.Consumption = "runtime"
+	persona := testAgent()
+	persona.Consumption = "persona"
+	unset := testAgent() // no field (older roster clone)
+
+	if _, err := checkConsumption(runtime); err != nil {
+		t.Errorf("runtime entry must pass, got %v", err)
+	}
+	if cls, err := checkConsumption(persona); cls != consumptionPersona || err == nil {
+		t.Errorf("persona entry must be rejected as persona, got cls=%d err=%v", cls, err)
+	} else if !strings.Contains(err.Error(), "not directly manager-routed") {
+		t.Errorf("persona rejection should explain the contract, got %v", err)
+	}
+	if cls, err := checkConsumption(unset); cls != consumptionUnset || err == nil {
+		t.Errorf("unset classification must be flagged as unset, got cls=%d err=%v", cls, err)
+	}
+}
+
+func TestResolveAgentConsumption(t *testing.T) {
+	writeIndex := func(t *testing.T, entries ...AgentIndexEntry) string {
+		t.Helper()
+		dir := t.TempDir()
+		b, _ := json.Marshal(struct {
+			Agents []AgentIndexEntry `json:"agents"`
+		}{entries})
+		if err := os.WriteFile(filepath.Join(dir, "index.json"), b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return dir
+	}
+
+	persona := testAgent()
+	persona.Consumption = "persona"
+	unset := testAgent() // pre-classification clone
+
+	req := TaskRequest{Title: "t", AgentCapability: "dev", TaskBrief: "b"}
+
+	// persona classification: rejected regardless of strict mode
+	dir := writeIndex(t, persona)
+	if _, _, err := resolveAgent(dir, req); err == nil {
+		t.Error("persona-classified entry must be rejected")
+	} else if !strings.Contains(err.Error(), "not directly manager-routed") {
+		t.Errorf("unexpected error: %v", err)
+	}
+
+	// absent classification, strict off (default): warn-and-proceed
+	dir = writeIndex(t, unset)
+	agent, _, err := resolveAgent(dir, req)
+	if err != nil {
+		t.Errorf("absent classification must fail-open in lenient mode, got %v", err)
+	} else if agent.Ref != unset.Ref {
+		t.Errorf("wrong agent returned: %s", agent.Ref)
+	}
+
+	// absent classification, strict on: rejected
+	t.Setenv(EnvStrictCatalog, "true")
+	if _, _, err := resolveAgent(dir, req); err == nil {
+		t.Error("absent classification must be rejected under EA_STRICT_CATALOG=true")
 	}
 }

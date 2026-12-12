@@ -1286,3 +1286,23 @@ regenerated, the remainder is re-proposed for owner approval, ambiguous
 state fails safe to no-submit, the tracker gains no new write path.
 Assertion 13 is LIVE-INJECTION (estate-gated); VM-free part = design text
 + corpus fixture F14 (14 fixtures, self-check clean) + CoS profile rule 12.
+
+## 2026-12-12 · ADR-0008 — catalog consumption contract
+
+- **Decision:** the agent-roster index.json classifies every agent entry
+  (`consumption`: runtime | persona; `lifecycle`: standing | ephemeral) and
+  the manager enforces that only `consumption:"runtime"` entries are
+  work-package targets. Explicit persona classifications are always rejected;
+  absent classifications warn-and-proceed until EA_STRICT_CATALOG=true
+  (strict defaults on at the next signed milestone exercising a classified
+  roster).
+- **Rationale:** until now nothing deterministic prevented the manager from
+  routing a package at a bus-org/ea-org/legal-org persona — only the
+  executor map's accident of configuration. Enforcement moves into the
+  manager, matching 'the agent proposes, the code disposes'. Recorded as
+  `version 2/adr-0008-catalog-consumption-contract.md`; implemented in
+  services/manager (AgentIndexEntry + resolveAgent check + unit tests).
+- **Rejected alternatives:** consuming the derived index-runtime.json
+  (second required file, new failure mode, no enforcement gain);
+  moving ephemeral-org definitions into this repo (forks the single
+  catalog). See the ADR for the full list.

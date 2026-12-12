@@ -46,6 +46,7 @@ const (
 	EnvRepoTarget      = "REPO_TARGET"      // project repo the coder writes to
 	EnvRequester       = "REQUESTER"        // who asked (response path)
 	EnvListen          = "LISTEN"           // manager API, default 0.0.0.0:8086
+	EnvStrictCatalog   = "EA_STRICT_CATALOG" // "true": entries without a consumption classification are rejected, not warned (catalog-consumption contract)
 )
 
 // Sane defaults for the configurable TTL inputs.
@@ -79,6 +80,54 @@ type AgentIndexEntry struct {
 	Folder  string   `json:"folder"`
 	Skills  []string `json:"skills"`
 	SpecRef string   `json:"spec_ref"`
+	// Catalog-consumption classification (agent-roster index.json, additive
+	// since 2026-12): runtime = definition drives an executable work package
+	// in the orchestration layer (manager-validatable); persona = hydrated
+	// into executor images and role-played by the HITL layer, not directly
+	// manager-routed. Lifecycle mirrors the roster: standing | ephemeral.
+	Consumption string `json:"consumption,omitempty"`
+	Lifecycle   string `json:"lifecycle,omitempty"`
+}
+
+// catalogConsumption classifies an entry's consumption field for the
+// catalog-consumption contract: a work package may only target a
+// consumption:"runtime" entry.
+type catalogConsumption int
+
+const (
+	consumptionRuntime catalogConsumption = iota
+	consumptionPersona
+	consumptionUnset // field absent (older roster clones) — fail-open unless strict
+)
+
+// classifyConsumption maps the raw field to the enforcement classification.
+func classifyConsumption(a AgentIndexEntry) catalogConsumption {
+	switch a.Consumption {
+	case "runtime":
+		return consumptionRuntime
+	case "persona":
+		return consumptionPersona
+	default:
+		return consumptionUnset
+	}
+}
+
+// checkConsumption returns an error unless the entry is a valid package
+// target. An explicit "persona" classification is always rejected (the
+// manager enforces the roster's routing contract deterministically).
+// An ABSENT classification is rejected only under strict mode — older
+// roster clones without the field keep working, with a warning logged by
+// the caller — so the live estate's signed evidence chain is not
+// retroactively invalidated; strict flips on at the next signed milestone.
+func checkConsumption(a AgentIndexEntry) (cls catalogConsumption, err error) {
+	switch cls = classifyConsumption(a); cls {
+	case consumptionRuntime:
+		return cls, nil
+	case consumptionPersona:
+		return cls, fmt.Errorf("catalog-consumption: agent %q is consumption:%q — persona definitions are not directly manager-routed", a.Ref, a.Consumption)
+	default:
+		return cls, fmt.Errorf("catalog-consumption: agent %q has no consumption classification", a.Ref)
+	}
 }
 
 // TaskRequest is what the gateway forwards: {title, agent_capability,

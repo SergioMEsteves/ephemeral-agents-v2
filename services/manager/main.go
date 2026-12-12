@@ -263,6 +263,19 @@ func resolveAgent(dir string, req TaskRequest) (AgentIndexEntry, string, error) 
 	if err != nil {
 		return AgentIndexEntry{}, "", err
 	}
+	// Catalog-consumption contract (ADR-0007 companion): only consumption:"runtime"
+	// entries are valid work-package targets. Explicit "persona" classifications are
+	// always rejected; absent classifications (older roster clones) warn and proceed
+	// unless EA_STRICT_CATALOG=true, so existing signed evidence is not invalidated —
+	// strict flips on at the next signed milestone.
+	cls, cerr := checkConsumption(agent)
+	if cerr != nil {
+		if cls == consumptionUnset && getenv(EnvStrictCatalog, "false") != "true" {
+			log.Printf("warn: %v (pre-classification roster clone; set %s=true to enforce)", cerr, EnvStrictCatalog)
+		} else {
+			return AgentIndexEntry{}, "", cerr
+		}
+	}
 	spec := agent.SpecRef
 	if b, err := os.ReadFile(filepath.Join(dir, agent.Folder, "behavioral-spec.md")); err == nil && len(strings.TrimSpace(string(b))) > 0 {
 		spec = string(b)
