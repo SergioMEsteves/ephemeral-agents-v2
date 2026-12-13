@@ -96,6 +96,11 @@ type TaskMessage struct {
 	// default exchange. Absent = the shared ea-tasks.response queue (backward
 	// compatible with mixed-version fleets).
 	ReplyTo string `json:"reply_to,omitempty"`
+	// ToolchainGate is the ADR-0014 binding: the project's declared
+	// toolchain blocks, bound ONLY when the executor class is coder
+	// (D-tool-boundary). Optional additive field — absent = pre-toolchain
+	// behavior; hermes-class tasks never carry it.
+	ToolchainGate ToolchainGate `json:"toolchain_gate,omitempty"`
 }
 
 // AgentIndexEntry is one row of the agent roster's index.json
@@ -302,6 +307,11 @@ func (m TaskMessage) Validate() error {
 	if err := ValidatePriority(m.Priority); err != nil {
 		return err
 	}
+	// ADR-0014: a bound toolchain gate must be a complete gate (the
+	// executor cannot build without both commands).
+	if err := m.ToolchainGate.Validate(); err != nil {
+		return err
+	}
 	return nil
 }
 
@@ -321,6 +331,7 @@ func (m TaskMessage) MarshalStrict() ([]byte, error) {
 		"repo_target": true, "requester": true, "ttl_s": true,
 		"priority": true, "approval_hash": true, // M1 additive fields
 		"reply_to": true, // multi-domain response routing (additive)
+		"toolchain_gate": true, // ADR-0014 toolchain gate binding (additive, coder-only)
 	}
 	for k := range probe {
 		if !allowed[k] {

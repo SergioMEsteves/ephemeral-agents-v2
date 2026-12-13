@@ -66,7 +66,17 @@ by what the build learned:
    all inherited POC boundaries, all named. Two dependency refreshes
    (Claude Code CLI > 2.1.318, Hermes Agent > v0.23.0) would clear the
    accepted lang-pkg residuals; the trivy sweep records them honestly.
-8. **The owner-side topology re-draw.** The ARCHITECTURE/foundation-doc
+8. **The coder executor's missing toolchain — now closed by decision.** The
+   one boundary this list no longer carries as *open*: the coder wrote real
+   source code but carried no language toolchain, so it could not compile
+   or test its own output. ADR-0014 (accepted 2026-12-13) supplies the
+   direction: each project declares a language-agnostic toolchain layer
+   over the base coder image, and a deterministic post-flight
+   lint → build → test gate runs before anything is pushed — a broken
+   build now stops at the executor, not at review. The implementation
+   milestone (manifest schema → image build → entrypoint gate) is the
+   next gated work item.
+9. **The owner-side topology re-draw.** The ARCHITECTURE/foundation-doc
    diagrams are deliberately stale; the owner redraws them as a standing
    post-validation directive (the book leaves owner-drawn diagram slots
    for exactly this reason).

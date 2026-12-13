@@ -36,6 +36,9 @@ services:
       EA_TASKS_QUEUE: "ea-tasks"                      # queue-direct publish (default exchange)
       RESPONSE_QUEUE: "ea-tasks.response"
       REPO_TARGET: "${DEMO_REPO:?vault-read DEMO_REPO}"
+      # ADR-0014: project-declared toolchain gate, rendered by
+      # build-project-toolchain.sh into the staged .env (absent → no gate).
+      EA_TOOLCHAIN_JSON: "${EA_TOOLCHAIN_JSON:-}"
       REPORTS_DIR: "/reports"
     volumes:
       - "/opt/ea/reports:/reports"   # human-report artifacts land here

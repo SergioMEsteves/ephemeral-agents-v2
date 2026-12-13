@@ -46,6 +46,37 @@
       "type": "string",
       "pattern": "^[0-9a-f]{64}$",
       "description": "OPTIONAL (M1, TP-V2-M1 assertion 10) - SHA-256 hex over the UTF-8 behavioral_spec, whitespace-exact (byte-for-byte, no normalization). Tamper-EVIDENCE for post-hoc audit, not tamper-prevention: the manager enforces retry integrity (identical spec hash across a task_id's retries) and mismatch-reject-and-surface; the gateway-side approval-registration upgrade is a later, separately-gated change."
+    },
+    "toolchain_gate": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["version", "build", "test"],
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The project's declared toolchain pin (ADR-0014 D-tool-pin) - an opaque string the estate consumes, never understands."
+          },
+          "lint": {
+            "type": "string",
+            "description": "OPTIONAL - the declared lint command. Warn-only at the gate (ADR-0014 OQ-T3): build + test block, lint failure is recorded, not blocking."
+          },
+          "build": {
+            "type": "string",
+            "minLength": 1,
+            "description": "REQUIRED - the declared build command, executed verbatim as the deterministic pre-push gate (ADR-0014 D-tool-gate)."
+          },
+          "test": {
+            "type": "string",
+            "minLength": 1,
+            "description": "REQUIRED - the declared test command, executed verbatim as the deterministic pre-push gate (ADR-0014 D-tool-gate)."
+          }
+        },
+        "description": "One toolchain block from the project's manifest `toolchains` list (ADR-0014, OQ-T1 list schema). Declarative strings all the way down: no language name ever reaches the estate."
+      },
+      "description": "OPTIONAL (ADR-0014 toolchain gate binding) - the project's declared toolchain blocks, bound by the manager at proposal acceptance ONLY when the executor class is coder (D-tool-boundary: the hermes executor keeps its own post-flight contract and must never receive this field). Additive-only evolution: optional, absent = pre-toolchain behavior; the consumer (entrypoint gate) lands in the same gated change."
     }
   }
 }

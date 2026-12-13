@@ -35,6 +35,20 @@ Beyond work requests, the Chief of Staff will answer questions about itself and 
 
 Start smaller than your ultimate ambition. A first request like "summarize the current state of X and list the three decisions it affects" teaches you the rhythm — request, plan, approve, report — in one short cycle, before you hand the system anything large. Large work is welcome later; it is decomposed into many small approved pieces anyway.
 
+## A note on how your project is set up
+
+One thing worth knowing about what happened before your first session: when
+your project was onboarded, it declared its own build and test toolchain —
+the exact language versions it uses, pinned precisely, and the exact
+commands for linting, building, and testing its work. The base worker
+image that writes code stays language-agnostic; your project's declared
+toolchain is added on top of it, just for your project. This matters to you
+in one practical way: when a worker produces code for your project, the
+system runs your project's own build and tests against it before anything
+is pushed onward — and if the build or the tests fail, the task stops right
+there. Work that cannot build or pass its tests never reaches you or anyone
+else to review.
+
 ## If the session seems dead
 
 If chat does not respond, or the session behaves oddly, the first resort is always the **Test** button on the connection (Settings → Gateways → your project → Test). It should read **Reachable**. If it does not, this is a connection matter for [Chapter 7](ch7-when-something-feels-off.md) — and likely for the person who deployed the system, not for you.

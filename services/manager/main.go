@@ -134,8 +134,9 @@ type config struct {
 	reportsDir          string
 	bootP50S            int64
 	briefEstS           int64
-	repoTarget          string
+	repoTarget          string // REPO_TARGET
 	repoTargetAllowlist string // REPO_TARGET_ALLOWLIST (comma-separated; empty = static only)
+	toolchain           ToolchainGate // EA_TOOLCHAIN_JSON (ADR-0014; bound for coder tasks only)
 	requester           string
 	listen              string
 	defaultExecutor     string // EA_EXECUTOR_DEFAULT (M5 §2' default hermes)
@@ -158,6 +159,11 @@ func loadConfig() config {
 	}
 	c.bootP50S = getInt64(EnvBootP50S, DefaultBootP50S)
 	c.briefEstS = getInt64(EnvBriefEstimateS, DefaultBriefEstS)
+	toolchain, err := ParseToolchainEnv(os.Getenv(EnvToolchainJSON))
+	if err != nil {
+		log.Fatalf("%s is malformed: %v", EnvToolchainJSON, err)
+	}
+	c.toolchain = toolchain
 	return c
 }
 
@@ -395,6 +401,14 @@ func (s *server) handleTask(w http.ResponseWriter, r *http.Request) {
 	msg, err := ComposeTaskMessage(req, agent, s.cfg.catalogRepo, repoTarget, s.cfg.requester, s.cfg.responseQueue, s.cfg.bootP50S, est)
 	if err != nil {
 		httpError(w, http.StatusInternalServerError, "compose task message: "+err.Error())
+		return
+	}
+	// ADR-0014 (D-tool-boundary): bind the project's declared toolchain
+	// gate into the envelope at proposal acceptance — deterministically,
+	// and ONLY for the coder executor. Hermes-class tasks ignore the
+	// declaration; the envelope never carries the field for them.
+	if msg, err = BindToolchain(msg, s.cfg.defaultExecutor, s.cfg.toolchain); err != nil {
+		httpError(w, http.StatusUnprocessableEntity, "toolchain gate: "+err.Error())
 		return
 	}
 	wire, err := msg.MarshalStrict()

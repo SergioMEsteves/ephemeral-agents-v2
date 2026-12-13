@@ -5,11 +5,10 @@
 > the same turn a decision is made or a step completes. Context lives HERE
 > (cheap, read once) — not in the conversation (expensive, resent every turn).
 
-*Last updated: 2026-12-03 (thirty-fifth) — D-requirements-standard recorded
-(owner): organization-owned requirements format + quality, declarable
-`requirements_standard` manifest field, garbage-in/garbage-out as designed
-behavior; design doc §4.1, scaffold + validator updated (3-way verified),
-book Special 6 + manual ch4 section; PDF editions rebuilt*
+*Last updated: 2026-12-13 (forty-first) — commit b5ca1f3 (executor-hydration
+gate in manager + coder brief-only contract + ch9 wiki clarification);
+ADR-0014 ACCEPTED with owner rulings OQ-T1..T4; toolchain implementation
+milestone NEXT, schema pass in flight*
 
 *Prior: 2026-12-03 (thirty-second..thirty-fourth) — ADR-0006 accepted +
 image lifecycle built; 24h image-check cron live; ADR-0007 onboarding +
@@ -979,3 +978,23 @@ this update written but UNCOMMITTED pending the owner's commit call
   with a decision-log entry. Domain-boundary human-approval gates (git-based
   approval inbox, notifications, dashboard) remain DESIGNED-not-built and do
   not depend on this ADR's fields.
+
+## Forty-first update — ADR-0014 accepted; executor-hydration gate + coder brief-only contract (2026-12-13)
+
+- Commit b5ca1f3: the manager's deterministic executor-hydration gate is
+  live — `checkExecutorHydration` rejects hydration-dependent agent
+  definitions routed to the brief-only coder executor (ADR-0008 companion
+  pattern, `EA_STRICT_CATALOG` warn/strict semantics; 6 table tests +
+  hydrationDependent evidence helper); the coder brief-only contract is
+  documented at the top of `claude-coder/entrypoint.sh`; book ch9 gained
+  the "Why this is not a classic LLM-wiki pattern" clarification.
+- ADR-0014 ACCEPTED (version 2/adr-0014-executor-toolchain.md) with owner
+  rulings OQ-T1..T4: OQ-T1 — the schema is a list from day one
+  (`toolchains: []`); OQ-T2 — the per-project layer is a cache on the
+  execution VM, pruned on a declared threshold trigger; OQ-T3 — build +
+  test block the push, lint is warn-only for the first generation; OQ-T4 —
+  one approval path: initial declaration rides the ADR-0007 onboarding
+  HITL, every bump follows the ADR-0006 refresh rule.
+- NEXT: the toolchain implementation milestone — manifest schema → image
+  build → entrypoint gate — with the schema pass in flight. Nothing
+  committed for it yet in this entry; record progress as it lands.

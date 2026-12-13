@@ -109,6 +109,26 @@ repos:
   #   url: github.com/example-corp/<project-name>-infra
   #   role: infrastructure
 
+# ---------------------------------------------------------------------------
+# TOOLCHAINS — the ADR-0014 executor-toolchain declaration. A LIST of blocks
+# (OQ-T1 ruling: list from day one). EVERY field is a declarative string —
+# the estate never learns a language name; the onboarding/image layer
+# consumes the strings generically and the coder entrypoint executes
+# commands.build/test verbatim as the deterministic gate (lint is
+# warn-only, OQ-T3). Required-for-coder-projects; absent = no toolchain
+# layer is baked and the base coder image is used as-is.
+#
+# toolchains:
+#   - version: "1.22.5"        # the exact pin (D-tool-pin) — REQUIRED
+#     packages:                # mechanism-neutral install strings — REQUIRED, non-empty
+#       - gotest
+#     commands:                # REQUIRED: build + test plain strings
+#       lint:   lint ./...     # OPTIONAL — warn-only at the gate (OQ-T3)
+#       build:  build ./...
+#       test:   test ./...
+#     notes: >                 # OPTIONAL free text — never executed, never parsed
+#       Free-text for reviewers.
+
 # Your organization's own requirements convention (optional — declare, don't
 # assume). Point this at a document YOU supply, incorporated under standards/.
 # When commented out, the built-in scaffold shape (requirements/ + the

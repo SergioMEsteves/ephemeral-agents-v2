@@ -19,6 +19,13 @@ what the manager/pipeline actually reads (V2-M1-cos-design.md §10):
   - `requirements_standard` (optional) — when declared, must be a
     non-empty string pointing at a file that exists in the repo (the
     organization's own requirements convention; D-requirements-standard);
+  - `toolchains` (optional list, ADR-0014 OQ-T1 — list from day one) —
+    each declared block: `version` non-empty (the exact pin),
+    `packages` non-empty list of strings, `commands.build` and
+    `commands.test` required plain non-empty strings, `commands.lint`
+    optional (OQ-T3: warn-only at the gate), `notes` optional string.
+    Absent = the project declares no toolchain (pre-ADR-0014 stamps
+    keep validating).
   - the required scaffold files exist and are non-trivial (> 0
     meaningful bytes);
   - requirements/traceability.md carries its table skeleton.
@@ -117,9 +124,11 @@ def _mini_scalar(tok):
 
 def _mini_parse(text):
     """Minimal block-style YAML parser for the manifest subset: nested
-    mappings (2-space indents) and block sequences of mappings/scalars.
-    Inline comments are stripped. Enough for project.yaml; NOT a general
-    YAML implementation."""
+    mappings and block sequences at any depth (2-space indents), sequence
+    items whose first key rides the dash, and block scalars (>, |).
+    Inline comments are stripped. Enough for project.yaml — including the
+    ADR-0014 `toolchains` list (nested lists/mappings inside sequence
+    items) — NOT a general YAML implementation."""
     lines = []
     for raw in text.splitlines():
         stripped = raw
@@ -146,7 +155,7 @@ def _mini_parse(text):
         lines.append((indent, stripped.strip()))
 
     def parse_block(idx, min_indent):
-        """Returns (value, next_idx)."""
+        """Parse a nested block (mapping or sequence). Returns (value, next_idx)."""
         # find first content line
         while idx < len(lines) and lines[idx][0] is None:
             idx += 1
@@ -156,28 +165,41 @@ def _mini_parse(text):
         if base < min_indent:
             return None, idx
         if lines[idx][1].startswith("- "):
-            seq = []
-            while idx < len(lines) and lines[idx][0] == base and \
-                    lines[idx][1].startswith("- "):
-                item_text = lines[idx][1][2:]
-                if ":" in item_text:
-                    # sequence of mappings: first key on the dash line
-                    key, _, val = item_text.partition(":")
-                    item = {key.strip(): _mini_scalar(val)}
-                    idx += 1
-                    child_indent = base + 2
-                    while idx < len(lines) and lines[idx][0] is not None \
-                            and lines[idx][0] > base \
-                            and not lines[idx][1].startswith("- "):
-                        sub, idx = _parse_map(idx, lines[idx][0])
-                        item.update(sub)
-                    child_indent = child_indent  # noqa: F841
-                    seq.append(item)
-                else:
-                    seq.append(_mini_scalar(item_text))
-                    idx += 1
-            return seq, idx
+            return _parse_seq(idx, base)
         return _parse_map(idx, base)
+
+    def _parse_seq(idx, base):
+        """Parse a block sequence whose items start with '- ' at `base`."""
+        seq = []
+        while idx < len(lines) and lines[idx][0] == base and \
+                lines[idx][1].startswith("- "):
+            item_text = lines[idx][1][2:]
+            if ":" in item_text:
+                # sequence of mappings: first key on the dash line
+                key, _, val = item_text.partition(":")
+                val = val.strip()
+                item = {}
+                idx += 1
+                if val:
+                    item[key.strip()] = _mini_scalar(val)
+                else:
+                    # value is a nested block (list or mapping)
+                    nested, idx2 = parse_block(idx, base + 1)
+                    idx = idx2
+                    item[key.strip()] = nested
+                # remaining keys of this item sit at deeper indent as a
+                # mapping (e.g. `packages:`/`commands:` after `version:`,
+                # whether or not the first key carried a nested block)
+                if idx < len(lines) and lines[idx][0] is not None \
+                        and lines[idx][0] > base \
+                        and not lines[idx][1].startswith("- "):
+                    sub, idx = _parse_map(idx, lines[idx][0])
+                    item.update(sub)
+                seq.append(item)
+            else:
+                seq.append(_mini_scalar(item_text))
+                idx += 1
+        return seq, idx
 
     def _parse_map(idx, base):
         mapping = {}
@@ -192,11 +214,19 @@ def _mini_parse(text):
                 raise _MiniYamlError(f"unexpected indent at line {idx + 1}")
             key, _, val = content.partition(":")
             val = val.strip()
-            if val == "":
-                # nested block (or empty)
+            if val in ("", ">", ">-", "|", "|-", "|+", ">+"):
+                # nested block, empty value, or block scalar
                 idx += 1
+                if val:  # block scalar: fold deeper-indented lines to text
+                    text_lines = []
+                    while idx < len(lines) and lines[idx][0] is not None \
+                            and lines[idx][0] > base:
+                        text_lines.append(lines[idx][1])
+                        idx += 1
+                    mapping[key.strip()] = "\n".join(text_lines).strip()
+                    continue
                 nested, idx = parse_block(idx, base + 1)
-                mapping[key.strip()] = nested if nested is not None else None
+                mapping[key.strip()] = nested
             else:
                 mapping[key.strip()] = _mini_scalar(val)
                 idx += 1
@@ -312,7 +342,182 @@ def check_manifest(root, failures):
                 failures.append(
                     f"project.yaml: requirements_standard {std!r} does not "
                     "exist in the repo (incorporate the document first)")
+    check_toolchains(data, failures)
     return data
+
+
+# ------------------------------------------------------------------ tests --
+# Table-driven cases for the ADR-0014 manifest rules (run with --self-test).
+# Each case is project.yaml-shaped YAML validated through the SAME parser +
+# checker the manager's manifest rules use (D-scaffold-validate).
+TOOLCHAIN_MANIFEST_CASES = [
+    # (label, yaml-suffix appended to a minimal valid manifest, expect_failures)
+    ("valid single block", """
+toolchains:
+  - version: "1.22.5"
+    packages:
+      - pkgbuild
+    commands:
+      lint: lint ./...
+      build: build ./...
+      test: test ./...
+    notes: >
+      Free-text for reviewers; never executed, never parsed.
+""", False),
+    ("valid multi-block list", """
+toolchains:
+  - version: "1.22.5"
+    packages:
+      - pkgbuild
+    commands:
+      build: build ./...
+      test: test ./...
+  - version: "3.11.0"
+    packages:
+      - pkgtwo
+    commands:
+      lint: check ./...
+      build: build2 ./...
+      test: test2 ./...
+""", False),
+    ("missing pinned version", """
+toolchains:
+  - packages:
+      - pkgbuild
+    commands:
+      build: build ./...
+      test: test ./...
+""", True),
+    ("empty packages", """
+toolchains:
+  - version: "1.22.5"
+    packages: []
+    commands:
+      build: build ./...
+      test: test ./...
+""", True),
+    ("missing build command", """
+toolchains:
+  - version: "1.22.5"
+    packages:
+      - pkgbuild
+    commands:
+      test: test ./...
+""", True),
+    ("missing test command", """
+toolchains:
+  - version: "1.22.5"
+    packages:
+      - pkgbuild
+    commands:
+      build: build ./...
+""", True),
+    # OQ-T3: lint absent → valid; the gate treats lint as warn-only.
+    ("lint absent is warn-only (valid)", """
+toolchains:
+  - version: "1.22.5"
+    packages:
+      - pkgbuild
+    commands:
+      build: build ./...
+      test: test ./...
+""", False),
+]
+
+MIN_VALID_MANIFEST = """project: self-test
+project_type: code
+isolation_tier: xlg
+max_parallel_agents: 5
+repos:
+  - name: self-test
+    url: github.com/example/self-test
+    role: primary
+"""
+
+
+def manifest_rule_self_tests():
+    """Run the ADR-0014 manifest-rule cases through parse_manifest +
+    check_toolchains. Returns a list of failure strings."""
+    failures = []
+    for label, suffix, expect_fail in TOOLCHAIN_MANIFEST_CASES:
+        data, err = parse_manifest(MIN_VALID_MANIFEST + suffix)
+        if err:
+            failures.append(f"[{label}] manifest does not parse: {err}")
+            continue
+        local = []
+        check_toolchains(data, local)
+        if expect_fail and not local:
+            failures.append(f"[{label}] expected rejection, got none")
+        elif not expect_fail and local:
+            failures.append(f"[{label}] expected valid, rejected: {local}")
+        # every reported failure must name the offending field path
+        for f in local:
+            if "toolchains" not in f:
+                failures.append(f"[{label}] failure does not name the field: {f}")
+    return failures
+
+
+# ADR-0014 (OQ-T1 ruling: `toolchains` is a LIST schema from day one).
+# Declarative strings all the way down: the estate never learns a language
+# name — every field here is an opaque string consumed, not understood.
+def check_toolchains(data, failures):
+    """Validate the optional `toolchains` list in the parsed manifest.
+    Deterministic errors name the offending field path."""
+    toolchains = data.get("toolchains")
+    if toolchains is None:
+        return  # absent: no toolchain declared — nothing to check
+    if not isinstance(toolchains, list):
+        failures.append(
+            "project.yaml: 'toolchains' must be a list of toolchain blocks "
+            f"(got {type(toolchains).__name__})")
+        return
+    for i, tc in enumerate(toolchains):
+        if not isinstance(tc, dict):
+            failures.append(f"project.yaml: toolchains[{i}] is not a mapping")
+            continue
+        # version: the exact pin — required, non-empty (D-tool-pin)
+        version = tc.get("version")
+        if not isinstance(version, str) or not version.strip():
+            failures.append(
+                f"project.yaml: toolchains[{i}].version missing/empty — "
+                "pin the exact version (D-tool-pin)")
+        # packages: non-empty list of strings (mechanism-neutral install
+        # strings)
+        packages = tc.get("packages")
+        if not isinstance(packages, list) or not packages:
+            failures.append(
+                f"project.yaml: toolchains[{i}].packages must be a "
+                "non-empty list of package strings")
+        else:
+            for j, pkg in enumerate(packages):
+                if not isinstance(pkg, str) or not pkg.strip():
+                    failures.append(
+                        f"project.yaml: toolchains[{i}].packages[{j}] "
+                        "is not a non-empty string")
+        # commands: build + test REQUIRED plain strings; lint optional
+        # (OQ-T3: warn-only at the gate); notes optional string.
+        commands = tc.get("commands")
+        if not isinstance(commands, dict):
+            failures.append(
+                f"project.yaml: toolchains[{i}].commands missing or not a "
+                "mapping (commands.build and commands.test are required)")
+        else:
+            for req in ("build", "test"):
+                val = commands.get(req)
+                if not isinstance(val, str) or not val.strip():
+                    failures.append(
+                        f"project.yaml: toolchains[{i}].commands.{req} "
+                        "missing/empty — required plain string")
+            lint = commands.get("lint")
+            if lint is not None and (not isinstance(lint, str) or not lint.strip()):
+                failures.append(
+                    f"project.yaml: toolchains[{i}].commands.lint must be "
+                    "a plain string when declared (or remove the field)")
+        notes = tc.get("notes")
+        if notes is not None and not isinstance(notes, str):
+            failures.append(
+                f"project.yaml: toolchains[{i}].notes must be a string "
+                "(free text for reviewers; never executed, never parsed)")
 
 
 def check_required_files(root, failures):
@@ -405,6 +610,7 @@ def main(argv):
         template_dir = args[1] if len(args) > 1 else os.path.dirname(
             os.path.abspath(__file__))
         failures = self_test(template_dir)
+        failures += manifest_rule_self_tests()
         label = f"SELF-TEST ({template_dir})"
     elif len(argv) == 2:
         failures = validate_repo(argv[1])

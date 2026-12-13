@@ -19,6 +19,7 @@
 package taskconfig
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"regexp"
@@ -64,6 +65,13 @@ type TaskConfig struct {
 	// reply_to, multi-domain routing). The activity passes it to the
 	// publisher; empty → the legacy shared ea-tasks.response queue.
 	ReplyTo string `json:"reply_to,omitempty"`
+	// ToolchainGate is the message's OPTIONAL toolchain_gate (ADR-0014,
+	// schemas/message-v1.json): the manager-bound toolchain blocks, carried
+	// through verbatim as raw JSON — declarative strings all the way down;
+	// the lifecycle consumes, never interprets. Empty/absent = no declared
+	// gate (pre-ADR-0014 behavior). Only the coder executor ever receives
+	// it as env (D-tool-boundary).
+	ToolchainGate json.RawMessage `json:"toolchain_gate,omitempty"`
 }
 
 // MaxTurnsLabel renders the max-turns coder knob; empty when unset.

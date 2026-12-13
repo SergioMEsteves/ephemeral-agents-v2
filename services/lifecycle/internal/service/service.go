@@ -18,6 +18,7 @@
 package lifecycle
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -53,18 +54,24 @@ type Service struct {
 	mu          sync.Mutex
 	lastReapLog []string
 	reapCount   int
+
+	// issueTokenFn is the §1c token-issuer seam (overridable in tests so the
+	// env wiring is provable without the host token script).
+	issueTokenFn func() (string, error)
 }
 
 // New builds the service; the CLI runs docker commands against the socket.
 var networkName = func() string { if v := os.Getenv("EA_NETWORK"); v != "" { return v }; return "ea-net" }()
 
 func New(cli *dockercli.CLI, log *slog.Logger, image string, defaultTTL, reapInterval, reapGrace time.Duration, tasksDir string, cpuLimit float64, memLimit, pidsLimit int64) *Service {
-	return &Service{
+	s := &Service{
 		cli: cli, log: log, image: image, defaultTTL: defaultTTL,
 		defaultExecutor: os.Getenv("EA_EXECUTOR_DEFAULT"),
 		m3Env: m3FromEnv(),
 		tasksDir: tasksDir, reapInterval: reapInterval, reapGrace: reapGrace, cpuLimit: cpuLimit, memLimit: memLimit, pidsLimit: pidsLimit,
 	}
+	s.issueTokenFn = s.issueToken
+	return s
 }
 
 // ImagePresent implements the no-pull deploy gate: the pinned image must
@@ -91,75 +98,15 @@ func (s *Service) Spawn(ctx context.Context, cfg taskconfig.TaskConfig) (taskcon
 	}
 
 	// M5 §4: the manager's message-v1 agent_ref is the Note-1 form
-	// "<catalog repo URL>#<folder>" — split it at this boundary so the
-	// executor gets the folder (AGENT_REF) and the repo URL (AGENT_REPO_URL).
-	execAgentRef := cfg.AgentRef
-	execRepoURL := cfg.AgentRepoURL
-	if i := strings.LastIndex(cfg.AgentRef, "#"); i > 0 {
-		execRepoURL = strings.TrimSuffix(cfg.AgentRef[:i], ".git")
-		execAgentRef = strings.TrimPrefix(cfg.AgentRef[i+1:], "/")
-	}
-
-	env := []string{
-		"TASK_ID=" + cfg.TaskID,
-		"AGENT_REF=" + execAgentRef,
-		"BEHAVIORAL_SPEC=" + cfg.BehavioralSpec,
-		"REPO_TARGET=" + cfg.RepoTarget,
-		"REQUESTER=" + cfg.Requester,
-		"TTL=" + strconv.FormatInt(int64(cfg.EffectiveTTL(s.defaultTTL)/time.Second), 10),
-		"INJECT=" + cfg.Inject,
-	}
-
-	// M3 (§2/§2b): per-executor env injection — secrets live in the lifecycle
-	// process env (compose env_file from /opt/ea/secrets/*), never in images.
-	passThrough := map[string]string{
-		"AGENT_REPO_URL":      execRepoURL,
-		"REPO_FOLDER":         cfg.RepoFolder,
-		"HINDSIGHT_URL":       s.m3Env["HINDSIGHT_URL"],
-		"LLM_WIKI_REPO_URL":   s.m3Env["LLM_WIKI_REPO_URL"],
-		"LLM_WIKI_READ_TOKEN": s.m3Env["LLM_WIKI_READ_TOKEN"],
-		"MODEL_API_KEY":       s.m3Env["MODEL_API_KEY"],
-		"ANTHROPIC_API_KEY":   s.m3Env["ANTHROPIC_API_KEY"],
-		"ANTHROPIC_BASE_URL":  s.m3Env["ANTHROPIC_BASE_URL"],
-		// TaskPrompt may be empty (spec-composed work packages put the brief in
-		// BehavioralSpec); the executor's hydration contract needs a non-empty
-		// prompt source, so coalesce instead of dropping the var.
-		"TASK_PROMPT":         coalesce(cfg.TaskPrompt, cfg.BehavioralSpec),
-		"MAX_TURNS":           cfg.MaxTurnsLabel(),
-		"MODEL":               cfg.Model,
-		"MODEL_DEFAULT":       s.m3Env["MODEL_DEFAULT"],
-		// MODEL_DEFAULT: env fallback (e.g. z-ai/glm-5.3-flash via openrouter) —
-		// owner directive 2026-11-06: do NOT default to anthropic models (cost)
-	}
-	// M5 §4: when the message omits executor (message-v1 has no executor
-	// field), the lifecycle's EA_EXECUTOR_DEFAULT config decides (stub pin
-	// remains the rollback default per M3 §2').
+	// "<catalog repo URL>#<folder>" — split at this boundary (spawnEnv).
 	exec := cfg.Executor
 	if exec == "" {
 		exec = s.defaultExecutor
 	}
 
-	switch exec {
-	case "hermes":
-		env = append(env, "GITHUB_READ_TOKEN="+s.m3Env["GITHUB_READ_TOKEN"])
-		for k, v := range passThrough {
-			if v != "" {
-				env = append(env, k+"="+v)
-			}
-		}
-	case "coder":
-		// GITHUB_TOKEN: the scoped App installation token, issued at spawn (§1c).
-		tok, err := s.issueToken()
-		if err != nil {
-			return taskconfig.SpawnResponse{}, fmt.Errorf("issue token (§1c): %w", err)
-		}
-		env = append(env, "GITHUB_TOKEN="+tok, "ANTHROPIC_API_KEY="+s.m3Env["ANTHROPIC_API_KEY"],
-			"REPO_URL="+s.repoURLPrefix()+strings.TrimPrefix(cfg.RepoTarget, "repos/")) // repo_target is repos/<repo> relative to the org; coder edits the project repo, not the agent catalog
-		for k, v := range passThrough {
-			if v != "" {
-				env = append(env, k+"="+v)
-			}
-		}
+	env, err := s.spawnEnv(cfg, exec)
+	if err != nil {
+		return taskconfig.SpawnResponse{}, err
 	}
 	cid, err := s.cli.Run(ctx, dockercli.RunSpec{
 		TaskID: cfg.TaskID, Image: s.imageFor(exec), Env: env, WorkDir: workDir,
@@ -400,4 +347,110 @@ func coalesce(a, b string) string {
 		return a
 	}
 	return b
+}
+
+// spawnEnv assembles the per-run container env for the resolved executor
+// (M3 §2/§2b): secrets live in the lifecycle process env (compose env_file
+// from /opt/ea/secrets/*), never in images. Extracted from Spawn so the env
+// wiring — including the ADR-0014 toolchain gate — is table-testable
+// without Docker.
+func (s *Service) spawnEnv(cfg taskconfig.TaskConfig, exec string) ([]string, error) {
+	env := []string{
+		"TASK_ID=" + cfg.TaskID,
+		"AGENT_REF=" + execAgentRef(cfg),
+		"BEHAVIORAL_SPEC=" + cfg.BehavioralSpec,
+		"REPO_TARGET=" + cfg.RepoTarget,
+		"REQUESTER=" + cfg.Requester,
+		"TTL=" + strconv.FormatInt(int64(cfg.EffectiveTTL(s.defaultTTL)/time.Second), 10),
+		"INJECT=" + cfg.Inject,
+	}
+	// M5 §4: the manager's message-v1 agent_ref is the Note-1 form
+	// "<catalog repo URL>#<folder>" — the executor gets the folder
+	// (AGENT_REF) and the repo URL (AGENT_REPO_URL).
+	passThrough := map[string]string{
+		"AGENT_REPO_URL":      execRepoURL(cfg),
+		"REPO_FOLDER":         cfg.RepoFolder,
+		"HINDSIGHT_URL":       s.m3Env["HINDSIGHT_URL"],
+		"LLM_WIKI_REPO_URL":   s.m3Env["LLM_WIKI_REPO_URL"],
+		"LLM_WIKI_READ_TOKEN": s.m3Env["LLM_WIKI_READ_TOKEN"],
+		"MODEL_API_KEY":       s.m3Env["MODEL_API_KEY"],
+		"ANTHROPIC_API_KEY":   s.m3Env["ANTHROPIC_API_KEY"],
+		"ANTHROPIC_BASE_URL":  s.m3Env["ANTHROPIC_BASE_URL"],
+		// TaskPrompt may be empty (spec-composed work packages put the brief in
+		// BehavioralSpec); the executor's hydration contract needs a non-empty
+		// prompt source, so coalesce instead of dropping the var.
+		"TASK_PROMPT":   coalesce(cfg.TaskPrompt, cfg.BehavioralSpec),
+		"MAX_TURNS":     cfg.MaxTurnsLabel(),
+		"MODEL":         cfg.Model,
+		"MODEL_DEFAULT": s.m3Env["MODEL_DEFAULT"],
+		// MODEL_DEFAULT: env fallback (e.g. z-ai/glm-5.3-flash via openrouter) —
+		// owner directive 2026-11-06: do NOT default to anthropic models (cost)
+	}
+	switch exec {
+	case "hermes":
+		env = append(env, "GITHUB_READ_TOKEN="+s.m3Env["GITHUB_READ_TOKEN"])
+		for k, v := range passThrough {
+			if v != "" {
+				env = append(env, k+"="+v)
+			}
+		}
+	case "coder":
+		// GITHUB_TOKEN: the scoped App installation token, issued at spawn (§1c).
+		tok, err := s.issueTokenFn()
+		if err != nil {
+			return nil, fmt.Errorf("issue token (§1c): %w", err)
+		}
+		env = append(env, "GITHUB_TOKEN="+tok, "ANTHROPIC_API_KEY="+s.m3Env["ANTHROPIC_API_KEY"],
+			"REPO_URL="+s.repoURLPrefix()+strings.TrimPrefix(cfg.RepoTarget, "repos/")) // repo_target is repos/<repo> relative to the org; coder edits the project repo, not the agent catalog
+		for k, v := range passThrough {
+			if v != "" {
+				env = append(env, k+"="+v)
+			}
+		}
+		// ADR-0014 toolchain gate binding: the coder executor receives the
+		// message's toolchain_gate as EA_TOOLCHAIN_JSON — the entrypoint's
+		// pre-push gate runs these declared commands verbatim (D-tool-gate).
+		tc, err := toolchainEnvJSON(exec, cfg.ToolchainGate)
+		if err != nil {
+			return nil, err
+		}
+		if tc != "" {
+			env = append(env, "EA_TOOLCHAIN_JSON="+tc)
+		}
+	}
+	return env, nil
+}
+
+// execAgentRef / execRepoURL apply the message-v1 Note-1 agent_ref split
+// ("repo#folder") — extracted for spawnEnv testability.
+func execAgentRef(cfg taskconfig.TaskConfig) string {
+	if i := strings.LastIndex(cfg.AgentRef, "#"); i > 0 {
+		return strings.TrimPrefix(cfg.AgentRef[i+1:], "/")
+	}
+	return cfg.AgentRef
+}
+
+func execRepoURL(cfg taskconfig.TaskConfig) string {
+	if i := strings.LastIndex(cfg.AgentRef, "#"); i > 0 {
+		return strings.TrimSuffix(cfg.AgentRef[:i], ".git")
+	}
+	return cfg.AgentRepoURL
+}
+
+// toolchainEnvJSON renders the EA_TOOLCHAIN_JSON executor env from the
+// message's toolchain_gate. ONLY the coder executor receives it (ADR-0014
+// D-tool-boundary — the hermes executor hydrates its own environment and
+// must never see the gate); absent/empty gate → "" (pre-ADR-0014 behavior).
+// The raw JSON is compacted so the docker --env-file contract (one entry
+// per line, newline = separator) can carry it; a malformed raw value is a
+// deterministic spawn error naming the field.
+func toolchainEnvJSON(executor string, gate json.RawMessage) (string, error) {
+	if executor != "coder" || len(gate) == 0 {
+		return "", nil
+	}
+	var buf bytes.Buffer
+	if err := json.Compact(&buf, gate); err != nil {
+		return "", fmt.Errorf("toolchain_gate malformed: %w", err)
+	}
+	return buf.String(), nil
 }
