@@ -162,6 +162,21 @@ decision-log.md       append-only decisions (date, rationale, rejected alternati
   manager-side (TP-M1-COS PASS; the D12 board state is reboot-durable on
   a named mount, asserted by the compose).
 
+**Built and gated on the workstation, pending live-estate proof
+(validation pending):**
+
+- Executor/definition contract enforcement (ADR-0008 companion): the
+  manager deterministically rejects routing a hydration-dependent agent
+  definition to the brief-only `ea/claude-coder` executor.
+- Project-declared executor toolchains (ADR-0014, accepted with owner
+  rulings): each project declares a `toolchains: []` block (pinned
+  versions, exact build/test/lint commands); onboarding bakes a
+  project-scoped toolchain layer over the language-free base coder image;
+  the coder entrypoint runs lint (warn-only) then build and test
+  (blocking) after the edit and before any push. Contract suite 20/20;
+  full chain exercised VM-free; the executor-level smoke in the real
+  image is the remaining proof.
+
 **Designed but not yet built (tracked in `version 2/V2-gap-analysis.md`):**
 
 - Rootless execution + egress allow-list (isolation rung A+), digest-pinned
