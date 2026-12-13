@@ -85,6 +85,10 @@ func newHandler(managerURL string) http.Handler {
 	proxy := &httputil.ReverseProxy{Rewrite: func(pr *httputil.ProxyRequest) {
 		pr.SetURL(target)
 		pr.Out.Host = target.Host
+		// Replace (not pass through) client-supplied X-Forwarded-*/Forwarded
+		// headers with this proxy's own view — an unauthenticated caller must
+		// not be able to spoof its origin downstream.
+		pr.SetXForwarded()
 	}}
 
 	mux := http.NewServeMux()

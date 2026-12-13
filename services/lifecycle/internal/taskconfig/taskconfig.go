@@ -21,6 +21,7 @@ package taskconfig
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"strconv"
 	"time"
 )
@@ -73,10 +74,24 @@ func (c TaskConfig) MaxTurnsLabel() string {
 	return strconv.Itoa(c.MaxTurns)
 }
 
+// taskIDRe is the strict task-id shape the whole estate agrees on: a UUID
+// (36 hex/dash chars, same pattern the gateway and manager enforce). Task IDs
+// become directory names, container names and label filters — anything that
+// is not a UUID must never reach them (path-traversal guard).
+var taskIDRe = regexp.MustCompile(`^[0-9a-fA-F-]{36}$`)
+
+// ValidTaskID reports whether the id is the strict estate-wide UUID shape.
+// It rejects '', '../' traversal, path separators, and shell/hostfile metas
+// in one rule.
+func ValidTaskID(id string) bool { return taskIDRe.MatchString(id) }
+
 // Validate enforces the required fields from message-v1.json.
 func (c TaskConfig) Validate() error {
 	if c.TaskID == "" {
 		return errors.New("taskconfig: task_id is required")
+	}
+	if !ValidTaskID(c.TaskID) {
+		return fmt.Errorf("taskconfig: task_id %q is not a valid UUID", c.TaskID)
 	}
 	if c.AgentRef == "" {
 		return errors.New("taskconfig: agent_ref is required")

@@ -291,6 +291,10 @@ func (s *Service) handleStatus(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "task query param required"})
 		return
 	}
+	if !taskconfig.ValidTaskID(taskID) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "malformed task id"})
+		return
+	}
 	st, err := s.Status(r.Context(), taskID)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
@@ -303,6 +307,10 @@ func (s *Service) handleReap(w http.ResponseWriter, r *http.Request) {
 	taskID := r.URL.Query().Get("task")
 	if taskID == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "task query param required"})
+		return
+	}
+	if !taskconfig.ValidTaskID(taskID) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "malformed task id"})
 		return
 	}
 	reason := r.URL.Query().Get("reason")

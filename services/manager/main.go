@@ -39,6 +39,7 @@ package main
 
 import (
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -210,31 +211,41 @@ func main() {
 	}
 }
 
-// catalogCloneURL embeds the read token for an https clone (never printed).
-func (c config) catalogCloneURL() string {
+// catalogHostURL returns the tokenless https clone URL for the catalog repo.
+func (c config) catalogHostURL() string {
 	repo := c.catalogRepo
-	if c.readToken == "" {
-		return repo
-	}
 	if strings.HasPrefix(repo, "git@github.com:") {
 		repo = "https://github.com/" + strings.TrimPrefix(repo, "git@github.com:")
 	}
 	repo = strings.TrimSuffix(repo, ".git")
-	return "https://x-access-token:" + c.readToken + "@github.com/" +
-		strings.TrimPrefix(repo, "https://github.com/") + ".git"
+	return repo
 }
 
 // cloneCatalog runs step 1: git clone --depth 1 of the agent roster
 // into a temp dir; returns the path (caller cleans up).
+//
+// Credential hygiene (security review 2026-12-12): the read token is NEVER
+// placed in the clone URL — a URL rides in the child process's argv, where
+// any same-host process can read it from /proc/<pid>/cmdline. The token
+// instead travels via GIT_CONFIG_* env (http.extraheader with a Basic
+// auth header), which is readable only by the git process's own user.
 func (s *server) cloneCatalog() (string, error) {
 	dir, err := os.MkdirTemp("", "agent-list-")
 	if err != nil {
 		return "", err
 	}
-	url := s.cfg.catalogCloneURL()
+	url := s.cfg.catalogHostURL()
 	cmd := exec.Command("git", "clone", "--depth", "1", "--quiet", url, dir)
-	// Keep the token out of ps/logs: pass the URL via env expansion, not argv.
 	cmd.Env = append(os.Environ(), "GIT_ASKPASS=/bin/true", "GIT_TERMINAL_PROMPT=0")
+	if s.cfg.readToken != "" {
+		basic := base64.StdEncoding.EncodeToString(
+			[]byte("x-access-token:" + s.cfg.readToken))
+		cmd.Env = append(cmd.Env,
+			"GIT_CONFIG_COUNT=1",
+			"GIT_CONFIG_KEY_0=http.extraheader",
+			"GIT_CONFIG_VALUE_0=Authorization: Basic "+basic,
+		)
+	}
 	cmd.Stderr = nil
 	if out, err := cmd.CombinedOutput(); err != nil {
 		os.RemoveAll(dir)

@@ -8,7 +8,7 @@ name: ea-m0-temporal
 services:
   temporal:
     image: "temporalio/auto-setup:1.27.0"    # pin; auto-setup runs the schema init the bare server image lacks
-    ports: ["7233:7233"]                     # fixed host port — VM-local CLI + Go SDK smoke target <execution-host>:7233
+    ports: ["${PORT_TEMPORAL:-127.0.0.1:7233}:7233"]  # loopback by default — VM-local CLI + Go SDK smoke target (security review 2026-12-12; cross-VM consumers use the ea-net alias, not the host port; override via PORT_TEMPORAL)
     environment:
       BIND_ON_IP: "0.0.0.0"                  # bind all interfaces; the auto-setup template's bind var is BIND_ON_IP (default 127.0.0.1)
       DB: postgres12

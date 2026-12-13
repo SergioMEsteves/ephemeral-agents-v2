@@ -62,7 +62,7 @@ func (p *fakePub) PublishResponse(_ context.Context, r taskconfig.Response, repl
 }
 
 func cfg() taskconfig.TaskConfig {
-	return taskconfig.TaskConfig{TaskID: "t001", AgentRef: "a", BehavioralSpec: "b", RepoTarget: "r", Requester: "m"}
+	return taskconfig.TaskConfig{TaskID: "01893d9f-8b7e-7cc6-9b6a-4f3d1e2a1101", AgentRef: "a", BehavioralSpec: "b", RepoTarget: "r", Requester: "m"}
 }
 
 var testLog = slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -83,25 +83,25 @@ func runCfg(t *testing.T, api *fakeAPI, pub *fakePub, c taskconfig.TaskConfig) t
 }
 
 func TestExecute_CompletePath(t *testing.T) {
-	api := &fakeAPI{states: []taskconfig.StatusResponse{{TaskID: "t001", State: "running"}, {TaskID: "t001", State: "exited", ExitCode: 0}}}
+	api := &fakeAPI{states: []taskconfig.StatusResponse{{TaskID: "01893d9f-8b7e-7cc6-9b6a-4f3d1e2a1101", State: "running"}, {TaskID: "01893d9f-8b7e-7cc6-9b6a-4f3d1e2a1101", State: "exited", ExitCode: 0}}}
 	pub := &fakePub{}
 	resp := run(t, api, pub)
 	if resp.Status != taskconfig.StatusComplete {
 		t.Fatalf("want complete got %q", resp.Status)
 	}
-	if len(api.reaped) != 1 || api.reaped[0] != "t001" {
-		t.Fatalf("expected reap of t001, got %v", api.reaped)
+	if len(api.reaped) != 1 || api.reaped[0] != "01893d9f-8b7e-7cc6-9b6a-4f3d1e2a1101" {
+		t.Fatalf("expected reap of task, got %v", api.reaped)
 	}
-	if !pub.called || pub.got.TaskID != "t001" || pub.got.Status != "complete" {
+	if !pub.called || pub.got.TaskID != "01893d9f-8b7e-7cc6-9b6a-4f3d1e2a1101" || pub.got.Status != "complete" {
 		t.Fatalf("bad publish: %+v called=%v", pub.got, pub.called)
 	}
-	if resp.Artifact != "/var/ea/tasks/t001.log" {
+	if resp.Artifact != "/var/ea/tasks/01893d9f-8b7e-7cc6-9b6a-4f3d1e2a1101.log" {
 		t.Fatalf("artifact: %q", resp.Artifact)
 	}
 }
 
 func TestExecute_FailurePath(t *testing.T) {
-	api := &fakeAPI{states: []taskconfig.StatusResponse{{TaskID: "t001", State: "exited", ExitCode: 1}}}
+	api := &fakeAPI{states: []taskconfig.StatusResponse{{TaskID: "01893d9f-8b7e-7cc6-9b6a-4f3d1e2a1101", State: "exited", ExitCode: 1}}}
 	pub := &fakePub{}
 	resp := run(t, api, pub)
 	if resp.Status != taskconfig.StatusFailed {
@@ -117,7 +117,7 @@ func TestExecute_TTLTimeoutReaps(t *testing.T) {
 	expired := time.Now().Add(-time.Second).UTC().Format(time.RFC3339)
 	_ = expired
 	a := &Activity{API: &fakeAPI{}, Publisher: &fakePub{}, PollEvery: time.Millisecond, Log: testLog}
-	status, reason := a.pollUntilTerminal(context.Background(), "t001", time.Now().Add(-time.Second))
+	status, reason := a.pollUntilTerminal(context.Background(), "01893d9f-8b7e-7cc6-9b6a-4f3d1e2a1101", time.Now().Add(-time.Second))
 	if status != taskconfig.StatusTimedOut || reason != "ttl" {
 		t.Fatalf("want timed-out/ttl, got %s/%s", status, reason)
 	}
@@ -127,7 +127,7 @@ func TestExecute_TTLTimeoutReaps(t *testing.T) {
 // reply_to (multi-domain routing) must ride from the TaskConfig to the
 // publisher; empty falls back to the legacy shared queue at the publisher.
 func TestExecute_ReplyToRouted(t *testing.T) {
-	api := &fakeAPI{states: []taskconfig.StatusResponse{{TaskID: "t001", State: "exited", ExitCode: 0}}}
+	api := &fakeAPI{states: []taskconfig.StatusResponse{{TaskID: "01893d9f-8b7e-7cc6-9b6a-4f3d1e2a1101", State: "exited", ExitCode: 0}}}
 	pub := &fakePub{}
 	c := cfg()
 	c.ReplyTo = "ea-tasks.response.domain-a"
@@ -136,7 +136,7 @@ func TestExecute_ReplyToRouted(t *testing.T) {
 		t.Fatalf("reply_to not routed to publisher: called=%v replyTo=%q", pub.called, pub.replyTo)
 	}
 	// Absent reply_to: publisher receives "" (falls back to the shared queue).
-	api = &fakeAPI{states: []taskconfig.StatusResponse{{TaskID: "t001", State: "exited", ExitCode: 0}}}
+	api = &fakeAPI{states: []taskconfig.StatusResponse{{TaskID: "01893d9f-8b7e-7cc6-9b6a-4f3d1e2a1101", State: "exited", ExitCode: 0}}}
 	pub = &fakePub{}
 	run(t, api, pub)
 	if pub.replyTo != "" {
@@ -145,7 +145,7 @@ func TestExecute_ReplyToRouted(t *testing.T) {
 }
 
 func TestExecute_PublishFailureReturnsError(t *testing.T) {
-	api := &fakeAPI{states: []taskconfig.StatusResponse{{TaskID: "t001", State: "exited", ExitCode: 0}}}
+	api := &fakeAPI{states: []taskconfig.StatusResponse{{TaskID: "01893d9f-8b7e-7cc6-9b6a-4f3d1e2a1101", State: "exited", ExitCode: 0}}}
 	pub := &fakePub{err: errors.New("amqp down")}
 	a := &Activity{API: api, Publisher: pub, PollEvery: time.Millisecond, Log: testLog}
 	_, err := a.Execute(context.Background(), cfg())

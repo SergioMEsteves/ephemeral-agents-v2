@@ -22,7 +22,7 @@ import (
 )
 
 func TestValidate_OK(t *testing.T) {
-	cfg := TaskConfig{TaskID: "t001", AgentRef: "repo/agents/x", BehavioralSpec: "be nice", RepoTarget: "repo/y", Requester: "manager"}
+	cfg := TaskConfig{TaskID: "01893d9f-8b7e-7cc6-9b6a-4f3d1e2a1101", AgentRef: "repo/agents/x", BehavioralSpec: "be nice", RepoTarget: "repo/y", Requester: "manager"}
 	if err := cfg.Validate(); err != nil {
 		t.Fatalf("unexpected: %v", err)
 	}
@@ -38,6 +38,36 @@ func TestValidate_MissingFields(t *testing.T) {
 	} {
 		if err := tc.Validate(); err == nil {
 			t.Fatalf("expected error for %+v", tc)
+		}
+	}
+}
+
+// Path-traversal guard (security review 2026-12-12): task ids become
+// directory names, container names and label filters — only the strict UUID
+// shape may pass, and traversal payloads must be rejected outright.
+func TestValidate_TaskIDShape(t *testing.T) {
+	full := func(id string) TaskConfig {
+		return TaskConfig{TaskID: id, AgentRef: "a", BehavioralSpec: "b", RepoTarget: "r", Requester: "m"}
+	}
+	for _, bad := range []string{
+		"t001",
+		"../../opt/ea/cos/state",
+		"../escape",
+		"has/slash",
+		"has\\backslash",
+		"01893d9f-8b7e-7cc6-9b6a-4f3d1e2a110!", // bad char
+		"01893d9f",                              // too short
+	} {
+		if err := full(bad).Validate(); err == nil {
+			t.Fatalf("expected rejection of task_id %q", bad)
+		}
+	}
+	for _, good := range []string{
+		"01893d9f-8b7e-7cc6-9b6a-4f3d1e2a1101",
+		"01893D9F-8B7E-7CC6-9B6A-4F3D1E2A1101", // uppercase tolerated
+	} {
+		if err := full(good).Validate(); err != nil {
+			t.Fatalf("unexpected rejection of task_id %q: %v", good, err)
 		}
 	}
 }
