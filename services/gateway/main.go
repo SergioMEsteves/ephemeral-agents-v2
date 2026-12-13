@@ -52,7 +52,7 @@ type taskRequest struct {
 	TTLS            int64  `json:"ttl_s,omitempty"` // optional brief estimate; the manager owns the final ttl_s
 }
 
-var taskIDRe = regexp.MustCompile(`^[0-9a-fA-F-]{36}$`)
+var taskIDRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 // validateRequest rejects the empty/oversized-field cases before the
 // request leaves the boundary. Pure; unit-tested.
@@ -87,8 +87,11 @@ func newHandler(managerURL string) http.Handler {
 		pr.Out.Host = target.Host
 		// Replace (not pass through) client-supplied X-Forwarded-*/Forwarded
 		// headers with this proxy's own view — an unauthenticated caller must
-		// not be able to spoof its origin downstream.
+		// not be able to spoof its origin downstream. SetXForwarded covers
+		// the X-Forwarded-* family; the RFC 7239 Forwarded header is dropped
+		// explicitly since SetXForwarded does not touch it.
 		pr.SetXForwarded()
+		pr.Out.Header.Del("Forwarded")
 	}}
 
 	mux := http.NewServeMux()

@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -88,6 +89,12 @@ type RunSpec struct {
 }
 
 // Run creates and starts the ephemeral container; returns its ID.
+//
+// Credential hygiene (security re-review 2026-12-12): executor secrets are
+// handed to docker via a 0600 env-file, never as `-e KEY=value` argv — argv
+// is world-readable via /proc/<pid>/cmdline, env-file contents are not.
+// The file lives in the task work dir and is removed once the container is
+// created (docker reads it at create time); the dir itself is deleted at reap.
 func (c *CLI) Run(ctx context.Context, s RunSpec) (string, error) {
 	args := []string{"run", "-d",
 		"--name", "ea-"+ s.TaskID,
@@ -105,8 +112,19 @@ func (c *CLI) Run(ctx context.Context, s RunSpec) (string, error) {
 	if s.PidsLimit > 0 {
 		args = append(args, "--pids-limit", strconv.FormatInt(s.PidsLimit, 10))
 	}
-	for _, e := range s.Env {
-		args = append(args, "-e", e)
+	envFile := ""
+	if len(s.Env) > 0 {
+		for _, e := range s.Env {
+			if strings.Contains(e, "\n") {
+				return "", fmt.Errorf("dockercli: env value for %q contains a newline, which --env-file cannot carry", strings.SplitN(e, "=", 2)[0])
+			}
+		}
+		envFile = filepath.Join(s.WorkDir, ".container-env")
+		if err := os.WriteFile(envFile, []byte(strings.Join(s.Env, "\n")+"\n"), 0o600); err != nil {
+			return "", fmt.Errorf("dockercli: write env-file: %w", err)
+		}
+		defer os.Remove(envFile)
+		args = append(args, "--env-file", envFile)
 	}
 	if s.Network != "" {
 		args = append(args, "--network", s.Network)

@@ -78,7 +78,7 @@ func (c TaskConfig) MaxTurnsLabel() string {
 // (36 hex/dash chars, same pattern the gateway and manager enforce). Task IDs
 // become directory names, container names and label filters — anything that
 // is not a UUID must never reach them (path-traversal guard).
-var taskIDRe = regexp.MustCompile(`^[0-9a-fA-F-]{36}$`)
+var taskIDRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 // ValidTaskID reports whether the id is the strict estate-wide UUID shape.
 // It rejects '', '../' traversal, path separators, and shell/hostfile metas
