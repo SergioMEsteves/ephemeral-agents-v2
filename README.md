@@ -8,8 +8,15 @@ credentials, and institutional memory. A human talks to the system in
 conversation; the system turns that conversation into approved work
 packages, executes each one in an ephemeral container that gets a real
 token, does the work against a real repo, writes a report, and disappears —
-leaving zero survivors. The manager (deterministic Go, never an agent) is the
-contract-enforcer; the agent proposes, the code disposes.
+leaving zero survivors. **The manager (deterministic Go, never an agent) is the
+contract-enforcer: the agent proposes, the code disposes.**
+
+**Multiple business domains on one platform.** Each domain — business
+analysis, engineering, legal, research — can have its own Chief-of-Staff
+coordinator with its own human-in-the-loop desktop client, all sharing one
+ephemeral-execution pool (segregation of duties). One person can start with a
+single coordinator covering every domain; a staffed company can run one
+coordinator per domain, adding them one at a time with no re-architecture.
 
 ![Ephemeral Agents v2 — Architecture & Pipeline](assets/architecture-pipeline.jpg)
 
@@ -19,7 +26,9 @@ A running record of what has been delivered, newest first. Anything marked
 *validation pending* is built and merged but not yet proven on a live estate
 run — honest status stays in [Honest status](#honest-status) below.
 
-**2026-12-12 — multi-domain scaling + provider-agnostic LLM access** *(validation pending)*
+<details>
+<summary><strong>2026-12-12 — multi-domain scaling + provider-agnostic LLM access</strong> <em>(validation pending)</em></summary>
+
 - The scaling model made official (ADR-0009): a **project = one shared
   execution pool (VM-Xb)**; a **domain = its own Chief-of-Staff + gateway
   (VM-Xa)** with its own human-in-the-loop Desktop client. One person can run
@@ -39,7 +48,11 @@ run — honest status stays in [Honest status](#honest-status) below.
   configuration, never a hardcode. Standing privacy rule: **provider keys are
   never persisted in this repo** (VM env files / vault only).
 
-**2026-11-23 — public launch, v2.0.0**
+</details>
+
+<details>
+<summary><strong>2026-11-23 — public launch, v2.0.0</strong></summary>
+
 - The full gated build proven end to end: conversation → work package →
   ephemeral executor → report, zero survivors; per-task GitHub tokens issued
   and revoked-verified; the Chief-of-Staff front door live from the Desktop
@@ -47,9 +60,15 @@ run — honest status stays in [Honest status](#honest-status) below.
 - The Second Edition book and user manual; repo de-identified in files and
   full history.
 
-**2026-11-08 — authorship & licensing**
+</details>
+
+<details>
+<summary><strong>2026-11-08 — authorship & licensing</strong></summary>
+
 - Apache-2.0 with a full AUTHORSHIP record: human-authored designs, AI as
   rules-bound implementer.
+
+</details>
 
 ## Architecture
 
