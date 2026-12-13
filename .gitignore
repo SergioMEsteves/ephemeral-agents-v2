@@ -32,3 +32,6 @@ deploy-v2/project/hosts.env.*
 # diagnostic reports: runtime-ignored; committed deliberately as evidence
 deploy-v2/diagnostics/*
 !deploy-v2/diagnostics/README.md
+
+# toolchain-build runtime fixture/evidence logs (populated at build time)
+deploy-v2/evidence/
