@@ -84,9 +84,9 @@ run_toolchain_gate() {
     if (!Array.isArray(g)) { console.error("EA_TOOLCHAIN_JSON: not a JSON array"); process.exit(3); }
     g.forEach((b, i) => {
       if (!b || typeof b.build !== "string" || !b.build || typeof b.test !== "string" || !b.test) {
-        console.error(`block ${i}: version/build/test required (message-v1 toolchain_gate)`); process.exit(3);
+        console.error("block " + i + ": version/build/test required (message-v1 toolchain_gate)"); process.exit(3);
       }
-      process.stdout.write(`BLOCK ${i}\n`);
+      process.stdout.write("BLOCK " + i + "\n");
       if (b.lint) process.stdout.write(`LINT ${b.lint}\n`);
       process.stdout.write(`BUILD ${b.build}\nTEST ${b.test}\nENDBLOCK\n`);
     });
