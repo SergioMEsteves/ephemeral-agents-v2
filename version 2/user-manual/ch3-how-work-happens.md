@@ -78,6 +78,21 @@ Small approved work can complete in minutes. A plan with many sequential package
 
 What you will _not_ see is work beyond the approved plan. If, mid-run, the situation changes and a different piece of work is needed, the Chief of Staff comes back to you with a new proposal rather than expanding its own mandate.
 
+## One desk per domain
+
+If your company runs more than one kind of work — say business, engineering, and legal — each kind of work can have **its own Chief of Staff**: its own coordinator, with its own Desktop chat, who plans and approves work only for that domain.
+
+![One desk per domain, one shared workshop — each domain has its own Chief of Staff, all work is built in the same ephemeral workshop, and each report returns only to the desk that issued it](../../assets/one-desk-per-domain.jpg)
+
+*The multi-domain picture. Left: one desk per domain, each with its own
+Chief of Staff and its own human decision-maker. Center: every desk
+sends approved work orders to the same shared workshop — the pool of
+short-lived workers, built fresh for each job and erased after. Right:
+every report is addressed — it returns only to the desk that issued the
+work, so desks never see each other's results. Whether your company
+runs one desk or many, your experience is the same: you talk to your
+own desk's Chief of Staff, and it answers.*
+
 ## The journey in one line each
 
 | Step    | Who acts     | The rule                                            |

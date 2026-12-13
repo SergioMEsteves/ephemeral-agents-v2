@@ -290,7 +290,48 @@ worst moment, the entire difference between coexistence and takeover.
   secrets for the duration of the window — a deliberate, logged
   acceptance, revisited at switch-over.
 
-Both front doors are open. Both organizations are healthy. The next
-chapter turns to the failures this build accumulated anyway — because a
-coexisting build fails in its own distinctive ways, and each one wrote a
-rule.
+## 11.8 From two organizations to N domains
+
+Coexistence proved something bigger than the build that needed it: the
+estate isolates organizations at the queues and the routes, not at the
+hardware — so the same machinery that kept two organizations apart can
+serve *many domains of one company* together. That scale-up is now the
+recorded model (ADR-0009–0013): a **project** is one shared execution
+pool (the VM-Xb of this chapter), and a **domain** is its own
+front-of-house — its own VM-Xa Chief of Staff, gateway, and desktop
+client — with several domains drawing on the one pool at once. Each
+domain's coordinator holds judgment authority only over its own lane,
+and a report travels back only to the coordinator that issued the work.
+
+![Ephemeral Agents v2 — multi-domain deployment topology](../../assets/multi-domain-topology.jpg)
+
+*The multi-domain model at a glance: N domain front-of-house VM-Xa's
+(one per business domain, each with its own human-in-the-loop desktop),
+one shared VM-Xb execution pool, shared memory and vault, and the
+external Git target. The component layout, the per-domain reply-queue
+routing, and the one-domain-at-a-time growth rule are the recorded
+design (ADR-0009–0012); the port numbers shown are illustrative — every
+port is environment-overridable per domain in the deploy layer.*
+
+The mechanism that makes shared-pool report-back safe is deliberately
+small. Every manager stamps each outgoing work order with the name of
+its own response queue (`reply_to` on the message contract, added
+additively), and the lifecycle publisher routes each finished report to
+exactly the queue that issued the task — with the pre-change shared
+queue kept as the fallback so a mixed fleet of old and new managers can
+run while upgrades roll through.
+
+![Ephemeral Agents v2 — reply_to report-back routing](../../assets/reply-to-routing.jpg)
+
+*The reply_to routing rule: each domain manager consumes only its own
+response queue, so a report can land only at the coordinator that
+issued the work. Before reply_to, one shared queue fed every manager as
+a competing consumer — a report landing at the wrong manager was
+acknowledged and silently lost. Queue names match the implementation
+(`services/manager/message.go`, `services/lifecycle/internal/publisher/publisher.go`);
+the fallback path is the same gated change.*
+
+Both front doors are open. Both organizations are healthy — and the same
+rulebook now scales to N domains. The next chapter turns to the failures
+this build accumulated anyway — because a coexisting build fails in its
+own distinctive ways, and each one wrote a rule.
