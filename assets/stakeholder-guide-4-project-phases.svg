@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg4" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c3a4d"/><stop offset="1" stop-color="#122735"/>
+    </linearGradient>
+    <pattern id="grid4" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M80 0H0V80" fill="none" stroke="#27536b" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg4)"/>
+  <rect width="1600" height="900" fill="url(#grid4)" opacity="0.35"/>
+  <rect x="24" y="24" width="1552" height="852" fill="none" stroke="#7ea8bf" stroke-width="2" opacity="0.5"/>
+
+  <text x="800" y="100" text-anchor="middle" fill="#ffffff" font-size="50" font-weight="bold" letter-spacing="3">A PROJECT IN THE SYSTEM'S HANDS</text>
+  <text x="800" y="146" text-anchor="middle" fill="#9fc3d8" font-size="25">The worked example: a clinical-trial patient recruitment platform, built by people who have never built one</text>
+
+  <!-- spine -->
+  <rect x="110" y="470" width="1380" height="12" rx="6" fill="#4fd6c5" opacity="0.5"/>
+
+  <!-- Phase columns -->
+  <g text-anchor="middle">
+    <!-- P0 -->
+    <g transform="translate(130,220)">
+      <rect x="0" y="130" width="200" height="260" rx="14" fill="#27536b" stroke="#5e8aa5" stroke-width="2"/>
+      <text x="100" y="170" fill="#ffffff" font-size="22" font-weight="bold">UNDERSTAND</text>
+      <text x="100" y="215" fill="#9fc3d8" font-size="16">"What is clinical-trial</text>
+      <text x="100" y="238" fill="#9fc3d8" font-size="16">recruitment?" — a primer</text>
+      <text x="100" y="261" fill="#9fc3d8" font-size="16">written for the client,</text>
+      <text x="100" y="284" fill="#9fc3d8" font-size="16">a glossary, and a</text>
+      <text x="100" y="307" fill="#9fc3d8" font-size="16">feasibility check</text>
+      <text x="100" y="360" fill="#d0a23c" font-size="17" font-weight="bold">GATE 0 · go / reshape / stop</text>
+    </g>
+    <!-- P1 -->
+    <g transform="translate(360,220)">
+      <rect x="0" y="130" width="200" height="260" rx="14" fill="#27536b" stroke="#d0a23c" stroke-width="2"/>
+      <text x="100" y="170" fill="#ffffff" font-size="22" font-weight="bold">COMPLY</text>
+      <text x="100" y="215" fill="#9fc3d8" font-size="16">Lawyers and compliance</text>
+      <text x="100" y="238" fill="#9fc3d8" font-size="16">specialists map every rule</text>
+      <text x="100" y="261" fill="#9fc3d8" font-size="16">(privacy, medical, contracts)</text>
+      <text x="100" y="284" fill="#9fc3d8" font-size="16">to the feature that will</text>
+      <text x="100" y="307" fill="#9fc3d8" font-size="16">satisfy it</text>
+      <text x="100" y="360" fill="#d0a23c" font-size="17" font-weight="bold">GATE 1 · obligation map</text>
+    </g>
+    <!-- P2 -->
+    <g transform="translate(590,220)">
+      <rect x="0" y="130" width="200" height="260" rx="14" fill="#27536b" stroke="#5e8aa5" stroke-width="2"/>
+      <text x="100" y="170" fill="#ffffff" font-size="22" font-weight="bold">SPECIFY</text>
+      <text x="100" y="215" fill="#9fc3d8" font-size="16">Product planners turn the</text>
+      <text x="100" y="238" fill="#9fc3d8" font-size="16">map into a numbered list</text>
+      <text x="100" y="261" fill="#9fc3d8" font-size="16">of requirements — each one</text>
+      <text x="100" y="284" fill="#9fc3d8" font-size="16">traceable to a rule or a</text>
+      <text x="100" y="307" fill="#9fc3d8" font-size="16">business goal</text>
+      <text x="100" y="360" fill="#d0a23c" font-size="17" font-weight="bold">GATE 2 · requirements baseline</text>
+    </g>
+    <!-- P3 -->
+    <g transform="translate(820,220)">
+      <rect x="0" y="130" width="200" height="260" rx="14" fill="#27536b" stroke="#5e8aa5" stroke-width="2"/>
+      <text x="100" y="170" fill="#ffffff" font-size="22" font-weight="bold">DESIGN</text>
+      <text x="100" y="215" fill="#9fc3d8" font-size="16">Architects draw the</text>
+      <text x="100" y="238" fill="#9fc3d8" font-size="16">blueprint: how data is</text>
+      <text x="100" y="261" fill="#9fc3d8" font-size="16">kept private, how systems</text>
+      <text x="100" y="284" fill="#9fc3d8" font-size="16">connect — each decision</text>
+      <text x="100" y="307" fill="#9fc3d8" font-size="16">security-signed</text>
+      <text x="100" y="360" fill="#d0a23c" font-size="17" font-weight="bold">GATE 3 · blueprint set</text>
+    </g>
+    <!-- P4 -->
+    <g transform="translate(1050,220)">
+      <rect x="0" y="130" width="200" height="260" rx="14" fill="#27536b" stroke="#5e8aa5" stroke-width="2"/>
+      <text x="100" y="170" fill="#ffffff" font-size="22" font-weight="bold">BUILD</text>
+      <text x="100" y="215" fill="#9fc3d8" font-size="16">Builders and testers work</text>
+      <text x="100" y="238" fill="#9fc3d8" font-size="16">slice by slice, riskiest</text>
+      <text x="100" y="261" fill="#9fc3d8" font-size="16">first. A slice counts as</text>
+      <text x="100" y="284" fill="#9fc3d8" font-size="16">done only when every test</text>
+      <text x="100" y="307" fill="#9fc3d8" font-size="16">passes with evidence</text>
+      <text x="100" y="360" fill="#d0a23c" font-size="17" font-weight="bold">GATE 4 · per-slice all-pass</text>
+    </g>
+    <!-- P5 -->
+    <g transform="translate(1280,220)">
+      <rect x="0" y="130" width="220" height="260" rx="14" fill="#27536b" stroke="#2e8b57" stroke-width="2"/>
+      <text x="110" y="170" fill="#ffffff" font-size="22" font-weight="bold">PROVE</text>
+      <text x="110" y="215" fill="#9fc3d8" font-size="16">An independent verifier</text>
+      <text x="110" y="238" fill="#9fc3d8" font-size="16">spot-checks the claims;</text>
+      <text x="110" y="261" fill="#9fc3d8" font-size="16">the compliance matrix and</text>
+      <text x="110" y="284" fill="#9fc3d8" font-size="16">legal package are handed</text>
+      <text x="110" y="307" fill="#9fc3d8" font-size="16">to the client</text>
+      <text x="110" y="360" fill="#2e8b57" font-size="17" font-weight="bold">GATE 5 · launch</text>
+    </g>
+  </g>
+
+  <!-- gate seals on spine -->
+  <g fill="#d0a23c">
+    <circle cx="230" cy="476" r="14"/><circle cx="460" cy="476" r="14"/><circle cx="690" cy="476" r="14"/>
+    <circle cx="920" cy="476" r="14"/><circle cx="1150" cy="476" r="14"/>
+  </g>
+  <circle cx="1390" cy="476" r="14" fill="#2e8b57"/>
+
+  <text x="800" y="590" text-anchor="middle" fill="#9fc3d8" font-size="21">Gold seals mark the points where work stops and waits for the human owner's yes. Green marks the launch sign-off.</text>
+  <text x="800" y="680" text-anchor="middle" fill="#9fc3d8" font-size="22" font-style="italic">The client never needs domain expertise: at every gate they receive a one-page memo — what was decided, on what evidence, what you're approving.</text>
+  <text x="800" y="770" text-anchor="middle" fill="#5e8aa5" font-size="17">Accuracy note: the phase names are the workflow layer; the machinery beneath is always the same five-step journey from the first picture.</text>
+</svg>

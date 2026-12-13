@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c3a4d"/><stop offset="1" stop-color="#122735"/>
+    </linearGradient>
+    <pattern id="grid2" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M80 0H0V80" fill="none" stroke="#27536b" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg2)"/>
+  <rect width="1600" height="900" fill="url(#grid2)" opacity="0.35"/>
+  <rect x="24" y="24" width="1552" height="852" fill="none" stroke="#7ea8bf" stroke-width="2" opacity="0.5"/>
+
+  <text x="800" y="105" text-anchor="middle" fill="#ffffff" font-size="52" font-weight="bold" letter-spacing="3">ONE JOB, ONE WORKER, THEN GOODBYE</text>
+  <text x="800" y="150" text-anchor="middle" fill="#9fc3d8" font-size="25">Why the workers are called "ephemeral" — and why that keeps you safe</text>
+
+  <!-- Panel 1: built -->
+  <g transform="translate(80,230)">
+    <rect x="0" y="0" width="400" height="380" rx="18" fill="#27536b" stroke="#5e8aa5" stroke-width="2"/>
+    <text x="200" y="52" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="bold">1. BUILT FOR THE JOB</text>
+    <rect x="90" y="90" width="220" height="180" rx="12" fill="#e8eef3"/>
+    <circle cx="200" cy="140" r="30" fill="#27536b"/>
+    <path d="M175 150 a30 30 0 0 1 50 0" fill="#8d6e4a"/>
+    <text x="200" y="205" text-anchor="middle" fill="#16303f" font-size="20" font-weight="bold">"Requirements Analyst"</text>
+    <text x="200" y="235" text-anchor="middle" fill="#4a6577" font-size="17">carries only the skills,</text>
+    <text x="200" y="258" text-anchor="middle" fill="#4a6577" font-size="17">tools and access that one</text>
+    <text x="200" y="281" text-anchor="middle" fill="#4a6577" font-size="17">job needs — nothing more.</text>
+  </g>
+
+  <!-- Panel 2: works -->
+  <g transform="translate(560,230)">
+    <rect x="0" y="0" width="400" height="380" rx="18" fill="#27536b" stroke="#5e8aa5" stroke-width="2"/>
+    <text x="200" y="52" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="bold">2. DOES THE ONE JOB</text>
+    <rect x="80" y="95" width="240" height="150" rx="10" fill="#1a3648"/>
+    <rect x="100" y="115" width="150" height="10" fill="#4fd6c5"/>
+    <rect x="100" y="140" width="200" height="10" fill="#b7c9d6"/>
+    <rect x="100" y="165" width="120" height="10" fill="#b7c9d6"/>
+    <rect x="100" y="190" width="180" height="10" fill="#4fd6c5" opacity="0.7"/>
+    <text x="200" y="300" text-anchor="middle" fill="#9fc3d8" font-size="18">It cannot start anything else,</text>
+    <text x="200" y="326" text-anchor="middle" fill="#9fc3d8" font-size="18">keep access, or outlive its task.</text>
+  </g>
+
+  <!-- Panel 3: reports & vanishes -->
+  <g transform="translate(1040,230)">
+    <rect x="0" y="0" width="400" height="380" rx="18" fill="#27536b" stroke="#5e8aa5" stroke-width="2"/>
+    <text x="200" y="52" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="bold">3. REPORTS, THEN VANISHES</text>
+    <rect x="110" y="90" width="180" height="130" rx="8" fill="#e8eef3" transform="rotate(3 200 155)"/>
+    <circle cx="240" cy="200" r="24" fill="#2e8b57"/>
+    <path d="M230 200 l7 8 l13 -16" stroke="#fff" stroke-width="4" fill="none"/>
+    <!-- vanishing worker -->
+    <g opacity="0.45">
+      <circle cx="120" cy="290" r="16" fill="#e8eef3"/>
+      <rect x="104" y="310" width="32" height="44" rx="10" fill="#e8eef3"/>
+    </g>
+    <g stroke="#e8eef3" stroke-width="2" opacity="0.35">
+      <line x1="95" y1="275" x2="70" y2="250"/><line x1="145" y1="270" x2="168" y2="245"/>
+    </g>
+    <text x="250" y="290" text-anchor="middle" fill="#9fc3d8" font-size="18">The report stays.</text>
+    <text x="250" y="316" text-anchor="middle" fill="#9fc3d8" font-size="18">The worker does not.</text>
+  </g>
+
+  <text x="800" y="700" text-anchor="middle" fill="#9fc3d8" font-size="22" font-style="italic">A worker holds no ongoing access and cannot close its own card — its report, checked by the system, is what closes the work.</text>
+  <text x="800" y="770" text-anchor="middle" fill="#5e8aa5" font-size="17">Accuracy note: each worker is a fresh, disposable environment created for one approved package and erased on completion; its credentials are scoped to that package only.</text>
+</svg>

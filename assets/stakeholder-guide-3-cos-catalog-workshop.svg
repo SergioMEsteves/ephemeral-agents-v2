@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="bg3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1c3a4d"/><stop offset="1" stop-color="#122735"/>
+    </linearGradient>
+    <pattern id="grid3" width="80" height="80" patternUnits="userSpaceOnUse">
+      <path d="M80 0H0V80" fill="none" stroke="#27536b" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg3)"/>
+  <rect width="1600" height="900" fill="url(#grid3)" opacity="0.35"/>
+  <rect x="24" y="24" width="1552" height="852" fill="none" stroke="#7ea8bf" stroke-width="2" opacity="0.5"/>
+
+  <text x="800" y="100" text-anchor="middle" fill="#ffffff" font-size="50" font-weight="bold" letter-spacing="3">THE DESK, THE CATALOG, AND THE WORKSHOP</text>
+  <text x="800" y="146" text-anchor="middle" fill="#9fc3d8" font-size="25">Who does what — and how the right specialist is always chosen</text>
+
+  <!-- Left: desk (CoS + you) -->
+  <g transform="translate(70,210)">
+    <rect x="0" y="0" width="430" height="430" rx="18" fill="#27536b" stroke="#5e8aa5" stroke-width="2"/>
+    <text x="215" y="48" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="bold">YOUR DESK</text>
+    <rect x="40" y="80" width="160" height="110" rx="10" fill="#e8eef3"/>
+    <circle cx="90" cy="120" r="18" fill="#27536b"/>
+    <rect x="72" y="142" width="36" height="40" rx="10" fill="#27536b"/>
+    <text x="255" y="130" fill="#9fc3d8" font-size="18">You — the human.</text>
+    <text x="255" y="155" fill="#9fc3d8" font-size="18">You ask, review, and</text>
+    <text x="255" y="180" fill="#9fc3d8" font-size="18">approve. Nothing runs</text>
+    <text x="255" y="205" fill="#9fc3d8" font-size="18">without your yes.</text>
+    <rect x="230" y="240" width="160" height="110" rx="10" fill="#1a3648" stroke="#4fd6c5" stroke-width="2"/>
+    <text x="310" y="275" text-anchor="middle" fill="#4fd6c5" font-size="19" font-weight="bold">CHIEF OF</text>
+    <text x="310" y="300" text-anchor="middle" fill="#4fd6c5" font-size="19" font-weight="bold">STAFF</text>
+    <text x="310" y="330" text-anchor="middle" fill="#9fc3d8" font-size="16">plans work; never</text>
+    <text x="310" y="352" text-anchor="middle" fill="#9fc3d8" font-size="16">does the work itself</text>
+    <path d="M120 190 L120 240" stroke="#4fd6c5" stroke-width="4"/>
+  </g>
+
+  <!-- Middle: catalog -->
+  <g transform="translate(585,210)">
+    <rect x="0" y="0" width="400" height="430" rx="18" fill="#27536b" stroke="#d0a23c" stroke-width="2"/>
+    <text x="200" y="48" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="bold">THE CATALOG</text>
+    <text x="200" y="80" text-anchor="middle" fill="#9fc3d8" font-size="17">a hiring book of 96 pre-written</text>
+    <text x="200" y="103" text-anchor="middle" fill="#9fc3d8" font-size="17">specialist roles, every one vetted</text>
+    <g font-size="16" fill="#e8eef3">
+      <rect x="40" y="125" width="150" height="34" rx="8" fill="#1a3648"/><text x="115" y="147" text-anchor="middle">Lawyer</text>
+      <rect x="210" y="125" width="150" height="34" rx="8" fill="#1a3648"/><text x="285" y="147" text-anchor="middle">Architect</text>
+      <rect x="40" y="170" width="150" height="34" rx="8" fill="#1a3648"/><text x="115" y="192" text-anchor="middle">Risk analyst</text>
+      <rect x="210" y="170" width="150" height="34" rx="8" fill="#1a3648"/><text x="285" y="192" text-anchor="middle">Engineer</text>
+      <rect x="40" y="215" width="150" height="34" rx="8" fill="#1a3648"/><text x="115" y="237" text-anchor="middle">Designer</text>
+      <rect x="210" y="215" width="150" height="34" rx="8" fill="#1a3648"/><text x="285" y="237" text-anchor="middle">Tester</text>
+    </g>
+    <text x="200" y="300" text-anchor="middle" fill="#9fc3d8" font-size="18">For every package, the Chief of</text>
+    <text x="200" y="326" text-anchor="middle" fill="#9fc3d8" font-size="18">Staff picks the best-matching role</text>
+    <text x="200" y="352" text-anchor="middle" fill="#9fc3d8" font-size="18">— and says why, in one line.</text>
+    <text x="200" y="398" text-anchor="middle" fill="#d0a23c" font-size="17" font-style="italic">"This is a legal question → a compliance specialist."</text>
+  </g>
+
+  <!-- Right: workshop -->
+  <g transform="translate(1070,210)">
+    <rect x="0" y="0" width="460" height="430" rx="18" fill="#27536b" stroke="#5e8aa5" stroke-width="2"/>
+    <text x="230" y="48" text-anchor="middle" fill="#ffffff" font-size="24" font-weight="bold">THE WORKSHOP</text>
+    <text x="230" y="80" text-anchor="middle" fill="#9fc3d8" font-size="17">where approved packages become short-lived workers</text>
+    <!-- gate -->
+    <rect x="30" y="110" width="90" height="180" rx="8" fill="#1a3648"/>
+    <rect x="45" y="125" width="60" height="150" rx="4" fill="none" stroke="#4fd6c5" stroke-width="3" stroke-dasharray="7 6"/>
+    <text x="75" y="320" text-anchor="middle" fill="#9fc3d8" font-size="16">the one gate —</text>
+    <text x="75" y="342" text-anchor="middle" fill="#9fc3d8" font-size="16">strict checker</text>
+    <!-- workers on conveyor -->
+    <rect x="140" y="210" width="270" height="24" rx="12" fill="#1a3648"/>
+    <g fill="#c8d6e0">
+      <rect x="160" y="150" width="50" height="54" rx="6"/>
+      <rect x="250" y="140" width="50" height="64" rx="6"/>
+      <rect x="340" y="155" width="50" height="49" rx="6"/>
+    </g>
+    <text x="275" y="320" text-anchor="middle" fill="#9fc3d8" font-size="16">one package at a time,</text>
+    <text x="275" y="342" text-anchor="middle" fill="#9fc3d8" font-size="16">fingerprint-checked</text>
+    <!-- report out -->
+    <rect x="300" y="90" width="120" height="60" rx="8" fill="#e8eef3"/>
+    <text x="360" y="118" text-anchor="middle" fill="#16303f" font-size="15" font-weight="bold">report</text>
+    <text x="360" y="138" text-anchor="middle" fill="#16303f" font-size="15" font-weight="bold">comes home</text>
+    <path d="M380 200 L365 152" stroke="#2e8b57" stroke-width="4"/>
+  </g>
+
+  <!-- flow arrows -->
+  <g stroke="#4fd6c5" stroke-width="6" fill="none" opacity="0.8">
+    <path d="M505 420 H 575"/><path d="M990 420 H 1060"/>
+  </g>
+  <g fill="#4fd6c5">
+    <path d="M580 420 l-16 -10 v20 Z"/><path d="M1065 420 l-16 -10 v20 Z"/>
+  </g>
+
+  <text x="800" y="740" text-anchor="middle" fill="#9fc3d8" font-size="22" font-style="italic">Selection is judgment — the Chief of Staff chooses the specialist and explains the choice. Validation is code — the gate checks every package before it runs.</text>
+  <text x="800" y="800" text-anchor="middle" fill="#5e8aa5" font-size="17">Accuracy note: the catalog is the agent-roster (96 standing role definitions across business, engineering, legal and build teams); the gate is the deterministic manager service.</text>
+</svg>
