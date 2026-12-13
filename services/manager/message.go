@@ -51,9 +51,23 @@ const (
 	// EnvManagerID: per-domain manager identity; when RESPONSE_QUEUE is not
 	// explicitly set, the response queue derives from it so each domain
 	// manager consumes its own queue instead of sharing ea-tasks.response.
-	EnvManagerID     = "MANAGER_ID"
-	EnvRequester     = "REQUESTER"         // who asked (response path)
-	EnvListen        = "LISTEN"            // manager API, default 0.0.0.0:8086
+	EnvManagerID = "MANAGER_ID"
+	// EnvDefaultExecutor mirrors the lifecycle's EA_EXECUTOR_DEFAULT config
+	// (M5 §2'): the executor class this deployment routes to. Only the
+	// "coder" class gates the executor-hydration check (checkExecutorHydration);
+	// "" and unrecognized values are hermes-class for enforcement purposes
+	// (the M5 install pins hermes; the M3-era stub pin is a rollback config,
+	// not a routing class).
+	EnvDefaultExecutor = "EA_EXECUTOR_DEFAULT"
+	// Executor classes, same vocabulary as the lifecycle's Spawn switch
+	// (services/lifecycle/internal/service/service.go) and its imageFor map:
+	// hermes-ephemeral hydrates the agent definition at boot; claude-coder
+	// is brief-only.
+	ExecutorHermes = "hermes"
+	ExecutorCoder  = "coder"
+
+	EnvRequester     = "REQUESTER"          // who asked (response path)
+	EnvListen        = "LISTEN"             // manager API, default 0.0.0.0:8086
 	EnvStrictCatalog = "EA_STRICT_CATALOG" // "true": entries without a consumption classification are rejected, not warned (catalog-consumption contract)
 )
 
@@ -141,6 +155,36 @@ func checkConsumption(a AgentIndexEntry) (cls catalogConsumption, err error) {
 	default:
 		return cls, fmt.Errorf("catalog-consumption: agent %q has no consumption classification", a.Ref)
 	}
+}
+
+// checkExecutorHydration enforces the executor/definition contract at
+// proposal acceptance (companion to the catalog-consumption contract,
+// ADR-0008): the claude-coder executor is brief-only — it receives
+// TASK_PROMPT + BEHAVIORAL_SPEC and never hydrates the agent definition
+// (no roster/persona/wiki/memory hydration) — so a hydration-dependent
+// definition routed to the coder executor would fail silently at runtime.
+// The check rejects deterministically instead, naming the agent_ref and
+// the reason.
+//
+// hydrationDependent is evidence from the resolved catalog clone
+// (hydrationDependent in main.go: the agent's folder carries the
+// hermes-ephemeral hydration profile). Strictness mirrors the
+// catalog-consumption contract: an explicitly classified entry is always
+// enforced; a pre-classification clone (consumption absent) warns and
+// proceeds unless EA_STRICT_CATALOG=true, so the signed evidence chain is
+// not retroactively invalidated (ADR-0008 §3). The returned warn is true
+// when the caller should log that compatibility warning.
+func checkExecutorHydration(executor string, a AgentIndexEntry, hydrationDependent bool) (warn bool, err error) {
+	if executor != ExecutorCoder {
+		return false, nil // hermes-class executors hydrate: any definition runs
+	}
+	if !hydrationDependent {
+		return false, nil // brief-appropriate definition: the coder spec is the whole contract
+	}
+	if classifyConsumption(a) == consumptionUnset && getenv(EnvStrictCatalog, "false") != "true" {
+		return true, nil
+	}
+	return false, fmt.Errorf("executor-hydration: agent %q requires definition hydration; coder executor is brief-only", a.Ref)
 }
 
 // TaskRequest is what the gateway forwards: {title, agent_capability,

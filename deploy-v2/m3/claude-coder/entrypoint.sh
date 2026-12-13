@@ -2,6 +2,15 @@
 # =============================================================================
 # M3 Claude Code coder entrypoint — the artifact chain contract (M3 §2b 1–5)
 # =============================================================================
+# Brief-only executor contract: this image receives ONLY the composed work
+# package — TASK_PROMPT + BEHAVIORAL_SPEC. It never clones the agent roster
+# and never hydrates persona/skill markdowns, the llm-wiki, or cross-task
+# memory; the executor's identity is whatever the brief states, nothing
+# else. Agents whose catalog definitions are hydration-dependent (the
+# hermes-ephemeral persona profile present in the roster folder) are
+# rejected manager-side at proposal acceptance
+# (services/manager: checkExecutorHydration) and can never be routed here.
+# -----------------------------------------------------------------------------
 # Spawn env (injected per-run by M2 spawn — never baked into the image):
 #   TASK_ID REPO_URL GITHUB_TOKEN (scoped App installation token, §1c)
 #   TASK_PROMPT BEHAVIORAL_SPEC ANTHROPIC_API_KEY

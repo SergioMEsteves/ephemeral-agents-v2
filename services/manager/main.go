@@ -138,6 +138,7 @@ type config struct {
 	repoTargetAllowlist string // REPO_TARGET_ALLOWLIST (comma-separated; empty = static only)
 	requester           string
 	listen              string
+	defaultExecutor     string // EA_EXECUTOR_DEFAULT (M5 §2' default hermes)
 }
 
 func loadConfig() config {
@@ -151,8 +152,9 @@ func loadConfig() config {
 		reportsDir:          getenv(EnvReportsDir, "/reports"),
 		repoTarget:          os.Getenv(EnvRepoTarget),
 		repoTargetAllowlist: os.Getenv(EnvRepoTargetAllowlist),
-		requester:           getenv(EnvRequester, "desktop-engineer"),
-		listen:              getenv(EnvListen, "0.0.0.0:8086"),
+		requester:          getenv(EnvRequester, "desktop-engineer"),
+		listen:             getenv(EnvListen, "0.0.0.0:8086"),
+		defaultExecutor:    getenv(EnvDefaultExecutor, ExecutorHermes),
 	}
 	c.bootP50S = getInt64(EnvBootP50S, DefaultBootP50S)
 	c.briefEstS = getInt64(EnvBriefEstimateS, DefaultBriefEstS)
@@ -296,6 +298,31 @@ func resolveAgent(dir string, req TaskRequest) (AgentIndexEntry, string, error) 
 	return agent, spec, nil
 }
 
+// hydrationProfile is the catalog-file set the hermes-ephemeral executor's
+// boot-time hydration contract requires for every task
+// (deploy-v2/m3/hermes-ephemeral/entrypoint.sh: persona.md + skill-and-tools.md
+// + behavioral-spec.md — a missing file is a malformed persona there). An
+// agent whose catalog folder carries the same profile is
+// hydration-dependent: its definition is only complete when an executor
+// actually hydrates it from the roster.
+var hydrationProfile = []string{"persona.md", "skill-and-tools.md", "behavioral-spec.md"}
+
+// hydrationDependent reads the resolved catalog clone and reports whether
+// the agent's definition is hydration-dependent (deterministic evidence,
+// not a string heuristic: same file set the hermes-ephemeral entrypoint
+// enforces at boot).
+func hydrationDependent(catalogDir string, agent AgentIndexEntry) bool {
+	if agent.Folder == "" {
+		return false
+	}
+	for _, f := range hydrationProfile {
+		if _, err := os.Stat(filepath.Join(catalogDir, agent.Folder, f)); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
 // handleTask is steps 1–4 of the manager entrypoint, per gateway request.
 func (s *server) handleTask(w http.ResponseWriter, r *http.Request) {
 	var req TaskRequest
@@ -320,6 +347,20 @@ func (s *server) handleTask(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		httpError(w, http.StatusUnprocessableEntity, err.Error())
 		return
+	}
+
+	// Executor/definition contract (companion to the catalog-consumption
+	// check above): the coder executor is brief-only — it receives the
+	// composed TASK_PROMPT + BEHAVIORAL_SPEC and never hydrates the agent
+	// definition — so routing a hydration-dependent definition to it would
+	// fail silently at runtime. Reject deterministically instead (fail
+	// closed like the strict catalog path; pre-classification clones
+	// warn-and-proceed unless EA_STRICT_CATALOG=true, mirroring ADR-0008 §3).
+	if warn, herr := checkExecutorHydration(s.cfg.defaultExecutor, agent, hydrationDependent(dir, agent)); herr != nil {
+		httpError(w, http.StatusUnprocessableEntity, herr.Error())
+		return
+	} else if warn {
+		log.Printf("warn: executor-hydration: agent %q routed to the coder executor (pre-classification roster clone; set %s=true to enforce)", agent.Ref, EnvStrictCatalog)
 	}
 
 	// Brief estimate: an explicit ttl_s in the request is the engineer's

@@ -62,6 +62,23 @@ contains. Git makes the wiki's deployment story, access story, and
 history story all be the *same* story as everything else the
 organization touches.
 
+> **Why this is not a classic LLM-wiki pattern.** The name is a continuity
+> label, not an architecture claim. A classic LLM-wiki is a *running
+> knowledge service*: the model queries it semantically at inference time,
+> and an embeddings pipeline keeps what is retrievable in sync with what was
+> written. Nothing here does that. The artifact is a git repository of
+> curated markdown — versioned like code, reached like code — and the
+> executor's "query" is a deterministic shallow clone at boot with a
+> scoped fine-grained read token. There is no service, no container, no
+> API, and no semantic retrieval loop; the M4 gate's isolation case
+> verifies the absence of all of them. When the token or repo is missing,
+> the boot proceeds without the wiki and the self-report's source fields
+> say so — degradation by design, not failure. And nothing is ingested
+> automatically: curation is human-in-the-loop, append-only, via commits
+> (D-curation). If a wiki service were bolted on top, it would be a second
+> truth about what the wiki contains — the exact thing the git decision
+> removed.
+
 ## 9.3 The store beside, not instead: ea-hindsight on 8082
 
 The memory service runs in V2's own stack on the memory VM, with the first build's
