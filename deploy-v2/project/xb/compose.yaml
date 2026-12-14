@@ -110,6 +110,14 @@ services:
   topic-bridge:
     container_name: ea-${PROJECT_NAME}-topic-bridge
     image: "ea/topic-bridge:${IMAGE_TAG}"
+    # bridge config, as m1/compose.yaml:9-19 (F12, R21)
+    environment:
+      RABBITMQ_URL: "amqp://ea:${RABBITMQ_PASS}@rabbitmq:5672/"
+      TEMPORAL_ADDR: "temporal:7233"
+      TEMPORAL_NAMESPACE: default
+      TASKS_EXCHANGE: agent.tasks
+      TASKS_QUEUE: ea-tasks
+      DLQ_QUEUE: ea-tasks.dlq
     depends_on:
       rabbitmq:
         condition: service_healthy
