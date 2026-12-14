@@ -186,3 +186,42 @@ Everything not listed here is upstream as-is.
   no env-file is written. `go test ./...` for lifecycle green in `golang:1.26` (the Dockerfile's build image).
 - **Verified (`project-xb-f16.log`):** spawn succeeds (`container_id ad22c42a…`), the executor runs and is reaped; workflow `Completed`.
   The task then fails inside the executor (R27).
+
+## F17 — CoS model config from the estate's model inputs, not a hardcoded OpenRouter GLM (R31)
+
+- **Upstream code:** `version 2/cos-profile/cos-entrypoint.sh` sets `model.default z-ai/glm-5.3-flash` + `model.provider openrouter` for the `cos`
+  and `default` profiles, and mirrors only `OPENROUTER_API_KEY` into `/root/.hermes/{,profiles/cos/}.env`. The estate model is Abacus
+  (`inputs.yaml` model: `provider abacus`, `access_mode anthropic`, `upstream_url`, `default claude-sonnet-5`); `inputs.yaml.example:142-143`
+  says the platform never hardcodes a provider. Desktop chat → `provider_not_configured`.
+- **Fix (3 files, additive):**
+  - `cos-entrypoint.sh`: `set_model()` picks the provider from `MODEL_ACCESS_MODE` (the same key/values the llm-proxy reads,
+    `m3/llm-proxy/proxy.js`; staged by `project/xb/install.sh:268-271`). `openrouter` (the default when unset) = the previous behaviour.
+    `anthropic` / `openai-compatible` → Hermes `custom` provider: `base_url=$MODEL_UPSTREAM_URL`, `api_mode` `anthropic_messages` /
+    `chat_completions`, `key_env PROVIDER_API_KEY` (Hermes `runtime_provider_custom.py` key_env support). Model = `MODEL_DEFAULT`, fallback
+    the old GLM. `stage_key` also mirrors `PROVIDER_API_KEY` and writes to `$HERMES_HOME` when it isn't `/root/.hermes` (D12 moved it to `/state`).
+  - `project/xa/install.sh` stages `MODEL_ACCESS_MODE` + `MODEL_UPSTREAM_URL` into the Xa `.env` next to `MODEL_DEFAULT`;
+    `project/xa/compose.yaml` passes them to the CoS (allow-list `m1-cos/install.sh:128` is a prefix set that already covers `MODEL_*`; smoke PASS).
+- **Why direct upstream, not the compose's `MODEL_API_BASE` (llm-proxy on Xb :9999):** no project installer starts the proxy (only
+  `restart-stack.sh:72`); `.218:9999` has no listener. Direct calls to the upstream from the CoS return 200 on both `/v1/messages` and
+  `/v1/chat/completions`. If the architect wants all model traffic through the proxy, `MODEL_UPSTREAM_URL` is the one value to repoint.
+- **Verified:** both profiles' config: `custom` / `claude-sonnet-5` / `https://pccarx-szqzrq.abacus.ai` / `anthropic_messages` / `key_env`.
+  `PROVIDER_API_KEY` present in `/state/.env` and `/state/profiles/cos/.env`. `hermes chat` with the live profile config → `PONG`.
+  project-xa: first run FAIL `health=starting` (R17 — CoS was recreated), re-run PASS (`f17-19/project-xa-rerun.log`).
+
+## F18 — executor + CoS reach the shared hindsight (R30)
+
+- **Upstream code:** project/xb's `m3.env` heredoc (`install.sh:282-289`) has no `HINDSIGHT_URL`, so lifecycle's passthrough gives executors
+  none (`"hindsight": "false"` in every self-report). Precedent: `m4/install.sh:214-230` adds it to `m3.env`. The CoS had one, but on `:8082`
+  (m4 single-VM port); the shared hindsight VM publishes `:8081` (`shared/hindsight/install.sh:87`; `comm-check.sh:89 PORT_HINDSIGHT=8081`).
+- **Fix:** `PORT_HINDSIGHT` (default `${PORT_MEMORY:-8081}`, the shared installer's own key) in project/xb + project/xa; `HINDSIGHT_URL=http://$IP_HINDSIGHT:$PORT_HINDSIGHT`
+  in `m3.env`; the Xb egress allow-list (`ea-egress-firewall.sh`) takes `HINDSIGHT_PORT` (default 8082 = unchanged for m4 callers); the CoS
+  compose URL uses `${PORT_HINDSIGHT:-8081}`.
+- **Verified:** project-xb PASS, e2e `c36d97bb-…` success; self-report `"hindsight": "true"` with memory entries; firewall has alias→.215:8081;
+  CoS `HINDSIGHT_URL=http://192.168.1.215:8081` → `/healthz` 200 (`f17-19/project-xb.log`).
+
+## F19 — comm-check: broker container name, DEMO_REPO URL, backup files (R29)
+
+- `:142-143` grep `broker` → the pinned `ea-$P_NAME-rabbitmq` (project/xb `compose.yaml:28`).
+- `:117` `github.com/${GITHUB_ORG}/${DEMO_REPO}` → `github.com/${DEMO_REPO}` (DEMO_REPO is `owner/repo`, `inputs.yaml.example:128`; same as F15).
+- Pair glob skips `*.bak` / `*.bak-*` (installer/operator backups are not pairs).
+- **Verified:** `comm-check.sh --project ditb` → 13 PASS, 0 FAIL (`f17-19/comm-check.log`).

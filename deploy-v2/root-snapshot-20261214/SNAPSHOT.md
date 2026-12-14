@@ -298,7 +298,7 @@ Total 239 s on an already-built estate (images cached), so this is a re-run time
   → `github.com/SergioMEsteves/SergioMEsteves/ephemeral-v2-demo`. Same class as R25. The repo itself is reachable.
 - Also: comm-check globs `project/hosts.env.*`, so backup files (`hosts.env.bak-*`) count as extra pairs. Operator: backups moved to
   `/root/hosts-env-backups/` on ea-ws; `hosts.env.ditb` synced to `hosts.env` (it still had `ENGINE=docker`, alias `192.0.2.15`).
-- Not fixed (awaiting owner).
+- **Fixed: F19** (owner approved 2026-12-14): 13 PASS, 0 FAIL.
 
 ## R30 — executor never reaches hindsight: HINDSIGHT_URL is not staged on Xb
 
@@ -306,7 +306,37 @@ Total 239 s on an already-built estate (images cached), so this is a re-run time
   `podman exec ea-ditb-lifecycle printenv HINDSIGHT_URL` → unset. project/xb writes 7 keys to `m3.env` (`install.sh:282-289`), not HINDSIGHT_URL.
 - The older m4 installer adds it (`m4/install.sh:214-230`, "HINDSIGHT_URL rides the env_file (m3.env)"); project/xa stages it for the CoS
   (`project/xa/compose.yaml:78`, `:8082`). The entrypoint degrades gracefully (M4 rollback §5), so the e2e still passes.
-- Not fixed (awaiting owner). Note the allow-list on Xb already permits alias → hindsight `:8082`.
+- Second finding: the shared hindsight VM publishes `:8081` (`shared/hindsight/install.sh:87`, `HINDSIGHT_PORT`/`PORT_MEMORY` default 8081;
+  `comm-check.sh:89`); nothing listens on `.215:8082` (the m4-era single-VM port). So the CoS's `HINDSIGHT_URL` (`:8082`) was dead too.
+- **Fixed: F18** (owner approved 2026-12-14). Executor self-report now `"hindsight": "true"` with memory entries returned; CoS → hindsight 200.
+
+## R31 — CoS chat fails from Hermes Desktop: model hardcoded to OpenRouter GLM
+
+- Operator connected Desktop to `ditb-cos` (`.217:8084`); every message → `provider_not_configured`. CoS log:
+  `resolve_provider_client: openrouter requested but OPENROUTER_API_KEY not set`.
+- `version 2/cos-profile/cos-entrypoint.sh` sets `model.default z-ai/glm-5.3-flash`, `model.provider openrouter` for `cos` and `default`,
+  ignoring `MODEL_DEFAULT` which compose already passes. `inputs.yaml.example:142-143`: "the platform never hardcodes a provider".
+  The estate's model is Abacus (`MODEL_ACCESS_MODE=anthropic`, `MODEL_UPSTREAM_URL`, `MODEL_DEFAULT=claude-sonnet-5`).
+- The key was staged to `/root/.hermes/...`, but `HERMES_HOME=/state` (D12), so the serving profile's `.env` never got it either.
+- The compose's `MODEL_API_BASE` points at an llm-proxy on Xb `:9999`, which no project installer starts (only `restart-stack.sh:72`).
+- **Fixed: F17** (owner request 2026-12-14).
+
+## R32 — `hermes chat` CLI inside the CoS refuses `/state` (owned by poc, process is root) — logged, no fix
+
+- `project/xa/install.sh:165` `chown -R poc:poc /opt/ea` (b1a9d1e); the container runs as root. Hermes v0.23.5's gateway discovery
+  (`hermes_cli/gateway_runtime_discovery.py:85-88`) rejects a control path not owned by the current uid → `unsafe_control_path`.
+- Affects only an operator running `hermes -p cos chat` inside the container; the served dashboard/backend (what Desktop uses) is unaffected.
+  F17 verification used a root-owned copy of the live `config.yaml` + `.env`.
+
+## Status after F17–F19 (2026-12-14 21:25–21:40Z)
+
+| Step | Result | Log |
+|---|---|---|
+| project-xa | 1st run: FAIL `health=starting` (R17, CoS recreated); re-run PASS | `f17-19/project-xa.log`, `project-xa-rerun.log` |
+| CoS model config | `cos` + `default`: `custom`, `claude-sonnet-5`, `https://pccarx-szqzrq.abacus.ai`, `anthropic_messages`, `key_env PROVIDER_API_KEY` | — |
+| CoS chat (live profile config) | `PONG` | — |
+| project-xb | PASS; e2e `c36d97bb-e009-40ce-8e20-ebb4807f23fd` success, zero survivors, `"hindsight": "true"` | `f17-19/project-xb.log` |
+| comm-check | 13 PASS, 0 FAIL | `f17-19/comm-check.log` |
 
 ## Note — hermes-ephemeral executor is a boot/report shell, not an agent run
 

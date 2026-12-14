@@ -1,0 +1,16 @@
+== communication check — 1 pair(s) (2026-12-14T21:29:55Z) ==
+PASS  shared: vault TLS endpoint reachable
+PASS  shared: hindsight /healthz 200
+PASS  shared: registry TLS endpoint reachable
+--- pair: ditb (Xa=192.168.1.217 Xb=192.168.1.218 gateway=:8083) ---
+PASS  ditb: VM-Xa (192.168.1.217) ssh reachable
+PASS  ditb: VM-Xb (192.168.1.218) ssh reachable
+PASS  ditb: VM-Xa → vault reachable
+PASS  ditb: VM-Xa → hindsight reachable
+PASS  ditb: VM-Xb → registry reachable
+PASS  ditb: VM-Xb → hindsight reachable
+PASS  ditb: gateway :8083 200
+PASS  ditb: CoS container ea-ditb-cos healthy
+PASS  ditb: broker reachable + ea-tasks declared + consumer
+PASS  ditb: git repo reachable: https://github.com/SergioMEsteves/ephemeral-v2-demo.git
+== comm-check verdict: 13 PASS, 0 FAIL ==
