@@ -236,6 +236,19 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
   Upstream's own default (`arvisdev` + `arvisdev/agent-roster`) gives the same double path.
 - The roster clone 21 lines up in the same function (`:182`) strips it correctly: `${ROSTER_REPO##*/}`. That's why Xa's own roster checkout worked (F7) and only the manager fails.
 
+## R26 — every e2e spawn fails: lifecycle refuses a multi-line BEHAVIORAL_SPEC
+
+- F15 run (`project-xb-f15.log`): gateway accepted `task_id=a57050af-…`, then `FAIL: e2e: report never landed within 900s`.
+  Temporal: `TaskWorkflow` **Failed** — `spawn: lifecycle POST /spawn: 500 container create: dockercli: env value for "BEHAVIORAL_SPEC" contains a newline, which --env-file cannot carry`.
+  No executor container was created; queues empty; nothing to reap.
+- Two upstream commits, a day apart, combine into this:
+  - `b4e34b1` (2026-12-12, security re-review): `services/lifecycle/internal/dockercli/dockercli.go:114-126` hands executor env to docker via a 0600 `--env-file`
+    (keeps secrets out of argv) and rejects any value with a newline, because env-files are line-based.
+  - `b5ca1f3`/`3b62b13` (2026-12-13): `services/manager/main.go:381-383` appends `"\n\n## Work package (task brief)\n" + brief` to the spec, which
+    `lifecycle/internal/service/service.go:361` passes as `BEHAVIORAL_SPEC`. Any request with a `task_brief` — including the installer's own e2e
+    (`project/xb/install.sh:437`) — therefore produces a newline and is refused. The spec content from the roster is markdown, so multi-line anyway.
+- The images are built from the checked-out source by `project/xb/install.sh:215-227`, so this is what 887bc28 ships.
+
 ## R22 — worker + lifecycle are not on `ea-net` in project/xb compose
 
 - `ea-ditb-worker` restart-loops: `temporal dial … lookup temporal … ` (DNS). Networks: worker and lifecycle are on `ea-ditb-xb_default` only;
