@@ -57,3 +57,21 @@ smoke container name `ea-<p>-temporal-1` vs `container_name: ea-<p>-temporal`,
 ## Not done (by direction)
 No patches applied. Earlier estate fixes for R4–R8 exist on fork branch `ea-ditb-v2`
 (parked WIP P3 commit) and can be re-applied once the architect weighs in.
+
+## Re-run after F2/F3 (2026-12-14, same day)
+
+Pre-check: upstream `origin/main` still 887bc28; VMs 215-218 + LXC 204 running, sizes ≥ `m0/vm-sizing.sh`
+recommended, docker 29.7.2 / compose 2.40.3, install tree in ea-ws = `git archive` 9249ad8 + generated inputs only.
+
+| Component | Result | Notes | Log |
+|---|---|---|---|
+| hindsight | **PASS** | after F2 (raw vault endpoint) + F3 (Dockerfile.api); smoke S1-S3 PASS | `hindsight-f3.log` |
+| registry | FAIL at smoke S3 push | vault reads OK (F2), registry up on TLS, S1 login 200, S2 401 PASS. Push: `x509: certificate signed by unknown authority`. | `registry-f2.log` |
+| project-xa / xb | not re-run | waiting on registry | — |
+
+**R13 (environment, not upstream code):** `shared/registry/install.sh:298-302` installs the CA into the
+workstation's `/etc/docker/certs.d/<host:port>/` and warns the daemon may need a restart. Our workstation
+`ea-ws` is a container on **Docker Desktop**: that directory is inside the container, while the daemon that
+pushes is Docker Desktop's VM, which does not trust the estate CA. Probe: manual `docker push 192.168.1.216:5000/probe:1`
+from ea-ws → same x509 error. Also noted: the smoke never runs `docker login`, and ea-ws has no
+`auths` entry for the registry → after trust is fixed, S3 may hit 401 next (runbook S1 lists `docker login` as an operator step).

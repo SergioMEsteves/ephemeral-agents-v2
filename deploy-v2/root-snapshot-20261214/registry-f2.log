@@ -1,0 +1,122 @@
+mkdir: Not a directory
+==================================================================
+== component: registry
+==================================================================
+[registry 16:17:28] === shared/registry install start (check-only=0 no-gc=0) ===
+[registry 16:17:28] prereqs
+[registry 16:17:28] OK   - prereqs
+[registry 16:17:29] OK   - TLS material: read from Infisical
+[registry 16:17:29] deploying registry on poc@ditb-v2-registry-216 (TLS + bcrypt auth, delete enabled, GC keep-last-3)
+Unable to find image 'httpd:alpine' locally
+alpine: Pulling from library/httpd
+76fffc688279: Pulling fs layer
+11a27ee6ca20: Pulling fs layer
+916b0eb93fde: Pulling fs layer
+89365a2576e5: Pulling fs layer
+b47bafccc78d: Pulling fs layer
+ae9f7d3e26ae: Pulling fs layer
+4f4fb700ef54: Pulling fs layer
+4f4fb700ef54: Already exists
+76fffc688279: Download complete
+11a27ee6ca20: Download complete
+916b0eb93fde: Download complete
+ae9f7d3e26ae: Download complete
+90f9d698c758: Download complete
+b47bafccc78d: Download complete
+72992ce8066a: Download complete
+11a27ee6ca20: Pull complete
+916b0eb93fde: Pull complete
+4f4fb700ef54: Pull complete
+ae9f7d3e26ae: Pull complete
+89365a2576e5: Download complete
+89365a2576e5: Pull complete
+76fffc688279: Pull complete
+b47bafccc78d: Pull complete
+Digest: sha256:d56f7c9ec6781bb0b96170115dab2dc88bebfa6e24122594622af19877fc3175
+Status: Downloaded newer image for httpd:alpine
+ registry Pulling 
+ 32a76c78501f Downloading [==================================================>]  14.06kB/14.06kB
+ b537bf6d1146 Downloading [==================================================>]  180.1kB/180.1kB
+ 44cf07d57ee4 Pulling fs layer 
+ 6d464ea18732 Pulling fs layer 
+ bbbdd6c6894b Pulling fs layer 
+ 8e82f80af0de Pulling fs layer 
+ 3493bf46cdec Pulling fs layer 
+ b537bf6d1146 Download complete 
+ 32a76c78501f Download complete 
+ 44cf07d57ee4 Downloading [==============================================>    ]  3.146MB/3.418MB
+ 6d464ea18732 Downloading [==================================================>]     213B/213B
+ 8e82f80af0de Downloading [================>                                  ]  2.097MB/6.404MB
+ 44cf07d57ee4 Downloading [==================================================>]  3.418MB/3.418MB
+ 6d464ea18732 Downloading [==================================================>]     213B/213B
+ 6d464ea18732 Downloading [==================================================>]     213B/213B
+ bbbdd6c6894b Downloading [==================================================>]  295.7kB/295.7kB
+ 8e82f80af0de Downloading [==================================================>]  6.404MB/6.404MB
+ 3493bf46cdec Downloading [==================================================>]     370B/370B
+ 44cf07d57ee4 Downloading [==================================================>]  3.418MB/3.418MB
+ 44cf07d57ee4 Downloading [==================================================>]  3.418MB/3.418MB
+ bbbdd6c6894b Downloading [==================================================>]  295.7kB/295.7kB
+ 8e82f80af0de Downloading [==================================================>]  6.404MB/6.404MB
+ 3493bf46cdec Downloading [==================================================>]     370B/370B
+ 3493bf46cdec Download complete 
+ 44cf07d57ee4 Download complete 
+ 6d464ea18732 Download complete 
+ bbbdd6c6894b Downloading [==================================================>]  295.7kB/295.7kB
+ 44cf07d57ee4 Extracting 1 s
+ bbbdd6c6894b Download complete 
+ 8e82f80af0de Download complete 
+ 44cf07d57ee4 Extracting 1 s
+ 44cf07d57ee4 Extracting 1 s
+ 44cf07d57ee4 Pull complete 
+ bbbdd6c6894b Extracting 1 s
+ bbbdd6c6894b Pull complete 
+ 8e82f80af0de Extracting 1 s
+ 8e82f80af0de Extracting 1 s
+ 8e82f80af0de Pull complete 
+ 3493bf46cdec Pull complete 
+ 6d464ea18732 Pull complete 
+ registry Pulled 
+ Network ea-registry_default  Creating
+ Network ea-registry_default  Created
+ Container ea-registry  Creating
+ Container ea-registry  Created
+ Container ea-registry  Starting
+ Container ea-registry  Started
+[registry 16:17:40] OK   - registry up: https://192.168.1.216:5000
+[registry 16:17:41] running one retention/GC pass now (--no-gc skips)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; print(*json.load(sys.stdin).get("repositories",[]),sep="\n")
+                            ~~~~~~~~~^^^^^^^^^^^
+  File "/usr/lib/python3.14/json/__init__.py", line 298, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
+  File "/usr/lib/python3.14/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib/python3.14/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+registry GC done Mon Dec 14 16:17:41 UTC 2026
+[registry 16:17:41] OK   - retention/GC staged (keep-last-3, weekly cron)
+[registry 16:17:41] UFW not active on poc@ditb-v2-registry-216 — skipped (LAN-only policy unenforced; record in evidence)
+[registry 16:17:41] OK   - workstation CA trust installed: /etc/docker/certs.d/192.168.1.216:5000/ca.crt
+[registry 16:17:41] WARN - docker daemon may need a restart to pick up the CA (systemd: sudo systemctl restart docker)
+[registry 16:17:41] smoke suite -> /root/root/deploy-v2/shared/registry/evidence/
+S1 TLS login 200 : PASS
+[registry 16:17:41] OK   - S1 TLS login 200
+S2 auth-negative 401 : PASS
+[registry 16:17:42] OK   - S2 auth-negative 401
+S3 push/pull/delete round-trip (push) : FAIL
+[registry 16:17:42] FAIL: smoke: S3 push/pull/delete round-trip (push)
+
+== deployment verdict ==
+  COMPONENT      RESULT
+  registry       FAIL
+
+ESTATE SUMMARY: FAIL
