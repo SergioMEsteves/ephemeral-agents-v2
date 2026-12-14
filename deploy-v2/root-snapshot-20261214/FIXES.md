@@ -157,3 +157,12 @@ Everything not listed here is upstream as-is.
 - **Upstream code (`project/xb/install.sh:420/422`):** execs `ea-${PROJECT_NAME}-temporal-1`; compose pins `container_name: ea-${PROJECT_NAME}-temporal`.
 - **Fix:** drop the `-1` (both lines). Same commands, same fallback.
 - **Verified:** `podman exec ea-ditb-temporal temporal operator cluster health` → `SERVING`. Full run: see below.
+
+## F15 — project/xa AGENT_LIST_REPO uses the repo name only (R25)
+
+- **Upstream code (`project/xa/install.sh:203`, b1a9d1e):** `https://github.com/$GITHUB_ORG/${ROSTER_REPO}` with ROSTER_REPO in `owner/repo` form
+  (`inputs.yaml.example:117`) → `…/SergioMEsteves/SergioMEsteves/agent-roster`; the manager's catalog clone 404s.
+- **Fix:** `${ROSTER_REPO##*/}`, the exact expression the same function already uses for the roster clone at `:182`.
+- **Verified:** project-xa PASS (`project-xa-f15-1.log`, first try); `docker exec ea-ditb-manager printenv AGENT_LIST_REPO` →
+  `https://github.com/SergioMEsteves/agent-roster.git`; the e2e request is now accepted (`task_id=a57050af-…`, `project-xb-f15.log`).
+  It then fails further on (R26).

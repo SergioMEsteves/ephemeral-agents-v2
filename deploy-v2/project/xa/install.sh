@@ -200,7 +200,7 @@ stage_assets() {
     printf 'PORT_PIPELINE_GATEWAY=%s\nPORT_COS_BACKEND=%s\n' "$PORT_PIPELINE_GATEWAY" "$PORT_COS_BACKEND"
     # Broker host port on the (possibly shared) VM-Xb — per-Xa overridable.
     printf 'PORT_BROKER_AMQP=%s\nPORT_LLM_PROXY=%s\n' "${PORT_BROKER_AMQP:-5672}" "${PORT_LLM_PROXY:-9999}"
-    printf 'AGENT_LIST_REPO=https://github.com/%s/%s.git\n' "${GITHUB_ORG:-arvisdev}" "${ROSTER_REPO:-arvisdev/agent-roster}"
+    printf 'AGENT_LIST_REPO=https://github.com/%s/%s.git\n' "${GITHUB_ORG:-arvisdev}" "${ROSTER_REPO##*/}"   # repo name only, as roster_url above (F15, R25)
     printf 'ROSTER_REF=%s\n' "${ROSTER_REF:-}"
     printf 'DEMO_REPO=%s\n' "${DEMO_REPO:?DEMO_REPO not set in hosts.env}"
     printf 'MODEL_DEFAULT=%s\n' "${MODEL_DEFAULT:?MODEL_DEFAULT not set in hosts.env}"
