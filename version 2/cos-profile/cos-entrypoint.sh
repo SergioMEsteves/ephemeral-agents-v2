@@ -37,12 +37,31 @@ echo "{\"event\":\"self-report\",\"task_id\":\"$TASK_ID\",\"boot_ms\":$BOOT_MS,\
 hermes profile list 2>/dev/null | grep -q "cos " || hermes profile create cos --description "Chief of Staff — proposes, owner disposes" >/dev/null
 cp /profile/AGENTS.md "${HERMES_HOME:-/root/.hermes}/profiles/cos/AGENTS.md"   # the CoS prompt IS the profile; HERMES_HOME=/state keeps the board durable (D12)
 hermes profile use cos >/dev/null                            # sticky default profile
-hermes config set model.default z-ai/glm-5.3-flash >/dev/null
-hermes config set model.provider openrouter >/dev/null
-# the default profile (what `serve` binds as its base) gets the same model —
-# GLM 5.3 Flash is the VM-Xa default, not just the CoS profile's.
-hermes -p default config set model.default z-ai/glm-5.3-flash >/dev/null
-hermes -p default config set model.provider openrouter >/dev/null
+# Model + provider follow the estate's model inputs (inputs.yaml model.* ->
+# MODEL_DEFAULT / MODEL_ACCESS_MODE / MODEL_UPSTREAM_URL, the same values the
+# llm-proxy reads) instead of a hardcoded OpenRouter GLM (F17, R31). Unset =
+# the previous behaviour: openrouter + z-ai/glm-5.3-flash.
+COS_MODEL="${MODEL_DEFAULT:-z-ai/glm-5.3-flash}"
+set_model() {   # $1 = profile
+  hermes -p "$1" config set model.default "$COS_MODEL" >/dev/null
+  case "${MODEL_ACCESS_MODE:-openrouter}" in
+    openrouter)
+      hermes -p "$1" config set model.provider openrouter >/dev/null ;;
+    anthropic|openai-compatible)
+      # custom endpoint: Hermes' `custom` provider; key from PROVIDER_API_KEY
+      # (staged below), wire format from the access mode.
+      local api_mode=chat_completions
+      [ "$MODEL_ACCESS_MODE" = anthropic ] && api_mode=anthropic_messages
+      hermes -p "$1" config set model.provider custom >/dev/null
+      hermes -p "$1" config set model.base_url "${MODEL_UPSTREAM_URL:?MODEL_UPSTREAM_URL required for MODEL_ACCESS_MODE=$MODEL_ACCESS_MODE}" >/dev/null
+      hermes -p "$1" config set model.api_mode "$api_mode" >/dev/null
+      hermes -p "$1" config set model.key_env PROVIDER_API_KEY >/dev/null ;;
+    *) echo "{\"event\":\"model-config\",\"error\":\"unknown MODEL_ACCESS_MODE ${MODEL_ACCESS_MODE}\"}" ;;
+  esac
+}
+set_model cos
+# the default profile (what `serve` binds as its base) gets the same model.
+set_model default
 # key staging: the CLI resolves provider keys from env files (profile .env and
 # $HERMES_HOME/.env), NOT the process env — mirror the compose-staged
 # OPENROUTER_API_KEY into both, or chat sessions fail with
@@ -51,8 +70,18 @@ stage_key() {
   if ! grep -q '^OPENROUTER_API_KEY=' "$1" 2>/dev/null && [ -n "${OPENROUTER_API_KEY:-}" ]; then
     printf 'OPENROUTER_API_KEY=%s\n' "$OPENROUTER_API_KEY" >> "$1"
   fi
+  # same mirror for the provider-agnostic name the custom provider reads (F17)
+  if ! grep -q '^PROVIDER_API_KEY=' "$1" 2>/dev/null && [ -n "${PROVIDER_API_KEY:-}" ]; then
+    printf 'PROVIDER_API_KEY=%s\n' "$PROVIDER_API_KEY" >> "$1"
+  fi
 }
 stage_key /root/.hermes/.env
 stage_key /root/.hermes/profiles/cos/.env
+# HERMES_HOME=/state (D12) moved the live homes: stage there too, or the key
+# never reaches the profile that serves chats (F17, R31).
+if [ "${HERMES_HOME:-/root/.hermes}" != /root/.hermes ]; then
+  stage_key "$HERMES_HOME/.env"
+  stage_key "$HERMES_HOME/profiles/cos/.env"
+fi
 
 exec hermes serve --host 0.0.0.0 --port 8080 --skip-build

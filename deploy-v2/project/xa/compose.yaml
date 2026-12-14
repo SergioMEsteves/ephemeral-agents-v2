@@ -69,6 +69,9 @@ services:
       PROVIDER_API_KEY: "${PROVIDER_API_KEY:-${OPENROUTER_API_KEY:-}}"
       OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:?vault-read OPENROUTER_API_KEY}"
       MODEL_DEFAULT: "${MODEL_DEFAULT:?source m0/hosts.env}"
+      # provider shape for the CoS model config (cos-entrypoint.sh; F17, R31)
+      MODEL_ACCESS_MODE: "${MODEL_ACCESS_MODE:-openrouter}"
+      MODEL_UPSTREAM_URL: "${MODEL_UPSTREAM_URL:-}"
       ANTHROPIC_BASE_URL: "http://${IP_XB}:${PORT_LLM_PROXY:-9999}"
       ANTHROPIC_API_KEY: "${LLM_PROXY_COS_TOKEN}"
       GATEWAY_SESSION_TOKEN: "${COS_SESSION_TOKEN:?vault-read COS_SESSION_TOKEN}"

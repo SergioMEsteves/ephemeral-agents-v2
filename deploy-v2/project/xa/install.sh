@@ -204,6 +204,8 @@ stage_assets() {
     printf 'ROSTER_REF=%s\n' "${ROSTER_REF:-}"
     printf 'DEMO_REPO=%s\n' "${DEMO_REPO:?DEMO_REPO not set in hosts.env}"
     printf 'MODEL_DEFAULT=%s\n' "${MODEL_DEFAULT:?MODEL_DEFAULT not set in hosts.env}"
+    # CoS provider shape — same keys xb/install.sh stages for the llm-proxy (F17, R31)
+    printf 'MODEL_ACCESS_MODE=%s\nMODEL_UPSTREAM_URL=%s\n' "${MODEL_ACCESS_MODE:-openrouter}" "${MODEL_UPSTREAM_URL:-}"
     printf 'RABBITMQ_PASS=%s\n' "$(vault_get RABBITMQ_PASS)"
     printf 'AGENT_LIST_READ_TOKEN=%s\n' "$(vault_get AGENT_LIST_READ_TOKEN)"
     printf 'LLM_PROXY_COS_TOKEN=%s\n' "$(vault_get LLM_PROXY_COS_TOKEN)"
