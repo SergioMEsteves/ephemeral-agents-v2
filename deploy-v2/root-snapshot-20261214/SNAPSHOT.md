@@ -262,6 +262,19 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
   against a public repo (verified inside the image: rc 0). `SergioMEsteves/agent-roster` is **private**.
 - Xa already reads the same roster with vault key `AGENT_LIST_READ_TOKEN` (`project/xa/install.sh:183` roster clone, `:208` manager .env).
 - Side note: the executor's stdout (self-report) wasn't in `/var/ea/tasks/<id>.log` (0 bytes) — not investigated.
+- **Status:** not fixed. Owner switched the estate to the architect's public `arvisdev/agent-roster` (F15 revision), which needs no token.
+  Still applies to any estate with a private roster. Also: the clone failures in these runs were caused by R28 at the same time.
+
+## R28 — estate: podman egress alias 192.168.1.219 had no upstream route (not an upstream bug)
+
+- After the roster switch, the task still failed `roster_pull_failed`. On the spawn network `pasta:-o,192.168.1.219`, DNS (169.254.1.1, 8.8.8.8)
+  and GitHub-by-IP timed out; plain `pasta` resolved fine. The allow-list rules counted the packets as accepted, so the firewall wasn't dropping them.
+- Host-side, bound to .219: LAN registry `.216:5000` answered, but ping to the router 192.168.1.1 and anything off-LAN failed; .218 worked.
+  Neither ea-ws nor the operator PC could ping .219; Xa could. Most likely a router-side entry for .219 (stale/reserved). Cause not confirmed.
+- Operator fix (estate input only, per "use whatever address works"): removed .219 and its OUTPUT rules, tested free `192.168.1.230`
+  (DNS OK, github 200, registry reachable), set `PODMAN_ALIAS=192.168.1.230` in `project/hosts.env`. The install re-adds alias + rules.
+- **Verified (`project-xb-alias230.log`):** project-xb **PASS** — broker, temporal, `e2e: report status=success`, `zero survivors`
+  (task `13f8cb69-7cbe-480e-955b-c32ac0ce3b2d`).
 
 ## R22 — worker + lifecycle are not on `ea-net` in project/xb compose
 
