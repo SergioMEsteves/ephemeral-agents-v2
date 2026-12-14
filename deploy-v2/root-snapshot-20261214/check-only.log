@@ -1,0 +1,10 @@
+== static verification (no VM contact) ==
+OK   bash -n /root/root/deploy-v2/shared/hindsight/install.sh
+OK   bash -n /root/root/deploy-v2/shared/infisical/install.sh
+OK   bash -n /root/root/deploy-v2/shared/registry/install.sh
+OK   bash -n /root/root/deploy-v2/project/xa/install.sh
+OK   bash -n /root/root/deploy-v2/project/xb/install.sh
+OK   bash -n /root/root/deploy-v2/project/xb/ea-egress-firewall.sh
+OK   bash -n deploy-v2/deploy.sh
+FAIL render-inputs.py --check
+FAIL real-LAN IP literal found above

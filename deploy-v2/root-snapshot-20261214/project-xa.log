@@ -1,0 +1,12 @@
+mkdir: Not a directory
+==================================================================
+== component: project-xa
+==================================================================
+FAIL: deploy-v2/project/hosts.env missing (copy hosts.env.example)
+
+== deployment verdict ==
+  COMPONENT      RESULT
+  project-xa     FAIL
+
+ESTATE SUMMARY: FAIL
+EXIT=1
