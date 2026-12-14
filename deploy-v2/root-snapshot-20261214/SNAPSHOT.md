@@ -20,11 +20,22 @@ the pure upstream install lands. Shared Infisical (LXC 204) kept as is — upstr
   `CURL_CA_BUNDLE`, `SSH_USER=poc`, `UFW_CIDR`, `ASSUME_YES=1`.
 - Run: `bash deploy-v2/deploy.sh --only <component>` from an unmodified `git archive` of 887bc28.
 
-## Result: every component fails in its first seconds (0/4 PASS)
+## Machines (corrected)
+
+| Role | VM | IP |
+|---|---|---|
+| estate front_of_house | 219 ditb-v2-front-219 | .219 |
+| estate execution | 220 ditb-v2-exec-220 | .220 |
+| memory | 215 ditb-v2-hindsight-215 | .215 |
+| registry | 216 ditb-v2-registry-216 | .216 |
+| vault (existing, untouched) | LXC 204 | .167 |
+| project `ditb` Xa / Xb | 217 / 218 | .217 / .218 |
+
+## Result: every component fails in its first seconds (0/4 PASS; re-confirmed after the R1 correction)
 
 | # | Component | Fails at | Cause (upstream code) | Log |
 |---|---|---|---|---|
-| R1 | inputs | `render-inputs.py --check` | `semantic: project IPs overlap machine IPs` — schema forces 5 machines (front_of_house + execution included) AND a project pair whose IPs may not equal them. A 4-VM estate (the documented topology, pair = the front/exec VMs) cannot validate. Rendered with temporary distinct IPs, then put the real ones back. | — |
+| R1 | inputs | ~~`render-inputs.py --check`~~ **RESOLVED — operator error, not upstream** | First attempt reused the project pair (217/218) as the estate `front_of_house`/`execution` machines → `project IPs overlap machine IPs`. Upstream intends the estate-level front/exec machines to have *different* IPs from each project pair. Fixed by creating VM 219 `ditb-v2-front-219` and VM 220 `ditb-v2-exec-220` (template 9000, 4c/8G/40G, docker 29.7.2); `--check` now passes with no IP swap. | — |
 | R2 | inputs | rendered `project/hosts.env` | `INFISICAL_PROJECT_ID=<fill: …>` placeholder; `IP_XA`/`IP_XB` (required by xa/xb `:?`) not emitted. Filled by hand. | — |
 | R3 | deploy.sh --check-only | de-identification guard | greps `deploy-v2/project` incl. the gitignored generated `hosts.env*` → always FAIL on any real estate. | `check-only.log` |
 | R4 | hindsight | vault read | non-raw `GET /api/v3/secrets/<key>?environment=prod` → 404 on current Infisical (xa/xb use `/secrets/raw/`). Also hardcodes env `prod` while project scripts use `production`. Fails silently ("OK prereqs") then | `hindsight.log` |

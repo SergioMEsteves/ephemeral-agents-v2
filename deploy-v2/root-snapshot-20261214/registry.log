@@ -2,8 +2,8 @@ mkdir: Not a directory
 ==================================================================
 == component: registry
 ==================================================================
-[registry 15:14:13] === shared/registry install start (check-only=0 no-gc=0) ===
-[registry 15:14:13] prereqs
+[registry 15:36:35] === shared/registry install start (check-only=0 no-gc=0) ===
+[registry 15:36:35] prereqs
 curl: (22) The requested URL returned error: 404
 Traceback (most recent call last):
   File "<string>", line 1, in <module>
@@ -23,7 +23,7 @@ Traceback (most recent call last):
   File "/usr/lib/python3.14/json/decoder.py", line 363, in raw_decode
     raise JSONDecodeError("Expecting value", s, err.value) from None
 json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
-[registry 15:14:13] FAIL: REGISTRY_USER unavailable: no Infisical service token (set INFISICAL_URL / INFISICAL_PROJECT_ID / INFISICAL_SERVICE_TOKEN) and no staged /root/root/deploy-v2/shared/registry/.env
+[registry 15:36:35] FAIL: REGISTRY_USER unavailable: no Infisical service token (set INFISICAL_URL / INFISICAL_PROJECT_ID / INFISICAL_SERVICE_TOKEN) and no staged /root/root/deploy-v2/shared/registry/.env
 
 == deployment verdict ==
   COMPONENT      RESULT
