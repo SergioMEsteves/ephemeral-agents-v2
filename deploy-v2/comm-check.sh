@@ -66,7 +66,7 @@ if [ -n "$PROJECT" ]; then
   PAIRS=("$D2/project/hosts.env.$safe")
 else
   for f in "$D2"/project/hosts.env.*; do
-    case "$f" in *.example|*.example_project) continue ;; esac
+    case "$f" in *.example|*.example_project|*.bak|*.bak-*) continue ;; esac   # installer/operator backups are not pairs (F19, R29)
     [ -f "$f" ] && PAIRS+=("$f")
   done
   if [ "${#PAIRS[@]}" -eq 0 ] && [ -f "$D2/project/hosts.env" ]; then
@@ -114,7 +114,7 @@ for PAIR_FILE in "${PAIRS[@]}"; do
   P_ENGINE="$(env_get "$PAIR_FILE" ENGINE "$ENGINE")"
   P_REPO="$(env_get "$PAIR_FILE" REPO_URL "")"
   [ -z "$P_REPO" ] && P_REPO="$(env_get "$PAIR_FILE" DEMO_REPO "")" \
-    && [ -n "$P_REPO" ] && P_REPO="https://github.com/${GITHUB_ORG:-arvisdev}/${P_REPO}.git"
+    && [ -n "$P_REPO" ] && P_REPO="https://github.com/${P_REPO}.git"   # DEMO_REPO is owner/repo (inputs.yaml.example:128) (F19, R29)
 
   log "--- pair: $P_NAME (Xa=$P_VMXA Xb=$P_VMXB gateway=:$P_PORT_GW) ---"
   [ -n "$P_VMXA" ] && [ -n "$P_VMXB" ] || { log "FAIL  $P_NAME: pair config incomplete (VM_XA/VM_XB)"; FAIL=$((FAIL+1)); continue; }
@@ -139,8 +139,10 @@ for PAIR_FILE in "${PAIRS[@]}"; do
   # execution side: broker reachable + queue declared + consumer present
   # (engine-aware; the queue topology is per shared VM-Xb, checked per pair)
   P_XB_RT="$(xb_rt "$P_ENGINE")"
+  # broker container: project/xb/compose.yaml pins container_name ea-<project>-rabbitmq (F19, R29)
+  P_BROKER="ea-$P_NAME-rabbitmq"
   check "$P_NAME: broker reachable + ea-tasks declared + consumer" \
-    ssh -o BatchMode=yes "$P_VMXB" "$P_XB_RT ps --format '{{.Names}}' | grep -q broker && $P_XB_RT exec \$( $P_XB_RT ps --format '{{.Names}}' | grep broker | head -1 ) rabbitmqctl list_queues name consumers 2>/dev/null | grep -E '^ea-tasks[[:space:]]+[1-9]'"
+    ssh -o BatchMode=yes "$P_VMXB" "$P_XB_RT exec $P_BROKER rabbitmqctl list_queues name consumers 2>/dev/null | grep -E '^ea-tasks[[:space:]]+[1-9]'"
 
   # git repository integration (GitHub; the configured repo for this project)
   if [ -n "$P_REPO" ]; then
