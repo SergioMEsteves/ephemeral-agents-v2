@@ -225,3 +225,20 @@ Everything not listed here is upstream as-is.
 - `:117` `github.com/${GITHUB_ORG}/${DEMO_REPO}` → `github.com/${DEMO_REPO}` (DEMO_REPO is `owner/repo`, `inputs.yaml.example:128`; same as F15).
 - Pair glob skips `*.bak` / `*.bak-*` (installer/operator backups are not pairs).
 - **Verified:** `comm-check.sh --project ditb` → 13 PASS, 0 FAIL (`f17-19/comm-check.log`).
+
+## F20 — CoS prompt says where the gateway/roster are; kanban board enabled (R33)
+
+- **Upstream code:** `version 2/cos-profile/AGENTS.md` tells the CoS to submit through the gateway and check the roster index, but gives
+  neither the location nor the request shape. The CoS searched only its profile dir and told the owner "I don't have a working
+  roster/gateway connection". Both were reachable from the container: `$GATEWAY_URL/healthz` 200, an empty POST returned the gateway's
+  own validation error, `/work/roster/index.json` mounted (111 entries). Separately, D12 (`V2-M1-cos-design.md:38`, ADR-0001) puts the
+  work board on the native Hermes kanban, but the `kanban` toolset is off by default in Hermes v0.23.5.
+- **Fix:**
+  - `AGENTS.md`: a "Where things are" block (+14 lines, rules untouched): `POST $GATEWAY_URL/` with `{title, agent_capability, task_brief, ttl_s?}`
+    (`services/gateway/main.go:42-47,105`; same body as `project/xb/install.sh:441`), `GET $GATEWAY_URL/gateway/reports/<id>`,
+    roster `/work/roster/index.json` (the file the manager reads, `services/manager/message.go` ParseAgentIndex), only
+    `consumption: runtime` targets (ADR-0008 §2), kanban board (D12), hindsight endpoints (`services/hindsight-api/main.go:20-22`).
+  - `cos-entrypoint.sh`: `hermes -p cos config set toolsets '["kanban"]'` (Hermes' profile-wide kanban opt-in, `tools/kanban_tools.py:47`).
+- **Verified:** project-xa PASS (`f20/project-xa-1.log`); after a CoS restart (R34): prompt block present, `kanban` enabled. Same question
+  to the CoS before/after: before → "Roster: NOT found … can't name two legal agent_refs"; after → "Gateway: reachable (healthz → 200).
+  Roster: readable … ephemeral-org/eph-backend-engineer and ephemeral-org/eph-behavioral-specification-specialist … No submission made."

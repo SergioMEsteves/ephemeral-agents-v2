@@ -338,6 +338,20 @@ Total 239 s on an already-built estate (images cached), so this is a re-run time
 | project-xb | PASS; e2e `c36d97bb-e009-40ce-8e20-ebb4807f23fd` success, zero survivors, `"hindsight": "true"` | `f17-19/project-xb.log` |
 | comm-check | 13 PASS, 0 FAIL | `f17-19/comm-check.log` |
 
+## R33 — CoS tells the owner it has no gateway/roster connection (it has both)
+
+- Owner chat via Desktop: CoS said "I don't have a working roster/gateway connection in this environment". Session log: it searched only
+  `/state/profiles/cos` for roster/gateway config. `AGENTS.md` never names `$GATEWAY_URL`, the request shape, or `/work/roster`.
+  Probes from the container: gateway healthz 200, roster index mounted. Also: D12's kanban board toolset was disabled.
+- **Fixed: F20** (owner approved 2026-12-14). The CoS had written the wrong conclusion into a self-authored skill
+  (`skills/bus-org/work-package-intake`, step 1); the new prompt block overrides it ("check these before saying any plumbing is missing").
+
+## R34 — project-xa doesn't restart the CoS when only its profile files change — logged, no fix
+
+- `project/xa/install.sh:167-170` copies `AGENTS.md` + `cos-entrypoint.sh` into `/opt/ea/cos/profile`, but `compose up -d` sees no
+  container change, so the running CoS keeps the old prompt/toolsets (the entrypoint copies them at boot). Operator step for F20:
+  `docker restart ea-ditb-cos` (user-approved). Same class as R16 (operator restart).
+
 ## Note — hermes-ephemeral executor is a boot/report shell, not an agent run
 
 - `m3/hermes-ephemeral/entrypoint.sh:121-123` (0de5c97, 12-03): "the real runtime launch is the owner's Hermes packaging"; the script writes
