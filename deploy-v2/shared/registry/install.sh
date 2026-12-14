@@ -103,7 +103,7 @@ vault_get() {  # KEY -> stdout (unescaped PEM supported)
   [ -n "${INFISICAL_SERVICE_TOKEN:-}" ] && [ -n "${INFISICAL_URL:-}" ] || return 1
   local curlargs=(curl -fsS --max-time 10)
   [ "${K1_INSECURE_TLS:-0}" = "1" ] && curlargs+=(-k)
-  v="$("${curlargs[@]}" "$INFISICAL_URL/api/v3/secrets/$key?environment=prod&workspaceId=${INFISICAL_PROJECT_ID:-}" \
+  v="$("${curlargs[@]}" "$INFISICAL_URL/api/v3/secrets/raw/$key?environment=prod&workspaceId=${INFISICAL_PROJECT_ID:-}" \
         -H "Authorization: Bearer $INFISICAL_SERVICE_TOKEN" \
         | python3 -c 'import json,sys; print(json.load(sys.stdin)["secret"]["secretValue"])')" || return 1
   printf '%b\n' "$v"   # \n-escaped PEM -> real newlines

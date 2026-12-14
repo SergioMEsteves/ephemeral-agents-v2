@@ -101,7 +101,7 @@ remote() {  # remote <cmd…> — run on the memory VM (or echo under --check-on
 
 # ---------------------------------------------------------------- vault reads
 # vault_get KEY — Infisical-first secret read. Mechanism: HTTP API
-#   GET  $INFISICAL_URL/api/v3/secrets/KEY?environment=prod&workspaceId=$ID
+#   GET  $INFISICAL_URL/api/v3/secrets/raw/KEY?environment=prod&workspaceId=$ID
 #   Authorization: Bearer $INFISICAL_SERVICE_TOKEN
 # (the `infisical` CLI wraps the same endpoint if you prefer it). On success
 # the value goes to stdout; the raw token/secret never touches a tracked
@@ -111,7 +111,7 @@ vault_get() {
   if [ -n "${INFISICAL_SERVICE_TOKEN:-}" ] && [ -n "${INFISICAL_URL:-}" ]; then
     local curlargs=(curl -fsS --max-time 10)
     [ "${K1_INSECURE_TLS:-0}" = "1" ] && curlargs+=(-k)
-    "${curlargs[@]}" "$INFISICAL_URL/api/v3/secrets/$key?environment=prod&workspaceId=${INFISICAL_PROJECT_ID:-}" \
+    "${curlargs[@]}" "$INFISICAL_URL/api/v3/secrets/raw/$key?environment=prod&workspaceId=${INFISICAL_PROJECT_ID:-}" \
       -H "Authorization: Bearer $INFISICAL_SERVICE_TOKEN" \
       | python3 -c 'import json,sys; print(json.load(sys.stdin)["secret"]["secretValue"])'
     return 0

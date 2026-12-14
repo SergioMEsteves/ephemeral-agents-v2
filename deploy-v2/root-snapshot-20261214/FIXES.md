@@ -17,3 +17,17 @@ Everything not listed here is upstream as-is.
 - **Verified:** with the fix, xa loads hosts.env, builds gateway/manager, loads them on the
   Xa VM, stages the vault-derived .env (vault reads OK), and reaches §3 compose up;
   xb loads, verifies docker on Xb, reaches §2 image build.
+
+## F2 — shared/hindsight + shared/registry read the vault via the non-raw endpoint (R4, R6)
+
+- **Upstream code (since b1a9d1e, 2026-12-02):** `vault_get` in `deploy-v2/shared/hindsight/install.sh:114`
+  and `deploy-v2/shared/registry/install.sh:106` call `GET /api/v3/secrets/<key>`.
+- **Symptom:** `curl: (22) … 404` → JSONDecodeError → `HINDSIGHT_DB_PASS unavailable` / `REGISTRY_USER unavailable`.
+- **Mechanism:** the non-raw endpoint only serves legacy E2EE projects ("Blind index for project … not found");
+  probe matrix: non-raw prod/production 404, raw prod/production 200 → endpoint, not env slug.
+- **Reference:** the sibling project scripts use `/api/v3/secrets/raw/<key>` (`project/xa/install.sh:104`,
+  `project/xb/install.sh:126`); the raw response has the same `.secret.secretValue` shape the parser expects.
+- **Fix:** `/api/v3/secrets/` → `/api/v3/secrets/raw/` (1 line each + the hindsight doc comment).
+  `environment=prod` left as upstream (the project has both `prod` and `production`).
+- **Verified:** hindsight re-run passes `prereqs` (vault reads OK) and reaches the image build (R5).
+  Log: `hindsight-f2.log`.
