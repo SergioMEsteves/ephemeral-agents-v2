@@ -276,6 +276,44 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
 - **Verified (`project-xb-alias230.log`):** project-xb **PASS** — broker, temporal, `e2e: report status=success`, `zero survivors`
   (task `13f8cb69-7cbe-480e-955b-c32ac0ce3b2d`).
 
+## Full estate pass (ADR-0004 P5 shape) — 2026-12-14 20:45–20:49Z
+
+| Component | Result | Time | Log |
+|---|---|---|---|
+| infisical | not run (owner: shared LXC 204, `ea-ditb` project only) | — | — |
+| hindsight | PASS (S1–S3) | 12 s | `full-pass/hindsight.log` |
+| registry | PASS (S1–S4), after `docker restart ea-registry` (R16 operator step) | 8 s | `full-pass/registry.log` |
+| project-xa | PASS (gateway 200, CoS healthy + allow-list clean) | 16 s | `full-pass/project-xa.log` |
+| project-xb | PASS (broker, temporal, e2e `status=success`, zero survivors; task `8f4c0b2e-cf4c-4220-8537-b6d9632f3e77`) | 197 s | `full-pass/project-xb.log` |
+
+Total 239 s on an already-built estate (images cached), so this is a re-run time, not the "< 1 h from scratch" P5 measure.
+`contract-tests/run.py`: 20/20 green (roster `arvisdev/agent-roster`). Desktop connection (project/xa manual step): pending owner.
+
+## R29 — comm-check.sh: broker check greps for a container named `broker`; repo check doubles the org
+
+- `comm-check.sh --project ditb`: 11 PASS, 2 FAIL.
+- `:142-143` (b1a9d1e) greps `ps` for `broker`; project/xb compose pins `container_name: ea-${PROJECT_NAME}-rabbitmq` (`:28`).
+  The same `rabbitmqctl list_queues` against `ea-ditb-rabbitmq`, run as the check's own `sudo -u $(logname) … podman` → `ea-tasks 1`.
+- `:117` builds `https://github.com/${GITHUB_ORG}/${DEMO_REPO}.git`; DEMO_REPO is `owner/repo` (`inputs.yaml.example:128`, `render-inputs.py:313`)
+  → `github.com/SergioMEsteves/SergioMEsteves/ephemeral-v2-demo`. Same class as R25. The repo itself is reachable.
+- Also: comm-check globs `project/hosts.env.*`, so backup files (`hosts.env.bak-*`) count as extra pairs. Operator: backups moved to
+  `/root/hosts-env-backups/` on ea-ws; `hosts.env.ditb` synced to `hosts.env` (it still had `ENGINE=docker`, alias `192.0.2.15`).
+- Not fixed (awaiting owner).
+
+## R30 — executor never reaches hindsight: HINDSIGHT_URL is not staged on Xb
+
+- Every executor self-report shows `"hindsight": "false"`. Lifecycle passes `HINDSIGHT_URL` from `m3.env` (`service.go` passThrough);
+  `podman exec ea-ditb-lifecycle printenv HINDSIGHT_URL` → unset. project/xb writes 7 keys to `m3.env` (`install.sh:282-289`), not HINDSIGHT_URL.
+- The older m4 installer adds it (`m4/install.sh:214-230`, "HINDSIGHT_URL rides the env_file (m3.env)"); project/xa stages it for the CoS
+  (`project/xa/compose.yaml:78`, `:8082`). The entrypoint degrades gracefully (M4 rollback §5), so the e2e still passes.
+- Not fixed (awaiting owner). Note the allow-list on Xb already permits alias → hindsight `:8082`.
+
+## Note — hermes-ephemeral executor is a boot/report shell, not an agent run
+
+- `m3/hermes-ephemeral/entrypoint.sh:121-123` (0de5c97, 12-03): "the real runtime launch is the owner's Hermes packaging"; the script writes
+  `report.json status=success` after hydration. The e2e task brief (create `acceptance.txt`) is therefore not executed; the demo repo is unchanged
+  (`ephemeral-v2-demo` HEAD still `a0c074c`). This is upstream's documented state; recorded so the e2e PASS isn't over-read.
+
 ## R22 — worker + lifecycle are not on `ea-net` in project/xb compose
 
 - `ea-ditb-worker` restart-loops: `temporal dial … lookup temporal … ` (DNS). Networks: worker and lifecycle are on `ea-ditb-xb_default` only;

@@ -1,0 +1,34 @@
+mkdir: Not a directory
+==================================================================
+== component: hindsight
+==================================================================
+[hindsight 20:45:54] === shared/hindsight install start (check-only=0) ===
+[hindsight 20:45:54] prereqs
+[hindsight 20:45:56] OK   - prereqs
+[hindsight 20:45:56] deploying hindsight on poc@ditb-v2-hindsight-215 (final-era state)
+sha256:088c8ee80937a3e2be6e17c450782e48759321fd1dc2c5ce5af6a6a0e3c4919d
+Loaded image: ea/hindsight-api:1.0.0
+ Container ea-hindsight-pg  Running
+ Container ea-hindsight-api  Recreate
+ Container ea-hindsight-api  Recreated
+ Container ea-hindsight-pg  Waiting
+ Container ea-hindsight-pg  Healthy
+ Container ea-hindsight-api  Starting
+ Container ea-hindsight-api  Started
+[hindsight 20:46:04] OK   - hindsight up: http://192.168.1.215:8081
+[hindsight 20:46:04] UFW not active on poc@ditb-v2-hindsight-215 — skipped (LAN-only policy unenforced; record in evidence)
+[hindsight 20:46:04] smoke suite -> /root/root/deploy-v2/shared/hindsight/evidence/
+S1 /healthz 200 : PASS
+[hindsight 20:46:05] OK   - S1 /healthz 200
+S2 scope write -> pointer recall -> read-back : PASS
+[hindsight 20:46:06] OK   - S2 scope write -> pointer recall -> read-back
+S3 pgvector store reachable (isolated instance ea-hindsight-pg) : PASS
+[hindsight 20:46:06] OK   - S3 pgvector store reachable (isolated instance ea-hindsight-pg)
+[hindsight 20:46:06] OK   - smoke suite PASS (/root/root/deploy-v2/shared/hindsight/evidence/smoke-20261214T204604Z.txt)
+[hindsight 20:46:06] === shared/hindsight install complete ===
+
+== deployment verdict ==
+  COMPONENT      RESULT
+  hindsight      PASS
+
+ESTATE SUMMARY: PASS

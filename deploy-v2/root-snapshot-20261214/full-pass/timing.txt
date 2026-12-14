@@ -1,0 +1,7 @@
+start 2026-12-14T20:45:54Z
+hindsight rc=0 12s
+registry restarted (R16 operator step)
+registry rc=0 8s
+project-xa rc=0 16s
+project-xb rc=0 197s
+total 239s end 2026-12-14T20:49:53Z
