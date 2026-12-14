@@ -59,3 +59,13 @@ Everything not listed here is upstream as-is.
   manifest during the R14 probe. registry:2 `blobdescriptor: inmemory` cache then 404'd re-pushes of that same digest until
   a container restart. Shown by: HEAD 404 → `docker restart ea-registry` → re-push → HEAD 200; a fresh image (alpine) was 200 at once.
   Probe tags deleted and the registry restarted clean before the verifying run.
+
+## F5 — shared/registry EXIT trap expands a function-local after it is gone (R15)
+
+- **Upstream code (since b1a9d1e):** `smoke()` has `local cacert=…` (`install.sh:321`) and `trap 'rm -f "$cacert"' EXIT` (`:323`), with `set -u` (`:53`).
+- **Symptom:** after `=== shared/registry install complete ===`: `line 1: cacert: unbound variable` → rc 1 → verdict FAIL.
+- **Mechanism:** the single-quoted trap is expanded at script exit, when `smoke()`'s local is out of scope.
+  Minimal repro (bash 5.3.9): `set -euo pipefail; f(){ local x=/tmp/a; trap 'rm -f "$x"' EXIT; }; f` → `x: unbound variable`, rc 1.
+- **Fix:** `trap "rm -f '$cacert'" EXIT`. The path is expanded when the trap is set (it is a fixed `/tmp/ea-registry-ca.<pid>.crt`, no quotes in it).
+- **Verified:** repro with the fixed form → rc 0, temp file removed. Registry component **PASS, rc 0**, S1-S4 PASS, no new
+  `/tmp/ea-registry-ca.*` left. (The two leftovers in ea-ws are from earlier failing runs; removed.) Log: `registry-f5.log`.

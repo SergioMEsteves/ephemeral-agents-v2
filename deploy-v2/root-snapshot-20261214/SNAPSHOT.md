@@ -113,3 +113,14 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
 - **Repro (bash 5.3.9, ea-ws):** `set -euo pipefail; f(){ local x=/tmp/a; trap 'rm -f "$x"' EXIT; }; f; echo body-ok`
   → prints `body-ok`, then `x: unbound variable`, rc=1.
 - Registry itself is up, healthy for push/pull, smoke file says all PASS. Only the exit status is wrong.
+
+## R16 — registry re-run (no restart between runs) fails S3 "no digest after push"
+
+- Registry PASS (rc 0) right after `docker restart ea-registry`. An immediate second run fails at S3: the HEAD on the new tag
+  returns 404 `unknown manifest … revision=sha256:f97baa53…`, although the PUT returned 201 and the tag file exists on disk.
+- **Mechanism (observed):** every S3 deletes the busybox manifest it pushed (`install.sh:338`, by design). The next run pushes
+  the **same** digest again. registry:2 (go1.20.8 build, `cache: blobdescriptor: inmemory`, the image's default config) keeps
+  serving 404 for that revision until the process restarts. Same behaviour seen during the R14 probe (HEAD 404 → restart → re-push → 200).
+- **Upstream claim affected:** header "safe to re-run" and D-deploy-roles "idempotent". First run on a fresh registry passes;
+  re-runs fail unless the registry is restarted in between. The architect's front-to-back run would be a first run.
+- Logs: `registry-f5.log` (PASS), `registry-f5-rerun.log` (FAIL).

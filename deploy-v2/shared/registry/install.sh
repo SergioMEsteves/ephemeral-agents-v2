@@ -320,7 +320,7 @@ smoke() {
   pass_assert() { echo "$1 : PASS" | tee -a "$out"; ok "$1"; }
   local cacert="/tmp/ea-registry-ca.$$.crt" code img digest r
   printf '%s\n' "$REGISTRY_CA_CERT" > "$cacert"
-  trap 'rm -f "$cacert"' EXIT
+  trap "rm -f '$cacert'" EXIT   # expand now: the local is gone when the EXIT trap fires (set -u)
   # S1 — TLS login 200 (auth-positive over TLS)
   code="$(curl -s -o /dev/null -w '%{http_code}' --cacert "$cacert" -u "$REGISTRY_USER:$REGISTRY_PASS" "$REGISTRY_URL/v2/")"
   [ "$code" = "200" ] && pass_assert "S1 TLS login 200" || fail_assert "S1 TLS login 200 (got $code)"
