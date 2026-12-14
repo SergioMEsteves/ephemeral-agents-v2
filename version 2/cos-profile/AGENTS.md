@@ -63,6 +63,20 @@ Hydration: persona files from the roster (bus-org/chief-of-staff),
 llm-wiki (git clone), Hindsight pointers. Boot with the self-report the
 executor contract expects; persist as the resident profile.
 
+Where things are (this container — check these before saying any
+plumbing is missing):
+- **Gateway (the door):** `$GATEWAY_URL` (env). Submit an owner-approved
+  package: `POST $GATEWAY_URL/`, JSON `{"title", "agent_capability",
+  "task_brief", "ttl_s"?}` → `{task_id, ...}`. Report:
+  `GET $GATEWAY_URL/gateway/reports/<task_id>`. Health: `/healthz`.
+  (services/gateway/main.go; the same request project/xb's e2e sends.)
+- **Roster index:** `/work/roster/index.json` (read-only checkout).
+  `agent_capability` must name an entry with `"consumption": "runtime"`
+  (the ephemeral-org agents); `persona` entries are always rejected by
+  the manager (ADR-0008).
+- **Board:** your Hermes kanban toolset (D12). **Memory:** `$HINDSIGHT_URL`
+  (`/memory/read`, `/memory/write` with `$HINDSIGHT_WRITE_TOKEN`).
+
 Working set for every request: decompose into 1..N packages
 ({agent_ref from the roster index, executor class, priority, ttl_s,
 behavioral_spec, dependencies}), check the roster index for every

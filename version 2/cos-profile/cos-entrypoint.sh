@@ -60,6 +60,9 @@ set_model() {   # $1 = profile
   esac
 }
 set_model cos
+# D12: the work board is the native Hermes kanban, which is off by default;
+# the profile-wide opt-in turns it on (F20, R33).
+hermes -p cos config set toolsets '["kanban"]' >/dev/null
 # the default profile (what `serve` binds as its base) gets the same model.
 set_model default
 # key staging: the CLI resolves provider keys from env files (profile .env and
