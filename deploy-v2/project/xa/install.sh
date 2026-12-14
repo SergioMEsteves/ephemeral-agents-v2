@@ -196,6 +196,7 @@ stage_assets() {
     printf 'PROJECT_NAME=%s\n' "$PROJECT_NAME"
     printf 'IMAGE_TAG=%s\n' "$IMAGE_TAG"
     printf 'IP_XA=%s\nIP_XB=%s\nIP_HINDSIGHT=%s\n' "$IP_XA" "$IP_XB" "$IP_HINDSIGHT"
+    printf 'PORT_HINDSIGHT=%s\n' "${PORT_HINDSIGHT:-${PORT_MEMORY:-8081}}"   # shared hindsight port (F18, R30)
     printf 'BROKER_HOST=%s\n' "$IP_XB"
     printf 'PORT_PIPELINE_GATEWAY=%s\nPORT_COS_BACKEND=%s\n' "$PORT_PIPELINE_GATEWAY" "$PORT_COS_BACKEND"
     # Broker host port on the (possibly shared) VM-Xb — per-Xa overridable.

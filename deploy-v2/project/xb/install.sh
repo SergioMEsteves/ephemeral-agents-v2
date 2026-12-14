@@ -67,6 +67,9 @@ VM_XB="${VM_XB:?VM_XB not set}"
 IP_XB="${IP_XB:?IP_XB not set}"
 IP_HINDSIGHT="${IP_HINDSIGHT:?IP_HINDSIGHT not set}"
 IP_REGISTRY="${IP_REGISTRY:?IP_REGISTRY not set}"
+# shared hindsight publishes HINDSIGHT_PORT/PORT_MEMORY, default 8081
+# (shared/hindsight/install.sh:87; comm-check.sh:89 PORT_HINDSIGHT=8081) (F18, R30)
+PORT_HINDSIGHT="${PORT_HINDSIGHT:-${PORT_MEMORY:-8081}}"
 IMAGE_TAG="${IMAGE_TAG:-1.0.0}"
 ENGINE="${ENGINE:-podman}"
 EA_TTL_DEFAULT="${EA_TTL_DEFAULT:-1800}"
@@ -282,6 +285,7 @@ stage_assets() {
   ssh "$VM_XB" "umask 077; cat > $SECRETS_DIR/m3.env && chmod 600 $SECRETS_DIR/m3.env && chown poc:poc $SECRETS_DIR/m3.env" <<M3ENV
 GITHUB_APP_ID=$(vault_get GITHUB_APP_ID)
 INSTALLATION_ID=$(vault_get INSTALLATION_ID)
+HINDSIGHT_URL=http://$IP_HINDSIGHT:$PORT_HINDSIGHT
 LLM_WIKI_REPO_URL=$(vault_get LLM_WIKI_REPO_URL)
 LLM_WIKI_READ_TOKEN=$(vault_get LLM_WIKI_READ_TOKEN)
 ANTHROPIC_BASE_URL=$(vault_get ANTHROPIC_BASE_URL)
@@ -320,8 +324,8 @@ install_egress_policy() {
   # LAN (the egress allow-list's trusted network) takes the FIRST CIDR of the
   # (possibly multi-entry) GATEWAY_ALLOW_CIDR list — the firewall script takes
   # one LAN value; extra Xa CIDRs stay in UFW (§1b), not here.
-  printf 'LAN=%s\nEA_NET=%s\nREGISTRY=%s\nHINDSIGHT=%s\nBROKER=%s\nPODMAN_SRC=%s\nPODMAN_IF=%s\n' \
-    "$(printf '%s' "${GATEWAY_ALLOW_CIDR:-192.0.2.0/24}" | cut -d, -f1 | awk '{print $1}')" "${EA_NET:-172.18.0.0/16}" "$IP_REGISTRY" "$IP_HINDSIGHT" "$IP_XB" "$PODMAN_ALIAS" "$PODMAN_IF" \
+  printf 'LAN=%s\nEA_NET=%s\nREGISTRY=%s\nHINDSIGHT=%s\nHINDSIGHT_PORT=%s\nBROKER=%s\nPODMAN_SRC=%s\nPODMAN_IF=%s\n' \
+    "$(printf '%s' "${GATEWAY_ALLOW_CIDR:-192.0.2.0/24}" | cut -d, -f1 | awk '{print $1}')" "${EA_NET:-172.18.0.0/16}" "$IP_REGISTRY" "$IP_HINDSIGHT" "$PORT_HINDSIGHT" "$IP_XB" "$PODMAN_ALIAS" "$PODMAN_IF" \
     | ssh "$VM_XB" 'sudo tee /usr/local/etc/ea-egress.env >/dev/null && sudo chmod 600 /usr/local/etc/ea-egress.env'
   cat "$PROJ/xb/ea-egress-firewall.sh" | ssh "$VM_XB" 'sudo tee /usr/local/bin/ea-egress-firewall.sh >/dev/null && sudo chmod 750 /usr/local/bin/ea-egress-firewall.sh'
   ssh "$VM_XB" 'sudo tee /etc/systemd/system/ea-egress-firewall.service >/dev/null' <<'UNIT'

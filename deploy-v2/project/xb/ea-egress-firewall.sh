@@ -18,6 +18,7 @@ LAN="${LAN:-192.0.2.0/24}"
 EA_NET="${EA_NET:-172.18.0.0/16}"
 REGISTRY="${REGISTRY:-192.0.2.13}"
 HINDSIGHT="${HINDSIGHT:-192.0.2.12}"
+HINDSIGHT_PORT="${HINDSIGHT_PORT:-8082}"   # project installs pass the shared VM's port (8081) (F18, R30)
 BROKER="${BROKER:-192.0.2.11}"
 PODMAN_SRC="${PODMAN_SRC:-192.0.2.15}"
 PODMAN_IF="${PODMAN_IF:-ens18}"
@@ -31,7 +32,7 @@ add() { iptables -C "$1" "${@:2}" 2>/dev/null || iptables -I "$1" 1 "${@:2}"; }
 add DOCKER-USER -s "$EA_NET" -j DROP
 add DOCKER-USER -s "$EA_NET" -p tcp -m multiport --dports 80,443 ! -d "$LAN" -j ACCEPT
 add DOCKER-USER -s "$EA_NET" -d "$BROKER" -p tcp --dport 9999 -j ACCEPT
-add DOCKER-USER -s "$EA_NET" -d "$HINDSIGHT" -p tcp --dport 8082 -j ACCEPT
+add DOCKER-USER -s "$EA_NET" -d "$HINDSIGHT" -p tcp --dport "$HINDSIGHT_PORT" -j ACCEPT
 add DOCKER-USER -s "$EA_NET" -d "$REGISTRY" -p tcp --dport 5000 -j ACCEPT
 add DOCKER-USER -s "$EA_NET" -d "$EA_NET" -j ACCEPT
 add DOCKER-USER -s "$EA_NET" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
@@ -41,7 +42,7 @@ ip addr show dev "$PODMAN_IF" | grep -q "$PODMAN_SRC/" || ip addr add "$PODMAN_S
 add OUTPUT -s "$PODMAN_SRC" -j DROP
 add OUTPUT -s "$PODMAN_SRC" -p tcp -m multiport --dports 80,443 ! -d "$LAN" -j ACCEPT
 add OUTPUT -s "$PODMAN_SRC" -p udp --dport 53 -j ACCEPT
-add OUTPUT -s "$PODMAN_SRC" -d "$HINDSIGHT" -p tcp --dport 8082 -j ACCEPT
+add OUTPUT -s "$PODMAN_SRC" -d "$HINDSIGHT" -p tcp --dport "$HINDSIGHT_PORT" -j ACCEPT
 add OUTPUT -s "$PODMAN_SRC" -d "$REGISTRY" -p tcp --dport 5000 -j ACCEPT
 add OUTPUT -s "$PODMAN_SRC" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 
