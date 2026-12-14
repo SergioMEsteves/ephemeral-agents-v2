@@ -350,6 +350,17 @@ declare_topology() {
   # a fresh-estate boot must not be misread as already-declared.
   local base="http://127.0.0.1:$PORT_BROKER_MGMT" probe
   if [ "$CHECK_ONLY" = "1" ]; then log "check-only: skip topology declare"; return 0; fi
+  # the broker must be serving before the mgmt-API declare: start rabbitmq
+  # alone and wait for it, as m0/install.sh deploy_rabbitmq does (:434-448);
+  # §6 bring_up then starts the rest (rabbitmq already up = no-op).
+  ssh "$VM_XB" "$(xb_engine) network inspect ea-net >/dev/null 2>&1 || $(xb_engine) network create ea-net"
+  ssh "$VM_XB" "cd $STAGE_DIR && $(xb_engine) compose up -d rabbitmq"
+  local i
+  for i in $(seq 1 40); do
+    ssh "$VM_XB" "cd $STAGE_DIR && $(xb_engine) compose exec -T rabbitmq rabbitmq-diagnostics -q ping" >/dev/null 2>&1 && break
+    sleep 3
+    [ "$i" = 40 ] && die "§5 rabbitmq not serving on $VM_XB (healthcheck flapping? see M0 §8)"
+  done
   probe="$(ssh "$VM_XB" "PW=\$(grep '^RABBITMQ_PASS=' $STAGE_DIR/.env | cut -d= -f2); \
     curl -s -o /dev/null -w '%{http_code}' -u ea:\$PW $base/api/queues/%2F/ea-tasks 2>/dev/null || true")"
   if [ "$probe" = "200" ]; then
