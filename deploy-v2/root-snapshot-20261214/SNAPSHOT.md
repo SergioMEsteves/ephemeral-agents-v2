@@ -124,3 +124,28 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
 - **Upstream claim affected:** header "safe to re-run" and D-deploy-roles "idempotent". First run on a fresh registry passes;
   re-runs fail unless the registry is restarted in between. The architect's front-to-back run would be a first run.
 - Logs: `registry-f5.log` (PASS), `registry-f5-rerun.log` (FAIL).
+
+## R12 — operator step, not code: CoS image hand-loaded onto Xa
+
+- Option b (deploy Xb first, then copy the image) **does** change things. It inverts deploy.sh's ADR-0004 §5 order (xa → xb), and Xb's
+  e2e smoke needs Xa's gateway up (`project/xb/install.sh:419-437`), so Xb would fail its own smoke. Not used.
+- Done instead (the owner's call, to replicate the likely state of the architect's estate): `docker save ea/hermes-ephemeral:1.0.0 | ssh Xa docker load`
+  from the ea-ws build cache (image 1757e49ec7b7 — the same ID now on Xb, built by project/xb §2 at 15:50Z).
+  No code change. **Open issue for the architect:** nothing in deploy-v2 gets this image onto Xa on a fresh estate.
+
+## R17 — project/xa CoS smoke doesn't wait for the healthcheck on first start (logged, no fix)
+
+- First run with a fresh container: the gateway smoke polls 40×3s (`project/xa/install.sh:260`), but `smoke_cos` checks health once
+  (`:271-272`) about 1s after `compose up`. CoS needs ~10–30s to bind :8080 (the compose healthcheck is 10s interval × 12 retries) → `health=starting` → FAIL.
+- An immediate re-run (container already healthy, not recreated) → **project-xa PASS, rc 0** (gateway 200, CoS healthy +
+  vault creds + allow-list clean, desktop connection = MANUAL step per upstream).
+- Only fails on a fresh estate's first run. A one-line poll loop mirroring `smoke_gateway` would fix it; not applied (owner: log and move on, as for R16).
+
+## Status after F7
+
+| component | result |
+|---|---|
+| hindsight | PASS |
+| registry | PASS (first run; R16 on re-run) |
+| project-xa | PASS (re-run; R17 on first run; R12 hand-load) |
+| project-xb | pending |

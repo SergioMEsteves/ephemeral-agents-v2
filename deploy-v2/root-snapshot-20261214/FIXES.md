@@ -82,3 +82,15 @@ Everything not listed here is upstream as-is.
   (pipefail makes a curl failure still die).
 - **Verified (xa):** staged `/opt/ea/deploy-v2/project/ditb/xa/.env` now has 22 keys, all plain values (none start with `{`;
   e.g. RABBITMQ_PASS len 43, AGENT_LIST_READ_TOKEN len 93). xa then stops at R12 (unchanged). xb is verified when it runs. Log: `project-xa-f6.log`.
+
+## F7 — project/xa roster clone is anonymous; a private agent-roster cannot be cloned (R11)
+
+- **Upstream code (since b1a9d1e):** `project/xa/install.sh:175-181` clones `https://github.com/$GITHUB_ORG/<roster>.git` with no credentials.
+- **Symptom:** `fatal: could not read Username for 'https://github.com'` → WARN → CoS has no roster.
+- **Reference:** the same token is already vault-staged for the manager as `GITHUB_READ_TOKEN` (`project/xa/compose.yaml:35`). The
+  x-access-token URL injection is copied verbatim from `m4/install.sh:282` and `m3/hermes-ephemeral/entrypoint.sh:53`.
+- **Fix:** read `AGENT_LIST_READ_TOKEN` with `vault_get_soft`. If it is set, clone via `https://x-access-token:<tok>@github.com/…`, then
+  `git remote set-url origin` back to the token-free URL (no token at rest in `.git/config`). stderr is redacted. If the token
+  is missing, it behaves exactly as upstream (anonymous, WARN only).
+- **Verified:** clone OK, origin = `https://github.com/SergioMEsteves/agent-roster.git`, HEAD f704e4b. CoS self-report
+  `agent_repo:true`. 0 unredacted token occurrences in the logs. Logs: `project-xa-f7.log`, `project-xa-f7-rerun.log`.

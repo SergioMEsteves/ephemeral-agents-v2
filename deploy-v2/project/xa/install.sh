@@ -176,8 +176,15 @@ stage_assets() {
   if [ -n "${ROSTER_REF:-}" ]; then
     clone_cmd="$clone_cmd --branch $ROSTER_REF"
   fi
-  clone_cmd="$clone_cmd https://github.com/${GITHUB_ORG:-arvisdev}/${ROSTER_REPO##*/}.git /opt/ea/cos/roster"
-  ssh "$VM_XA" "$clone_cmd" \
+  # Private roster: authenticate with the vault read token, the same x-access-token
+  # URL injection as m4/install.sh:282 and m3/hermes-ephemeral/entrypoint.sh:53.
+  # Never printed; stderr redacted; origin reset to the token-free URL after clone.
+  local roster_url="https://github.com/${GITHUB_ORG:-arvisdev}/${ROSTER_REPO##*/}.git" rtok clone_url
+  rtok="$(vault_get_soft AGENT_LIST_READ_TOKEN || true)"
+  clone_url="$roster_url"
+  [ -z "$rtok" ] || clone_url="${roster_url/https:\/\//https:\/\/x-access-token:${rtok}@}"
+  clone_cmd="$clone_cmd '$clone_url' /opt/ea/cos/roster && git -C /opt/ea/cos/roster remote set-url origin '$roster_url'"
+  ssh "$VM_XA" "$clone_cmd" 2>&1 | sed 's#x-access-token:[^@]*@#x-access-token:<redacted>@#g' \
     || warn "roster checkout failed (CoS serves a stale roster until it succeeds)"
   rsync -az "$PROJ/xa/compose.yaml" "$VM_XA:$STAGE_DIR/compose.yaml"
 

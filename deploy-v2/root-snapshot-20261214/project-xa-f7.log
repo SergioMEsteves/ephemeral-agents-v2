@@ -1,0 +1,151 @@
+mkdir: Not a directory
+==================================================================
+== component: project-xa
+==================================================================
+[xa 16:58:41] === project/xa install start (project=ditb check-only=0) ===
+[xa 16:58:41] OK   - assets + reachability
+[xa 16:58:41] §1 — build ea/gateway:1.0.0 + ea/manager:1.0.0 (Go, multi-stage)
+[xa 16:58:41] assumed — build gateway + manager images
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 DONE 0.0s
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 671B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/debian:trixie-slim
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/golang:1.26
+#3 DONE 0.5s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [stage-1 1/3] FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#5 resolve docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 0.0s done
+#5 DONE 0.0s
+
+#6 [build 1/4] FROM docker.io/library/golang:1.26@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f
+#6 resolve docker.io/library/golang:1.26@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 86B done
+#7 DONE 0.0s
+
+#8 [stage-1 2/3] RUN apt-get update && apt-get -y upgrade && apt-get install -y ca-certificates git && rm -rf /var/lib/apt/lists/*
+#8 CACHED
+
+#9 [build 2/4] WORKDIR /src
+#9 CACHED
+
+#10 [build 3/4] COPY . .
+#10 CACHED
+
+#11 [build 4/4] RUN go build -o /out/svc "${MAIN:-.}"
+#11 CACHED
+
+#12 [stage-1 3/3] COPY --from=build /out/svc /usr/local/bin/svc
+#12 CACHED
+
+#13 exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:5929747113f37eb6bc43636bb5aa699f53f0188a40c3d9819e3442e673b3a845 done
+#13 exporting config sha256:29f59cf9cbc2664145c36b969ec70d352fc7caa882db4ba4ebdb3ca992bd0d83 done
+#13 exporting attestation manifest sha256:737319fd78d6b1826e6941b79e04a7e07bac9c1f57da2d63903740f359387d1e 0.0s done
+#13 exporting manifest list sha256:0a7b6fdcf0ba5889c68cb594d566e34983935b00eba490437f469198b95c75da
+#13 exporting manifest list sha256:0a7b6fdcf0ba5889c68cb594d566e34983935b00eba490437f469198b95c75da 0.0s done
+#13 naming to docker.io/ea/gateway:1.0.0 done
+#13 unpacking to docker.io/ea/gateway:1.0.0 done
+#13 DONE 0.1s
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 671B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/debian:trixie-slim
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/golang:1.26
+#3 DONE 0.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [build 1/4] FROM docker.io/library/golang:1.26@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f
+#5 resolve docker.io/library/golang:1.26@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f 0.0s done
+#5 DONE 0.0s
+
+#6 [stage-1 1/3] FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#6 resolve docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 379B done
+#7 DONE 0.0s
+
+#8 [build 2/4] WORKDIR /src
+#8 CACHED
+
+#9 [stage-1 2/3] RUN apt-get update && apt-get -y upgrade && apt-get install -y ca-certificates git && rm -rf /var/lib/apt/lists/*
+#9 CACHED
+
+#10 [build 4/4] RUN go build -o /out/svc "${MAIN:-.}"
+#10 CACHED
+
+#11 [build 3/4] COPY . .
+#11 CACHED
+
+#12 [stage-1 3/3] COPY --from=build /out/svc /usr/local/bin/svc
+#12 CACHED
+
+#13 exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:3b2fe539772d12386a20dffda125a665f14c955a3d415d36fd8f74396d2bcee7 done
+#13 exporting config sha256:124443c5fe1178eb7fd88169eb10310d3089bc8799cb40e376d912028a1a16b6 done
+#13 exporting attestation manifest sha256:5802242f2fca0d4b95c9cdb421eb3fd715463393b3cef8af50dbffcb77beadfa
+#13 exporting attestation manifest sha256:5802242f2fca0d4b95c9cdb421eb3fd715463393b3cef8af50dbffcb77beadfa 0.0s done
+#13 exporting manifest list sha256:5e591d99e76683ca130c6c3887b6d6cbd0583df4cb3b1377aaf8ebfc980394ff 0.0s done
+#13 naming to docker.io/ea/manager:1.0.0 done
+#13 unpacking to docker.io/ea/manager:1.0.0 done
+#13 DONE 0.1s
+Loaded image: ea/gateway:1.0.0
+Loaded image: ea/manager:1.0.0
+[xa 16:58:48] OK   - §1 images built + loaded on 192.168.1.217
+[xa 16:58:48] §2 — stage compose + profile + vault-derived .env on 192.168.1.217 (/opt/ea/deploy-v2/project/ditb/xa)
+[xa 16:58:49] catalog: SergioMEsteves/agent-roster@<default-branch>
+Cloning into '/opt/ea/cos/roster'...
+[xa 16:58:51] OK   - §2 staged (compose + profile + vault-derived .env, 0600)
+[xa 16:58:51] §3 — compose up (ea-ditb-xa) + firewall
+ Network ea-ditb-xa_default  Creating
+ Network ea-ditb-xa_default  Created
+ Container ea-ditb-manager  Creating
+ Container ea-ditb-cos  Creating
+ Container ea-ditb-cos  Created
+ Container ea-ditb-manager  Created
+ Container ea-ditb-gateway  Creating
+ Container ea-ditb-gateway  Created
+ Container ea-ditb-manager  Starting
+ Container ea-ditb-cos  Starting
+ Container ea-ditb-cos  Started
+ Container ea-ditb-manager  Started
+ Container ea-ditb-gateway  Starting
+ Container ea-ditb-gateway  Started
+[xa 16:58:56] §3   UFW not active on 192.168.1.217 — skipped
+[xa 16:58:56] OK   - §3 bring-up complete
+[xa 16:58:56] §4 — smoke suite (ADR-0004 §4 project/xa)
+# project/xa smoke — project ditb — Mon Dec 14 16:58:56 UTC 2026
+gateway http://192.168.1.217:8083/healthz : HTTP 200 : PASS
+[xa 16:58:56] FAIL: smoke: ea-ditb-cos health=starting (want healthy)
+
+== deployment verdict ==
+  COMPONENT      RESULT
+  project-xa     FAIL
+
+ESTATE SUMMARY: FAIL
