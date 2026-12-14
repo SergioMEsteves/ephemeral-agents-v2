@@ -249,6 +249,20 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
     (`project/xb/install.sh:437`) — therefore produces a newline and is refused. The spec content from the roster is markdown, so multi-line anyway.
 - The images are built from the checked-out source by `project/xb/install.sh:215-227`, so this is what 887bc28 ships.
 
+## R27 — hermes executor can't clone a private roster: GITHUB_READ_TOKEN is never staged on Xb
+
+- F16 run (`project-xb-f16.log`): spawn succeeded (`container_id ad22c42a…`), container exited 2 after ~40 s, reaped `exited-2`;
+  report `status=failure`, `task failed (no reason supplied by the worker)`. Workflow `Completed`.
+- Cause, reproduced on Xb with the same image and env (`r26probe.sh`): the entrypoint (`m3/hermes-ephemeral/entrypoint.sh:53-58`) clones
+  `https://x-access-token:${GITHUB_READ_TOKEN}@github.com/SergioMEsteves/agent-roster.git` → `fail roster_pull_failed`, exit 2.
+  The token is empty: lifecycle passes `GITHUB_READ_TOKEN=` from its env (`service.go:391`, `m3FromEnv` `:333`), but `project/xb/install.sh`
+  writes only 7 keys into `m3.env` (`:281-289`) and none of them is GITHUB_READ_TOKEN. `m3/m3.env.example:5` says
+  "App installation token injected by lifecycle at spawn", but only the coder path issues one (`service.go:399`).
+- Why the architect wouldn't see it: `arvisdev/agent-roster` is **public** (`gh api` `private=false`), and a clone with an empty token succeeds
+  against a public repo (verified inside the image: rc 0). `SergioMEsteves/agent-roster` is **private**.
+- Xa already reads the same roster with vault key `AGENT_LIST_READ_TOKEN` (`project/xa/install.sh:183` roster clone, `:208` manager .env).
+- Side note: the executor's stdout (self-report) wasn't in `/var/ea/tasks/<id>.log` (0 bytes) — not investigated.
+
 ## R22 — worker + lifecycle are not on `ea-net` in project/xb compose
 
 - `ea-ditb-worker` restart-loops: `temporal dial … lookup temporal … ` (DNS). Networks: worker and lifecycle are on `ea-ditb-xb_default` only;
