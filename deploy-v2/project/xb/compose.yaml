@@ -27,6 +27,9 @@ services:
   rabbitmq:
     container_name: ea-${PROJECT_NAME}-rabbitmq
     image: "${RABBITMQ_IMAGE:-rabbitmq:4-management-alpine}"
+    # run as the image's rabbitmq user so the server and every root-less
+    # healthcheck/exec share one owner of .erlang.cookie (F11, R20)
+    user: rabbitmq
     hostname: rabbitmq
     ports:
       # Host ports are per-pair overridable (PORT_BROKER_AMQP / PORT_BROKER_MGMT

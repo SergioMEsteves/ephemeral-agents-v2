@@ -113,3 +113,23 @@ Everything not listed here is upstream as-is.
 - **Fix:** drop `pids_limit`, add `pids: ${EA_PIDS_LIMIT:-512}` inside each existing `limits:` block. Same cap, same variable, same per-service scope.
 - **Verified:** `docker compose config -q` OK with the staged `.env`; through `podman compose`, all 6 services resolve to `pids: 512`.
   In the F10 run the compose project loaded and `ea-ditb-rabbitmq` was created and started (`project-xb-f10.log`). The next failure is R20, not the file.
+
+## F9 — project/xb §5 starts the broker and waits for it before declaring topology (R18)
+
+- **Upstream code (b1a9d1e/abab923):** `main()` runs `declare_topology` (§5, mgmt-API curls) before `bring_up` (§6), the only step that starts
+  `rabbitmq`. On a fresh Xb the first curl is refused and the script exits under `set -e` with no message; `/tmp/rmq-cfg` (broker creds) is left behind.
+- **Fix:** at the top of `declare_topology` (after the check-only guard): create `ea-net` if missing (same command as m0), `compose up -d rabbitmq`,
+  then poll `rabbitmq-diagnostics -q ping` 40×3 s. The `main()` order and the declare itself are unchanged; §6 then finds rabbitmq already running.
+- **Sibling reference:** `m0/install.sh:401-449` `deploy_rabbitmq`: network → compose up → ping loop 40×3 s → `declare_topology`.
+- **Verified (`project-xb-f11.log`, with F11):** `OK - §5 broker topology declared (agent.tasks + ea-tasks x-max-priority=3 + binding + dlq + response)`;
+  §6 `Container ea-ditb-rabbitmq Running` → `Healthy`; `/tmp/rmq-cfg` removed.
+
+## F11 — project/xb rabbitmq runs as the image's `rabbitmq` user (R20)
+
+- **Upstream code:** the `rabbitmq` service runs as the image default (root, then `su-exec rabbitmq`). Health checks and `exec` run as root. If one runs
+  before the server writes `.erlang.cookie`, the CLI creates it 0400 root:root and the server dies with `eacces`. Podman runs the first health check at
+  +0.1 s, so a fresh broker never survives under ENGINE=podman. F9's immediate ping triggers it under docker too. Isolation table in SNAPSHOT R20.
+- **Fix:** `user: rabbitmq` on the service (one line + comment). Server, health check and exec then share one owner of the cookie.
+- **Trade-off:** the image's root-only `chown` of `/var/lib/rabbitmq` is skipped. Not needed on a new named volume (the image dir is already 100:101).
+- **Verified:** throwaway test (podman + docker, named volume + health check + immediate ping) → server up, ping OK. Live run (`project-xb-f11.log`):
+  broker stays up and healthy; §5 and §6 pass.

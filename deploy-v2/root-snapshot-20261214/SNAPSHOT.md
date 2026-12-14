@@ -205,3 +205,19 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
 - So under podman the compose healthcheck alone kills a fresh broker (F9's immediate ping does the same under either engine). `m0/rabbitmq/compose.yaml`
   has the same healthcheck and m0 §3 the same immediate exec loop. **Inference only:** the architect's image/timing let the server win the race
   (his broker volume would then keep a good cookie forever after).
+
+## R21 — topic-bridge has no `environment:` in project/xb compose
+
+- F11 run: §7 smoke `FAIL: smoke: ea-tasks consumers=0`. `ea-ditb-topic-bridge` restart-loops: `RABBITMQ_URL is required`
+  (`services/topic-bridge/cmd/adapter/main.go:273-278`). Inside the container no RABBITMQ_/TEMPORAL_/TASKS_ variables are set.
+- `project/xb/compose.yaml` topic-bridge (b1a9d1e → abab923, unchanged at 887bc28, origin/main has no newer commit) has image, depends_on, networks,
+  restart, deploy, and **no environment block**. The pre-V2 `m1/compose.yaml:9-19` sets RABBITMQ_URL, TEMPORAL_ADDR, TEMPORAL_NAMESPACE,
+  TASKS_EXCHANGE, TASKS_QUEUE, DLQ_QUEUE.
+
+## R22 — worker + lifecycle are not on `ea-net` in project/xb compose
+
+- `ea-ditb-worker` restart-loops: `temporal dial … lookup temporal … ` (DNS). Networks: worker and lifecycle are on `ea-ditb-xb_default` only;
+  rabbitmq/temporal/postgres/topic-bridge are on `ea-net` (the only network with the `temporal`/`rabbitmq` aliases).
+- Those two services have no `networks:` key. Pre-V2 `m1`/`m2` compose put **everything** on `ea-net` via `networks: default: external, name: ea-net`;
+  project/xb declares `ea-net` as a plain external network, so services without `networks:` fall to the project default network.
+- Lifecycle reports healthy (its check only opens :8090), but it can't reach rabbitmq (response publisher) or be reached by the worker by name either way.
