@@ -179,3 +179,8 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
   `deploy.limits{memory,pids}` only → OK. Same results on **Compose 2.40.3** (Xb, Ubuntu `docker-compose-v2`, per m0 §1) and **5.8.0** (ea-ws).
 - `ENGINE=docker` here = the documented default (`INSTALL-INPUTS-CHECKLIST.md` F5, `inputs.yaml.example:185`).
   **Inference only:** the architect's Xb likely used rootless podman (ADR-0004 "podman deployments stay"), whose compose path may not apply this check.
+- **Podman re-test (`project-xb-podman.log`, ENGINE=podman, PODMAN_ALIAS=192.168.1.219, PODMAN_IF=eth0):** §1 rootless podman OK, §2–§4 OK, then the
+  **same error**: `podman compose` runs `/usr/libexec/docker/cli-plugins/docker-compose` (the plugin m0 §2 installs on every VM). Upstream recorded the
+  same delegation on their vm-xb (`WORKING-STATE.md:771` "podman compose on vm-xb delegates to the docker-compose provider"). So the engine is not the
+  difference; the **docker-compose version** is. The architect's plugin likely predates this validation (it is reported against Compose v2/v5 in
+  the wild). `podman-compose config` (1.6.0) accepts the file, but upstream never selects that provider.
