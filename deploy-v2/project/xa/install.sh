@@ -41,7 +41,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"   # project/xa -> deploy-v2 -> repo root
 PROJ="$REPO_ROOT/deploy-v2/project"
 EVIDENCE="$PROJ/xa/evidence"
 LOG="$EVIDENCE/install-xa.log"
