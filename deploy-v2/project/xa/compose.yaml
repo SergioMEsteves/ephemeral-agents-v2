@@ -35,6 +35,7 @@ services:
       RESPONSE_QUEUE: "ea-tasks.response"
       REPO_TARGET: "${DEMO_REPO:?vault-read DEMO_REPO}"
       REPORTS_DIR: "/reports"
+      EA_ALLOWED_EXECUTORS: "${EA_ALLOWED_EXECUTORS-hermes,coder}"   # estate D-40: executor allow-list
     volumes:
       - "/opt/ea/reports:/reports"   # human-report artifacts land here
     healthcheck:
@@ -56,7 +57,9 @@ services:
     environment:
       MODEL_API_BASE: "http://${IP_XB}:9999"
       MODEL_API_TOKEN: "${LLM_PROXY_COS_TOKEN:?vault-read LLM_PROXY_COS_TOKEN}"
-      OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:?vault-read OPENROUTER_API_KEY}"
+      # FIX-ADR0004-G36: OPENROUTER_API_KEY was a hard requirement (:?) although the CoS talks
+      # only to the llm-proxy (D-32); optional now, empty unless a deployment opts in.
+      OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"
       MODEL_DEFAULT: "${MODEL_DEFAULT:?source m0/hosts.env}"
       ANTHROPIC_BASE_URL: "http://${IP_XB}:9999"
       ANTHROPIC_API_KEY: "${LLM_PROXY_COS_TOKEN}"
@@ -64,10 +67,11 @@ services:
       HERMES_DASHBOARD_SESSION_TOKEN: "${COS_SESSION_TOKEN}"   # same value — the bundled session-token provider's public-bind key
       GATEWAY_API_TOKEN: "${COS_API_TOKEN:?vault-read COS_API_TOKEN}"
       GATEWAY_URL: "http://gateway:8080"
-      HINDSIGHT_URL: "http://${IP_HINDSIGHT}:8082"
+      HINDSIGHT_URL: "http://${IP_HINDSIGHT}:${PORT_MEMORY:-8081}"   # FIX-ADR0004-G26
       HINDSIGHT_WRITE_TOKEN: "${HINDSIGHT_WRITE_TOKEN:?vault-read HINDSIGHT_WRITE_TOKEN}"
       # D12: profile home (board/sessions/skills) on the bind mount, not the
       # container FS — a recreate otherwise wipes the board.
+      LLM_WIKI_REPO_URL: "${LLM_WIKI_REPO_URL:-}"   # FIX-ADR0004-G25: wiki on the deployment's git host (was github default)
       HERMES_HOME: "/state"
       AGENTS_MD: "/profile/AGENTS.md"
     volumes:

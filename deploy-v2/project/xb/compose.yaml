@@ -23,10 +23,12 @@ name: ea-${PROJECT_NAME}-xb
 #                   headroom over the observed steady state per service)
 #   EA_CPU_*_LIMIT  CPU cores (2 for executor-facing services, modest
 #                   otherwise — CPU is throttled, not reserved)
+# FIX-ADR0004-G42: third-party images fully qualified — rootless podman has no
+# unqualified-search registries, so short names (rabbitmq:…, postgres:16) never resolved.
 services:
   rabbitmq:
     container_name: ea-${PROJECT_NAME}-rabbitmq
-    image: "${RABBITMQ_IMAGE:-rabbitmq:4-management-alpine}"
+    image: "${RABBITMQ_IMAGE:-docker.io/library/rabbitmq:4-management-alpine}"
     hostname: rabbitmq
     ports:
       - "5672:5672"    # AMQP cross-VM (manager on vm-xa publishes here)
@@ -40,7 +42,10 @@ services:
       ea-net:
         aliases: [rabbitmq]
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      # FIX-ADR0004-G33: as root the CLI uses /root/.erlang.cookie (absent) and the ping
+      # fails forever -> service never healthy -> bridge/lifecycle never start. Run it as
+      # the rabbitmq user (same fix the m0 compose carries).
+      test: ["CMD", "su-exec", "rabbitmq", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 15s
       retries: 12
     restart: unless-stopped
@@ -52,7 +57,7 @@ services:
           cpus: "${EA_CPU_RABBITMQ_LIMIT:-1.0}"
   temporal:
     container_name: ea-${PROJECT_NAME}-temporal
-    image: "${TEMPORAL_IMAGE:-temporalio/auto-setup:1.27.0}"
+    image: "${TEMPORAL_IMAGE:-docker.io/temporalio/auto-setup:1.27.0}"
     ports:
       - "7233:7233"
     environment:
@@ -79,7 +84,7 @@ services:
           cpus: "${EA_CPU_TEMPORAL_LIMIT:-1.0}"
   postgres:
     container_name: ea-${PROJECT_NAME}-temporal-pg
-    image: "${POSTGRES_IMAGE:-postgres:16}"
+    image: "${POSTGRES_IMAGE:-docker.io/library/postgres:16}"
     environment:
       POSTGRES_DB: temporal
       POSTGRES_USER: temporal
@@ -103,9 +108,21 @@ services:
   topic-bridge:
     container_name: ea-${PROJECT_NAME}-topic-bridge
     image: "ea/topic-bridge:${IMAGE_TAG}"
+    # FIX-ADR0004-G34: the role compose gave the bridge NO environment (no RABBITMQ_URL,
+    # TEMPORAL_ADDR=localhost, queue agent.tasks.durable) — it could never consume ea-tasks.
+    environment:
+      RABBITMQ_URL: "amqp://ea:${RABBITMQ_PASS}@rabbitmq:5672/"
+      TEMPORAL_ADDR: "temporal:7233"
+      TEMPORAL_NAMESPACE: default
+      TASKS_EXCHANGE: agent.tasks
+      TASKS_QUEUE: ea-tasks
+      DLQ_QUEUE: ea-tasks.dlq
+      EA_MAX_CONCURRENT_TASKS: "${EA_MAX_CONCURRENT_TASKS:-5}"   # estate D-40: cap so priority orders waiting tasks
     depends_on:
       rabbitmq:
         condition: service_healthy
+      temporal:
+        condition: service_started
     networks:
       ea-net:
         aliases: [topic-bridge]
@@ -135,9 +152,9 @@ services:
       EA_IMAGE: "ea/executor-stub:${IMAGE_TAG}"
       EA_IMAGE_HERMES: "ea/hermes-ephemeral:${IMAGE_TAG}"
       EA_IMAGE_CODER: "ea/claude-coder:${IMAGE_TAG}"
-      EA_NETWORK: "${EA_SPAWN_NETWORK:-ea-net}"   # podman mode: pasta:-o,<PODMAN_ALIAS> (egress alias pin)
+      EA_NETWORK: "${EA_SPAWN_NETWORK:-ea-net}"   # FIX-ADR0004-G27: stay on ea-net; podman egress alias pinned in containers.conf
     env_file:
-      - /opt/ea/secrets/m3.env    # per-run secrets (GITHUB_APP_ID, INSTALLATION_ID, ANTHROPIC_*, LLM_WIKI_*); never in git/images
+      - /opt/ea/secrets/m3.env    # per-run secrets (GitHub App ids or ADO PATs, ANTHROPIC_*, LLM_WIKI_*, HINDSIGHT_URL); never in git/images
     volumes:
       # host-side socket source: docker keeps the root docker.sock; podman mode
       # mounts the poc user's podman.sock (install.sh rewrites this line)
@@ -180,6 +197,34 @@ services:
         limits:
           memory: ${EA_MEM_WORKER_LIMIT:-512m}
           cpus: "${EA_CPU_EXEC_LIMIT:-2.0}"
+  # FIX-ADR0004-G24: llm-proxy was missing from the ADR-0004 layout although the CoS
+  # (http://IP_XB:9999) and the hermes executor (http://llm-proxy:9999/v1) depend on it.
+  # It signs upstream calls itself (LLM_UPSTREAM_KEY); clients never hold the provider key.
+  llm-proxy:
+    container_name: ea-${PROJECT_NAME}-llm-proxy
+    image: "${NODE_IMAGE:-docker.io/library/node:22-alpine}"
+    command: ["node", "/app/proxy.js"]
+    env_file:
+      - /opt/ea/secrets/llm-proxy.env
+    volumes:
+      - "/opt/ea/llm-proxy/proxy.js:/app/proxy.js:ro"
+    ports:
+      - "9999:9999"
+    networks:
+      ea-net:
+        aliases: [llm-proxy]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9999/api/hello"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    pids_limit: ${EA_PIDS_LIMIT:-512}
+    deploy:
+      resources:
+        limits:
+          memory: ${EA_MEM_LLMPROXY_LIMIT:-256m}
+          cpus: "${EA_CPU_LLMPROXY_LIMIT:-0.5}"
 volumes:
   rabbitmq-data: {}
   temporal-pg-data: {}
