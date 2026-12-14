@@ -26,7 +26,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -46,6 +45,11 @@ var ErrNotFound = errors.New("container not found")
 
 // run executes docker args, returning stdout; not-found is ErrNotFound.
 func (c *CLI) run(ctx context.Context, args ...string) (string, error) {
+	return c.runEnv(ctx, nil, args...)
+}
+
+// runEnv is run with an explicit client env (nil = inherit, as before).
+func (c *CLI) runEnv(ctx context.Context, env []string, args ...string) (string, error) {
 	bin := c.Bin
 	if bin == "" {
 		bin = "docker"
@@ -57,6 +61,7 @@ func (c *CLI) run(ctx context.Context, args ...string) (string, error) {
 	cctx, cancel := context.WithTimeout(ctx, t)
 	defer cancel()
 	cmd := exec.CommandContext(cctx, bin, args...)
+	cmd.Env = env
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	if err := cmd.Run(); err != nil {
@@ -91,10 +96,10 @@ type RunSpec struct {
 // Run creates and starts the ephemeral container; returns its ID.
 //
 // Credential hygiene (security re-review 2026-12-12): executor secrets are
-// handed to docker via a 0600 env-file, never as `-e KEY=value` argv — argv
-// is world-readable via /proc/<pid>/cmdline, env-file contents are not.
-// The file lives in the task work dir and is removed once the container is
-// created (docker reads it at create time); the dir itself is deleted at reap.
+// never handed to docker as `-e KEY=value` argv — argv is world-readable via
+// /proc/<pid>/cmdline. They travel in the docker client's process env with
+// only `-e KEY` on argv (F16, R26; was a 0600 --env-file, which cannot carry
+// the multi-line BEHAVIORAL_SPEC).
 func (c *CLI) Run(ctx context.Context, s RunSpec) (string, error) {
 	args := []string{"run", "-d",
 		"--name", "ea-"+ s.TaskID,
@@ -112,19 +117,19 @@ func (c *CLI) Run(ctx context.Context, s RunSpec) (string, error) {
 	if s.PidsLimit > 0 {
 		args = append(args, "--pids-limit", strconv.FormatInt(s.PidsLimit, 10))
 	}
-	envFile := ""
+	// F16 (R26): values ride in the docker client's own process env and only
+	// the names go on argv (`-e KEY` = take KEY from the client env). Same
+	// hygiene as the env-file (values never in /proc/<pid>/cmdline; the
+	// client's /proc/<pid>/environ is owner-only), but multi-line values
+	// such as BEHAVIORAL_SPEC (spec + task brief) survive intact.
+	var childEnv []string
 	if len(s.Env) > 0 {
+		childEnv = os.Environ()
 		for _, e := range s.Env {
-			if strings.Contains(e, "\n") {
-				return "", fmt.Errorf("dockercli: env value for %q contains a newline, which --env-file cannot carry", strings.SplitN(e, "=", 2)[0])
-			}
+			k := strings.SplitN(e, "=", 2)[0]
+			args = append(args, "-e", k)
+			childEnv = append(childEnv, e) // later entries win in os/exec
 		}
-		envFile = filepath.Join(s.WorkDir, ".container-env")
-		if err := os.WriteFile(envFile, []byte(strings.Join(s.Env, "\n")+"\n"), 0o600); err != nil {
-			return "", fmt.Errorf("dockercli: write env-file: %w", err)
-		}
-		defer os.Remove(envFile)
-		args = append(args, "--env-file", envFile)
 	}
 	if s.Network != "" {
 		args = append(args, "--network", s.Network)
@@ -133,7 +138,7 @@ func (c *CLI) Run(ctx context.Context, s RunSpec) (string, error) {
 	if os.Getenv("EA_DOCKER_DEBUG") == "true" {
 		fmt.Println("DOCKER_RUN:", strings.Join(args, " "))
 	}
-	out, err := c.run(ctx, args...)
+	out, err := c.runEnv(ctx, childEnv, args...)
 	if err != nil {
 		return "", err
 	}

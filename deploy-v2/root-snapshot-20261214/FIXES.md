@@ -166,3 +166,17 @@ Everything not listed here is upstream as-is.
 - **Verified:** project-xa PASS (`project-xa-f15-1.log`, first try); `docker exec ea-ditb-manager printenv AGENT_LIST_REPO` →
   `https://github.com/SergioMEsteves/agent-roster.git`; the e2e request is now accepted (`task_id=a57050af-…`, `project-xb-f15.log`).
   It then fails further on (R26).
+
+## F16 — lifecycle passes executor env by name, not via `--env-file` (R26)
+
+- **Upstream code:** `b4e34b1` (12-12) moved executor env into a 0600 `--env-file` and rejects any value containing a newline
+  (`services/lifecycle/internal/dockercli/dockercli.go`). `b5ca1f3`/`3b62b13` (12-13) made BEHAVIORAL_SPEC always multi-line (spec + `## Work package`
+  + brief, `services/manager/main.go:381-383`). Result: every spawn → `500 … contains a newline, which --env-file cannot carry`.
+- **Fix:** keep the security intent (no secret values in argv / `/proc/<pid>/cmdline`) with a carrier that has no line format:
+  the values go into the docker client's own process env (`cmd.Env`) and argv carries only `-e KEY` (docker and podman read the value from the
+  client env). `/proc/<pid>/environ` is owner-only, like the 0600 file was. Env-file write/remove and the newline check are removed;
+  `run()` gains a `runEnv()` variant, every other call is unchanged.
+- **Test:** new `dockercli_test.go` — a fake `docker` shows a multi-line spec arrives byte-exact, neither the spec nor a secret is in argv,
+  no env-file is written. `go test ./...` for lifecycle green in `golang:1.26` (the Dockerfile's build image).
+- **Verified (`project-xb-f16.log`):** spawn succeeds (`container_id ad22c42a…`), the executor runs and is reaped; workflow `Completed`.
+  The task then fails inside the executor (R27).
