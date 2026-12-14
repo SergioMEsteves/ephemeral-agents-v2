@@ -102,3 +102,14 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
   no committed registry smoke evidence (only `evidence/README.md`), so the architect's engine can't be confirmed from the repo.
 - **Cleanup:** probe manifests (`probe:1`, `ea/smoke:probe`) deleted from the registry (202). Local tags removed.
 - Log: `registry-r13.log`.
+
+## R15 — registry exits non-zero after a full PASS (EXIT trap references a function-local)
+
+- After F4, every step logs OK and `=== shared/registry install complete ===`, then
+  `install.sh: line 1: cacert: unbound variable` → rc 1 → verdict FAIL.
+- **Upstream code (since b1a9d1e):** `smoke()` declares `local cacert=…` (`install.sh:321`) and sets
+  `trap 'rm -f "$cacert"' EXIT` (`:323`). The EXIT trap fires at script exit, after `smoke()` returned and the local is
+  gone. Under `set -u` (`:53`) the expansion aborts with exit 1.
+- **Repro (bash 5.3.9, ea-ws):** `set -euo pipefail; f(){ local x=/tmp/a; trap 'rm -f "$x"' EXIT; }; f; echo body-ok`
+  → prints `body-ok`, then `x: unbound variable`, rc=1.
+- Registry itself is up, healthy for push/pull, smoke file says all PASS. Only the exit status is wrong.

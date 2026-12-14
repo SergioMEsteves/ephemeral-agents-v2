@@ -332,7 +332,10 @@ smoke() {
   docker pull busybox:1 >/dev/null 2>&1 && docker tag busybox:1 "$REGISTRY_HOSTPORT/$img" \
     || fail_assert "S3 push/pull/delete round-trip (cannot prepare busybox:1)"
   docker push "$REGISTRY_HOSTPORT/$img" >/dev/null 2>&1 || fail_assert "S3 push/pull/delete round-trip (push)"
-  digest="$(docker inspect --format='{{index .RepoDigests 0}}' "$REGISTRY_HOSTPORT/$img" 2>/dev/null | cut -d@ -f2)"
+  # digest as the registry stores it (RepoDigests[0] is the upstream index digest on a containerd image store)
+  digest="$(curl -sI --cacert "$cacert" -u "$REGISTRY_USER:$REGISTRY_PASS" \
+             -H 'Accept: application/vnd.oci.image.index.v1+json,application/vnd.oci.image.manifest.v1+json,application/vnd.docker.distribution.manifest.list.v2+json,application/vnd.docker.distribution.manifest.v2+json' \
+             "$REGISTRY_URL/v2/ea/smoke/manifests/${img#*:}" | tr -d '\r' | awk 'tolower($1)=="docker-content-digest:"{print $2}')"
   [ -n "$digest" ] || fail_assert "S3 push/pull/delete round-trip (no digest after push)"
   docker pull "$REGISTRY_HOSTPORT/$img@$digest" >/dev/null 2>&1 || fail_assert "S3 push/pull/delete round-trip (pull by digest)"
   code="$(curl -s -o /dev/null -w '%{http_code}' --cacert "$cacert" -u "$REGISTRY_USER:$REGISTRY_PASS" \

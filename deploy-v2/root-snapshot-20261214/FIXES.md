@@ -42,3 +42,20 @@ Everything not listed here is upstream as-is.
 - **Fix:** point both build lines at `deploy-v2/m4/hindsight/Dockerfile.api` (context unchanged).
 - **Verified:** hindsight component PASS — image built + loaded, pg healthy, smoke S1 /healthz, S2 scope
   write/recall/read-back, S3 pgvector all PASS. Log: `hindsight-f3.log`. (Script notes UFW inactive on the VM.)
+
+## F4 — shared/registry smoke S3 takes the pre-push index digest on a containerd image store (R14)
+
+- **Upstream code (since b1a9d1e):** `deploy-v2/shared/registry/install.sh:335`
+  `digest = docker inspect {{index .RepoDigests 0}}` after `docker push`.
+- **Symptom:** `S3 push/pull/delete round-trip (pull by digest) : FAIL`.
+- **Mechanism:** on the containerd image store (Docker Desktop 29.9.3 here; estate VMs 29.7.2 are the same), RepoDigests
+  keeps busybox's multi-arch **index** digest (`a46257e0…`). The push sends only the amd64 manifest (`a46257e0… -> f97baa53…`),
+  so `pull @a46257e0…` = not found. `pull @f97baa53…` = OK.
+- **Reference:** the same smoke function already talks to the registry API with curl (`--cacert "$cacert" -u …`) for
+  S1, S2 and the S3 delete. The fix reads the digest the same way.
+- **Fix:** read `Docker-Content-Digest` from `HEAD /v2/ea/smoke/manifests/<tag>` (manifest + index Accept types). Works on both image stores.
+- **Verified:** registry re-run S1, S2, **S3 (digest f97baa53…)** and S4 all PASS. Log: `registry-f4.log`.
+- **Note (my probe, not upstream):** the first F4 run reported "no digest". Cause: I had deleted the `f97baa53…`
+  manifest during the R14 probe. registry:2 `blobdescriptor: inmemory` cache then 404'd re-pushes of that same digest until
+  a container restart. Shown by: HEAD 404 → `docker restart ea-registry` → re-push → HEAD 200; a fresh image (alpine) was 200 at once.
+  Probe tags deleted and the registry restarted clean before the verifying run.
