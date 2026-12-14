@@ -103,3 +103,13 @@ Everything not listed here is upstream as-is.
 - **Fix:** `grep -Eq` (ERE). Same pattern, now meaning what the comment says. Checked: `K=abc` → 1, `K=a` → 0, `K=` → 0.
 - **Verified:** with F6 (plain values) + F8, project-xb §3 → `OK - §3 staged (compose + vault-derived .env + m3.env + App key present)`.
   Log: `project-xb-f8b.log`.
+
+## F10 — project/xb compose: pids cap moved into `deploy.resources.limits` (R19)
+
+- **Upstream code (since 0d88266, ADR-0005 D-pair-crash-domain):** all 6 services set `pids_limit: ${EA_PIDS_LIMIT:-512}` next to a
+  `deploy.resources.limits` block (memory/cpus). Docker Compose rejects the whole file:
+  `can't set distinct values on 'pids_limit' and 'deploy.resources.limits.pids'` (Compose 2.40.3 on Xb and 5.8.0; `podman compose` delegates to the
+  same docker-compose plugin, `WORKING-STATE.md:771`).
+- **Fix:** drop `pids_limit`, add `pids: ${EA_PIDS_LIMIT:-512}` inside each existing `limits:` block. Same cap, same variable, same per-service scope.
+- **Verified:** `docker compose config -q` OK with the staged `.env`; through `podman compose`, all 6 services resolve to `pids: 512`.
+  In the F10 run the compose project loaded and `ea-ditb-rabbitmq` was created and started (`project-xb-f10.log`). The next failure is R20, not the file.

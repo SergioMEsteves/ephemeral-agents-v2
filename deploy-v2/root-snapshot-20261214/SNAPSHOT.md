@@ -184,3 +184,24 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
   same delegation on their vm-xb (`WORKING-STATE.md:771` "podman compose on vm-xb delegates to the docker-compose provider"). So the engine is not the
   difference; the **docker-compose version** is. The architect's plugin likely predates this validation (it is reported against Compose v2/v5 in
   the wild). `podman-compose config` (1.6.0) accepts the file, but upstream never selects that provider.
+
+## R20 — RabbitMQ crashes at first boot when a root `rabbitmq-diagnostics` runs before the server writes its cookie
+
+- F10 run (`project-xb-f10.log`, ENGINE=podman): compose file now valid; `ea-ditb-rabbitmq` created and started, then **exited (1)** after ~6 s:
+  `Error when reading /var/lib/rabbitmq/.erlang.cookie: eacces`. In the volume the cookie is owned by **0:0** mode 0400; the server runs as rabbitmq (100:101).
+- **Mechanism:** image `rabbitmq:4-management-alpine` (4.4.1, created 2026-12-09) runs as root, chowns `/var/lib/rabbitmq`, then `su-exec rabbitmq`.
+  `rabbitmq-diagnostics` started via `exec` / healthcheck runs as **root**. If it runs before the server has created the cookie, the CLI creates it as root, and the server then can't read it.
+- **Isolated on Xb (throwaway containers, same image):**
+
+  | case | result |
+  |---|---|
+  | plain run; named vol; `--pids-limit 512`; `--memory 1g --cpus 1`; all combined | starts OK |
+  | `exec … rabbitmq-diagnostics ping` right after start (podman **and** docker) | **eacces, exits** |
+  | compose-equivalent healthcheck only (podman runs the 1st check at +0.1 s) | **eacces, exits** |
+  | exec 3 s after start | OK |
+  | exec as `--user rabbitmq` | OK |
+  | `--user rabbitmq` + named volume + healthcheck + immediate exec (podman); same on docker | **OK, ping OK** |
+
+- So under podman the compose healthcheck alone kills a fresh broker (F9's immediate ping does the same under either engine). `m0/rabbitmq/compose.yaml`
+  has the same healthcheck and m0 §3 the same immediate exec loop. **Inference only:** the architect's image/timing let the server win the race
+  (his broker volume would then keep a good cookie forever after).

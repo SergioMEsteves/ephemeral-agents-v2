@@ -47,12 +47,13 @@ services:
       interval: 15s
       retries: 12
     restart: unless-stopped
-    pids_limit: ${EA_PIDS_LIMIT:-512}
     deploy:
       resources:
         limits:
           memory: ${EA_MEM_RABBITMQ_LIMIT:-1g}
           cpus: "${EA_CPU_RABBITMQ_LIMIT:-1.0}"
+          # pids cap lives here, not as pids_limit: Compose rejects both together (F10, R19)
+          pids: ${EA_PIDS_LIMIT:-512}
   temporal:
     container_name: ea-${PROJECT_NAME}-temporal
     image: "${TEMPORAL_IMAGE:-temporalio/auto-setup:1.27.0}"
@@ -74,12 +75,12 @@ services:
       interval: 15s
       retries: 12
     restart: unless-stopped
-    pids_limit: ${EA_PIDS_LIMIT:-512}
     deploy:
       resources:
         limits:
           memory: ${EA_MEM_TEMPORAL_LIMIT:-1g}
           cpus: "${EA_CPU_TEMPORAL_LIMIT:-1.0}"
+          pids: ${EA_PIDS_LIMIT:-512}
   postgres:
     container_name: ea-${PROJECT_NAME}-temporal-pg
     image: "${POSTGRES_IMAGE:-postgres:16}"
@@ -97,12 +98,12 @@ services:
       interval: 10s
       retries: 12
     restart: unless-stopped
-    pids_limit: ${EA_PIDS_LIMIT:-512}
     deploy:
       resources:
         limits:
           memory: ${EA_MEM_POSTGRES_LIMIT:-1g}
           cpus: "${EA_CPU_POSTGRES_LIMIT:-1.0}"
+          pids: ${EA_PIDS_LIMIT:-512}
   topic-bridge:
     container_name: ea-${PROJECT_NAME}-topic-bridge
     image: "ea/topic-bridge:${IMAGE_TAG}"
@@ -116,12 +117,12 @@ services:
     # ADR-0005 D-healthchecks: no HTTP endpoint (pure AMQP consumer — same
     # documented gap as the m1-era compose); the ea-watchdog asserts bridge
     # liveness on the VM instead.
-    pids_limit: ${EA_PIDS_LIMIT:-512}
     deploy:
       resources:
         limits:
           memory: ${EA_MEM_BRIDGE_LIMIT:-256m}
           cpus: "${EA_CPU_BRIDGE_LIMIT:-0.5}"
+          pids: ${EA_PIDS_LIMIT:-512}
   lifecycle:
     container_name: ea-${PROJECT_NAME}-lifecycle
     image: "ea/lifecycle:${IMAGE_TAG}"
@@ -155,12 +156,12 @@ services:
     restart: unless-stopped
     # Executor-facing service: 2 CPU cores per the ADR's modest-cap rule —
     # the lifecycle API is on the hot path of every spawn/reap.
-    pids_limit: ${EA_PIDS_LIMIT:-512}
     deploy:
       resources:
         limits:
           memory: ${EA_MEM_LIFECYCLE_LIMIT:-512m}
           cpus: "${EA_CPU_EXEC_LIMIT:-2.0}"
+          pids: ${EA_PIDS_LIMIT:-512}
   worker:
     container_name: ea-${PROJECT_NAME}-worker
     image: "ea/worker:${IMAGE_TAG}"
@@ -177,12 +178,12 @@ services:
     # liveness on the VM instead.
     # Executor-facing service: 2 CPU cores per the ADR's modest-cap rule —
     # the worker drives every activity execution.
-    pids_limit: ${EA_PIDS_LIMIT:-512}
     deploy:
       resources:
         limits:
           memory: ${EA_MEM_WORKER_LIMIT:-512m}
           cpus: "${EA_CPU_EXEC_LIMIT:-2.0}"
+          pids: ${EA_PIDS_LIMIT:-512}
 volumes:
   rabbitmq-data: {}
   temporal-pg-data: {}
