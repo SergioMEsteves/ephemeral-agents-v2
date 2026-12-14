@@ -133,3 +133,27 @@ Everything not listed here is upstream as-is.
 - **Trade-off:** the image's root-only `chown` of `/var/lib/rabbitmq` is skipped. Not needed on a new named volume (the image dir is already 100:101).
 - **Verified:** throwaway test (podman + docker, named volume + health check + immediate ping) → server up, ping OK. Live run (`project-xb-f11.log`):
   broker stays up and healthy; §5 and §6 pass.
+
+## F12 — project/xb topic-bridge gets its environment (R21)
+
+- **Upstream code (b1a9d1e → 887bc28):** the `topic-bridge` service has no `environment:` block; the binary exits `RABBITMQ_URL is required`
+  (`services/topic-bridge/cmd/adapter/main.go:273-278`) in a restart loop, so `ea-tasks` has 0 consumers.
+- **Fix:** the six variables from the pre-V2 `m1/compose.yaml:9-19` (RABBITMQ_URL, TEMPORAL_ADDR, TEMPORAL_NAMESPACE, TASKS_EXCHANGE, TASKS_QUEUE,
+  DLQ_QUEUE), same values. RABBITMQ_URL uses `${RABBITMQ_PASS}` from the vault-derived `.env`, exactly like the worker's line in the same file.
+- **Verified (`project-xb-f13.log`):** bridge `connected; consuming ea-tasks (exchange agent.tasks, prefetch=1, manual ack), DLQ ea-tasks.dlq`;
+  re-run smoke `broker : ea-tasks declared (x-max-priority=3), consumers=1 : PASS`.
+
+## F13 — project/xb worker + lifecycle on `ea-net` (R22)
+
+- **Upstream code:** `worker` and `lifecycle` have no `networks:` key, so they land on the project default network. The `temporal`/`rabbitmq` aliases
+  live only on `ea-net`. The worker restart-loops on `lookup temporal`.
+- **Fix:** `networks: ea-net` with aliases `[lifecycle]` / `[worker]`, the same shape as the other four services. Sibling: pre-V2 `m2/compose.yaml`
+  put every service on `ea-net` (`networks: default: external, name: ea-net`).
+- **Verified (`project-xb-f13.log`):** worker `Started Worker Namespace default TaskQueue ea-tasks`, lifecycle healthy, `ea-tasks.response` 1 consumer,
+  0 restarts on all 6 containers.
+
+## F14 — project/xb temporal smoke uses the real container name (R24)
+
+- **Upstream code (`project/xb/install.sh:420/422`):** execs `ea-${PROJECT_NAME}-temporal-1`; compose pins `container_name: ea-${PROJECT_NAME}-temporal`.
+- **Fix:** drop the `-1` (both lines). Same commands, same fallback.
+- **Verified:** `podman exec ea-ditb-temporal temporal operator cluster health` → `SERVING`. Full run: see below.

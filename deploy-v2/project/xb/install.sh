@@ -417,9 +417,9 @@ smoke_queue() {
   echo "broker : ea-tasks declared (x-max-priority=3), consumers=$consumers : PASS"
 }
 smoke_temporal() {
-  ssh "$VM_XB" "$(xb_engine) exec ea-${PROJECT_NAME}-temporal-1 temporal operator cluster health 2>/dev/null" \
+  ssh "$VM_XB" "$(xb_engine) exec ea-${PROJECT_NAME}-temporal temporal operator cluster health 2>/dev/null" \
     | grep -Eq "SERVING|HEALTHY" \
-    || ssh "$VM_XB" "$(xb_engine) exec ea-${PROJECT_NAME}-temporal-1 bash -c '</dev/tcp/127.0.0.1/7233'" \
+    || ssh "$VM_XB" "$(xb_engine) exec ea-${PROJECT_NAME}-temporal bash -c '</dev/tcp/127.0.0.1/7233'" \
     || die "smoke: temporal not healthy on $VM_XB"
   echo "temporal : healthy : PASS"
 }

@@ -214,6 +214,19 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
   restart, deploy, and **no environment block**. The pre-V2 `m1/compose.yaml:9-19` sets RABBITMQ_URL, TEMPORAL_ADDR, TEMPORAL_NAMESPACE,
   TASKS_EXCHANGE, TASKS_QUEUE, DLQ_QUEUE.
 
+## R23 — project/xb broker smoke has no wait (same class as R17)
+
+- F13 run (`project-xb-f13.log`): `§6 stack up` at 18:15:26, smoke at 18:15:28 → `ea-tasks consumers=0`. The bridge logged
+  `connected; consuming ea-tasks` at 18:15:25 but the mgmt API hadn't reported the consumer yet. 30 s later: `ea-tasks` 1 consumer, `ea-tasks.response` 1,
+  all 6 containers up, 0 restarts. Immediate re-run: `broker : … consumers=1 : PASS`. Logged only, as R16/R17.
+
+## R24 — project/xb temporal smoke execs a compose-default container name that doesn't exist
+
+- Re-run (`project-xb-f13-rerun.log`): `Error: no container with name or ID "ea-ditb-temporal-1"` → `FAIL: smoke: temporal not healthy`.
+- `smoke_temporal` (`project/xb/install.sh:420/422`, since b1a9d1e) execs `ea-${PROJECT_NAME}-temporal-1`. But `project/xb/compose.yaml:57` sets
+  `container_name: ea-${PROJECT_NAME}-temporal`, so that name exists under neither engine. `-1` is the m0-era compose default (`ea-m0-temporal-temporal-1`, `m2/install.sh:232`).
+- Temporal itself is fine: `podman exec ea-ditb-temporal temporal operator cluster health` → `SERVING`.
+
 ## R22 — worker + lifecycle are not on `ea-net` in project/xb compose
 
 - `ea-ditb-worker` restart-loops: `temporal dial … lookup temporal … ` (DNS). Networks: worker and lifecycle are on `ea-ditb-xb_default` only;
