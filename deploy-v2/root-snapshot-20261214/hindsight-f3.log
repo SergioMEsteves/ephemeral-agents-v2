@@ -1,0 +1,255 @@
+mkdir: Not a directory
+==================================================================
+== component: hindsight
+==================================================================
+[hindsight 16:16:24] === shared/hindsight install start (check-only=0) ===
+[hindsight 16:16:24] prereqs
+[hindsight 16:16:25] OK   - prereqs
+[hindsight 16:16:25] deploying hindsight on poc@ditb-v2-hindsight-215 (final-era state)
+sha256:41a535f7f2cbf11bd2f6ce4c1c212814c6773f4bbb4d1a3e812ced88e04e3519
+Loaded image: ea/hindsight-api:1.0.0
+ hindsight-pg Pulling 
+ 46e4f78fd254 Pulling fs layer 
+ e91b6b814ba6 Pulling fs layer 
+ 37e4ae01513d Pulling fs layer 
+ 1be8baae3c53 Pulling fs layer 
+ 111f378001d9 Pulling fs layer 
+ c362828e9ca3 Pulling fs layer 
+ 9be9d0609035 Pulling fs layer 
+ 3b9319a24e33 Pulling fs layer 
+ 72bd85048465 Pulling fs layer 
+ cc2ed79b34db Pulling fs layer 
+ 91d82016f303 Pulling fs layer 
+ 34ff39ac908b Pulling fs layer 
+ cfa3776983f1 Pulling fs layer 
+ 3162183e0509 Pulling fs layer 
+ c362828e9ca3 Downloading [==================================================>]  1.312MB/1.312MB
+ 46e4f78fd254 Downloading [==================================================>]  1.258MB/1.258MB
+ 46e4f78fd254 Downloading [==================================================>]  1.258MB/1.258MB
+ e91b6b814ba6 Downloading [========================================>          ]  5.243MB/6.443MB
+ c362828e9ca3 Downloading [==================================================>]  1.312MB/1.312MB
+ 46e4f78fd254 Downloading [==================================================>]  1.258MB/1.258MB
+ e91b6b814ba6 Downloading [==================================================>]  6.443MB/6.443MB
+ 37e4ae01513d Downloading [=======================>                           ]  2.097MB/4.448MB
+ 1be8baae3c53 Downloading [==================================================>]  1.329kB/1.329kB
+ c362828e9ca3 Downloading [==================================================>]  1.312MB/1.312MB
+ c362828e9ca3 Downloading [==================================================>]  1.312MB/1.312MB
+ 46e4f78fd254 Downloading [==================================================>]  1.258MB/1.258MB
+ e91b6b814ba6 Downloading [==================================================>]  6.443MB/6.443MB
+ 37e4ae01513d Downloading [==================================================>]  4.448MB/4.448MB
+ 1be8baae3c53 Downloading [==================================================>]  1.329kB/1.329kB
+ 111f378001d9 Downloading [=========================>                         ]  4.194MB/8.204MB
+ 46e4f78fd254 Downloading [==================================================>]  1.258MB/1.258MB
+ e91b6b814ba6 Downloading [==================================================>]  6.443MB/6.443MB
+ 37e4ae01513d Downloading [==================================================>]  4.448MB/4.448MB
+ 9be9d0609035 Downloading [==================================================>]     116B/116B
+ 1be8baae3c53 Downloading [==================================================>]  1.329kB/1.329kB
+ 111f378001d9 Downloading [==================================================>]  8.204MB/8.204MB
+ c362828e9ca3 Downloading [==================================================>]  1.312MB/1.312MB
+ c362828e9ca3 Downloading [==================================================>]  1.312MB/1.312MB
+ cc2ed79b34db Downloading [==================================================>]  10.11kB/10.11kB
+ 46e4f78fd254 Downloading [==================================================>]  1.258MB/1.258MB
+ e91b6b814ba6 Downloading [==================================================>]  6.443MB/6.443MB
+ 37e4ae01513d Downloading [==================================================>]  4.448MB/4.448MB
+ 9be9d0609035 Downloading [==================================================>]     116B/116B
+ 1be8baae3c53 Downloading [==================================================>]  1.329kB/1.329kB
+ 111f378001d9 Downloading [==================================================>]  8.204MB/8.204MB
+ 9be9d0609035 Downloading [==================================================>]     116B/116B
+ 1be8baae3c53 Downloading [==================================================>]  1.329kB/1.329kB
+ 111f378001d9 Downloading [==================================================>]  8.204MB/8.204MB
+ c362828e9ca3 Downloading [==================================================>]  1.312MB/1.312MB
+ cc2ed79b34db Downloading [==================================================>]  10.11kB/10.11kB
+ 91d82016f303 Downloading [==================================================>]  6.101kB/6.101kB
+ 46e4f78fd254 Downloading [==================================================>]  1.258MB/1.258MB
+ e91b6b814ba6 Downloading [==================================================>]  6.443MB/6.443MB
+ 37e4ae01513d Downloading [==================================================>]  4.448MB/4.448MB
+ 3b9319a24e33 Downloading [>                                                  ]  2.097MB/119.1MB
+ 72bd85048465 Download complete 
+ cc2ed79b34db Downloading [==================================================>]  10.11kB/10.11kB
+ 91d82016f303 Downloading [==================================================>]  6.101kB/6.101kB
+ 46e4f78fd254 Downloading [==================================================>]  1.258MB/1.258MB
+ e91b6b814ba6 Downloading [==================================================>]  6.443MB/6.443MB
+ 37e4ae01513d Downloading [==================================================>]  4.448MB/4.448MB
+ 9be9d0609035 Downloading [==================================================>]     116B/116B
+ 1be8baae3c53 Downloading [==================================================>]  1.329kB/1.329kB
+ 111f378001d9 Downloading [==================================================>]  8.204MB/8.204MB
+ c362828e9ca3 Downloading [==================================================>]  1.312MB/1.312MB
+ 37e4ae01513d Downloading [==================================================>]  4.448MB/4.448MB
+ 9be9d0609035 Downloading [==================================================>]     116B/116B
+ cfa3776983f1 Downloading [==================================================>]     184B/184B
+ 1be8baae3c53 Downloading [==================================================>]  1.329kB/1.329kB
+ 111f378001d9 Downloading [==================================================>]  8.204MB/8.204MB
+ c362828e9ca3 Downloading [==================================================>]  1.312MB/1.312MB
+ 3b9319a24e33 Downloading [===>                                               ]  8.389MB/119.1MB
+ cc2ed79b34db Downloading [==================================================>]  10.11kB/10.11kB
+ 91d82016f303 Downloading [==================================================>]  6.101kB/6.101kB
+ e91b6b814ba6 Downloading [==================================================>]  6.443MB/6.443MB
+ 1be8baae3c53 Downloading [==================================================>]  1.329kB/1.329kB
+ 111f378001d9 Downloading [==================================================>]  8.204MB/8.204MB
+ c362828e9ca3 Download complete 
+ 3b9319a24e33 Downloading [=====>                                             ]  12.58MB/119.1MB
+ cc2ed79b34db Downloading [==================================================>]  10.11kB/10.11kB
+ 91d82016f303 Downloading [==================================================>]  6.101kB/6.101kB
+ 34ff39ac908b Downloading [==================================================>]     164B/164B
+ 46e4f78fd254 Download complete 
+ e91b6b814ba6 Downloading [==================================================>]  6.443MB/6.443MB
+ 37e4ae01513d Downloading [==================================================>]  4.448MB/4.448MB
+ 9be9d0609035 Downloading [==================================================>]     116B/116B
+ cfa3776983f1 Downloading [==================================================>]     184B/184B
+ 3162183e0509 Downloading [==================================================>]  149.2kB/149.2kB
+ cfa3776983f1 Downloading [==================================================>]     184B/184B
+ 3162183e0509 Downloading [==================================================>]  149.2kB/149.2kB
+ 1be8baae3c53 Download complete 
+ 3b9319a24e33 Downloading [=======>                                           ]  17.83MB/119.1MB
+ cc2ed79b34db Downloading [==================================================>]  10.11kB/10.11kB
+ 91d82016f303 Downloading [==================================================>]  6.101kB/6.101kB
+ 34ff39ac908b Downloading [==================================================>]     164B/164B
+ e91b6b814ba6 Download complete 
+ 37e4ae01513d Download complete 
+ 9be9d0609035 Downloading [==================================================>]     116B/116B
+ 1be8baae3c53 Extracting 1 s
+ cc2ed79b34db Download complete 
+ 34ff39ac908b Downloading [==================================================>]     164B/164B
+ 9be9d0609035 Download complete 
+ cfa3776983f1 Downloading [==================================================>]     184B/184B
+ 3162183e0509 Downloading [==================================================>]  149.2kB/149.2kB
+ 111f378001d9 Download complete 
+ 3b9319a24e33 Downloading [=========>                                         ]  23.07MB/119.1MB
+ 1be8baae3c53 Extracting 1 s
+ cfa3776983f1 Download complete 
+ 3162183e0509 Download complete 
+ 3b9319a24e33 Downloading [===========>                                       ]  28.31MB/119.1MB
+ 91d82016f303 Download complete 
+ 34ff39ac908b Downloading [==================================================>]     164B/164B
+ 1be8baae3c53 Extracting 1 s
+ 3b9319a24e33 Downloading [==============>                                    ]  33.55MB/119.1MB
+ 34ff39ac908b Download complete 
+ 1be8baae3c53 Extracting 1 s
+ 3b9319a24e33 Downloading [===============>                                   ]  37.75MB/119.1MB
+ 1be8baae3c53 Extracting 1 s
+ 3b9319a24e33 Downloading [==================>                                ]  42.99MB/119.1MB
+ 1be8baae3c53 Extracting 1 s
+ 3b9319a24e33 Downloading [====================>                              ]  48.23MB/119.1MB
+ 97c19db64b79 Downloading [==================================================>]  2.032kB/2.032kB
+ 1be8baae3c53 Pull complete 
+ 3b9319a24e33 Downloading [======================>                            ]  53.48MB/119.1MB
+ 97c19db64b79 Download complete 
+ 3b9319a24e33 Downloading [========================>                          ]  58.72MB/119.1MB
+ e91b6b814ba6 Extracting 1 s
+ 3b9319a24e33 Downloading [==========================>                        ]  62.91MB/119.1MB
+ e91b6b814ba6 Extracting 1 s
+ 3b9319a24e33 Downloading [============================>                      ]  68.16MB/119.1MB
+ 3b9319a24e33 Downloading [==============================>                    ]   73.4MB/119.1MB
+ 46e4f78fd254 Extracting 1 s
+ e91b6b814ba6 Pull complete 
+ 3b9319a24e33 Downloading [=================================>                 ]  78.64MB/119.1MB
+ 46e4f78fd254 Pull complete 
+ 3b9319a24e33 Downloading [===================================>               ]  83.89MB/119.1MB
+ 111f378001d9 Extracting 1 s
+ 3b9319a24e33 Downloading [====================================>              ]  88.08MB/119.1MB
+ 111f378001d9 Extracting 1 s
+ 3b9319a24e33 Downloading [======================================>            ]  92.27MB/119.1MB
+ 111f378001d9 Extracting 1 s
+ 3b9319a24e33 Downloading [========================================>          ]  96.47MB/119.1MB
+ 111f378001d9 Extracting 1 s
+ 3b9319a24e33 Downloading [===========================================>       ]  102.8MB/119.1MB
+ 111f378001d9 Extracting 1 s
+ 3b9319a24e33 Downloading [=============================================>     ]    108MB/119.1MB
+ 111f378001d9 Pull complete 
+ 3b9319a24e33 Downloading [===============================================>   ]  113.2MB/119.1MB
+ c362828e9ca3 Extracting 1 s
+ 3b9319a24e33 Downloading [==================================================>]  119.1MB/119.1MB
+ c362828e9ca3 Extracting 1 s
+ 3b9319a24e33 Downloading [==================================================>]  119.1MB/119.1MB
+ c362828e9ca3 Pull complete 
+ 3b9319a24e33 Downloading [==================================================>]  119.1MB/119.1MB
+ 3b9319a24e33 Downloading [==================================================>]  119.1MB/119.1MB
+ 3b9319a24e33 Download complete 
+ 9be9d0609035 Pull complete 
+ 72bd85048465 Pull complete 
+ 3b9319a24e33 Extracting 1 s
+ 3b9319a24e33 Extracting 1 s
+ 3b9319a24e33 Extracting 1 s
+ 3b9319a24e33 Extracting 1 s
+ 3b9319a24e33 Extracting 1 s
+ 3b9319a24e33 Extracting 1 s
+ 3b9319a24e33 Extracting 1 s
+ 3b9319a24e33 Extracting 1 s
+ 3b9319a24e33 Extracting 1 s
+ 3b9319a24e33 Extracting 1 s
+ 3b9319a24e33 Extracting 1 s
+ 3b9319a24e33 Extracting 2 s
+ 3b9319a24e33 Extracting 2 s
+ 3b9319a24e33 Extracting 2 s
+ 3b9319a24e33 Extracting 2 s
+ 3b9319a24e33 Extracting 2 s
+ 3b9319a24e33 Extracting 2 s
+ 3b9319a24e33 Extracting 2 s
+ 3b9319a24e33 Extracting 2 s
+ 3b9319a24e33 Extracting 2 s
+ 3b9319a24e33 Extracting 2 s
+ 3b9319a24e33 Extracting 3 s
+ 3b9319a24e33 Extracting 3 s
+ 3b9319a24e33 Extracting 3 s
+ 3b9319a24e33 Extracting 3 s
+ 3b9319a24e33 Extracting 3 s
+ 3b9319a24e33 Extracting 3 s
+ 3b9319a24e33 Extracting 3 s
+ 3b9319a24e33 Extracting 3 s
+ 3b9319a24e33 Extracting 3 s
+ 3b9319a24e33 Extracting 3 s
+ 3b9319a24e33 Extracting 4 s
+ 3b9319a24e33 Extracting 4 s
+ 3b9319a24e33 Extracting 4 s
+ 3b9319a24e33 Extracting 4 s
+ 3b9319a24e33 Extracting 4 s
+ 3b9319a24e33 Extracting 4 s
+ 3b9319a24e33 Extracting 4 s
+ 3b9319a24e33 Extracting 4 s
+ 3b9319a24e33 Extracting 4 s
+ 3b9319a24e33 Extracting 4 s
+ 3b9319a24e33 Extracting 5 s
+ 3b9319a24e33 Extracting 5 s
+ 3b9319a24e33 Pull complete 
+ cc2ed79b34db Extracting 1 s
+ cc2ed79b34db Pull complete 
+ 34ff39ac908b Pull complete 
+ 91d82016f303 Pull complete 
+ cfa3776983f1 Pull complete 
+ 3162183e0509 Extracting 1 s
+ 3162183e0509 Pull complete 
+ 37e4ae01513d Extracting 1 s
+ 37e4ae01513d Extracting 1 s
+ 37e4ae01513d Pull complete 
+ hindsight-pg Pulled 
+ Network ea-hindsight_default  Creating
+ Network ea-hindsight_default  Created
+ Volume ea-hindsight_ea-hindsight-pg-data  Creating
+ Volume ea-hindsight_ea-hindsight-pg-data  Created
+ Container ea-hindsight-pg  Creating
+ Container ea-hindsight-pg  Created
+ Container ea-hindsight-api  Creating
+ Container ea-hindsight-api  Created
+ Container ea-hindsight-pg  Starting
+ Container ea-hindsight-pg  Started
+ Container ea-hindsight-pg  Waiting
+ Container ea-hindsight-pg  Healthy
+ Container ea-hindsight-api  Starting
+ Container ea-hindsight-api  Started
+[hindsight 16:17:12] OK   - hindsight up: http://192.168.1.215:8081
+[hindsight 16:17:12] UFW not active on poc@ditb-v2-hindsight-215 — skipped (LAN-only policy unenforced; record in evidence)
+[hindsight 16:17:12] smoke suite -> /root/root/deploy-v2/shared/hindsight/evidence/
+S1 /healthz 200 : PASS
+[hindsight 16:17:12] OK   - S1 /healthz 200
+S2 scope write -> pointer recall -> read-back : PASS
+[hindsight 16:17:13] OK   - S2 scope write -> pointer recall -> read-back
+S3 pgvector store reachable (isolated instance ea-hindsight-pg) : PASS
+[hindsight 16:17:14] OK   - S3 pgvector store reachable (isolated instance ea-hindsight-pg)
+[hindsight 16:17:14] OK   - smoke suite PASS (/root/root/deploy-v2/shared/hindsight/evidence/smoke-20261214T161712Z.txt)
+[hindsight 16:17:14] === shared/hindsight install complete ===
+
+== deployment verdict ==
+  COMPONENT      RESULT
+  hindsight      PASS
+
+ESTATE SUMMARY: PASS

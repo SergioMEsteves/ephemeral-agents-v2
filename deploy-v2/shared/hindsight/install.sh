@@ -170,9 +170,9 @@ deploy() {
   fi
   # 1. build + ship the API image (registry-first ordering means the shared
   #    registry may not exist yet — docker save/load is the transport)
-  docker build -q "$REPO_ROOT/services/hindsight-api" -f "$REPO_ROOT/services/hindsight-api/Dockerfile" \
+  docker build -q "$REPO_ROOT/services/hindsight-api" -f "$REPO_ROOT/deploy-v2/m4/hindsight/Dockerfile.api" \
     -t "ea/hindsight-api:$IMAGE_TAG" 2>/dev/null \
-    || docker build "$REPO_ROOT/services/hindsight-api" -t "ea/hindsight-api:$IMAGE_TAG"
+    || docker build -f "$REPO_ROOT/deploy-v2/m4/hindsight/Dockerfile.api" "$REPO_ROOT/services/hindsight-api" -t "ea/hindsight-api:$IMAGE_TAG"
   docker save "ea/hindsight-api:$IMAGE_TAG" | ssh "$HINDSIGHT_VM" "docker load"
   # 2. stage: /opt/ea is root-owned — create with sudo, then hand to the ssh user
   remote "sudo mkdir -p /opt/ea/deploy-v2/shared/hindsight && sudo chown -R \"\$(id -un):\$(id -gn)\" /opt/ea/deploy-v2/shared"

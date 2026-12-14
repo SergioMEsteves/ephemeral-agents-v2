@@ -31,3 +31,14 @@ Everything not listed here is upstream as-is.
   `environment=prod` left as upstream (the project has both `prod` and `production`).
 - **Verified:** hindsight re-run passes `prereqs` (vault reads OK) and reaches the image build (R5).
   Log: `hindsight-f2.log`.
+
+## F3 — shared/hindsight builds with a Dockerfile that does not exist (R5)
+
+- **Upstream code (since b1a9d1e):** `deploy-v2/shared/hindsight/install.sh:173-175`
+  `docker build services/hindsight-api -f services/hindsight-api/Dockerfile` (fallback: no `-f` at all).
+- **Symptom:** `failed to read dockerfile: open Dockerfile: no such file or directory`.
+- **Mechanism:** the only hindsight Dockerfile in the repo is `deploy-v2/m4/hindsight/Dockerfile.api`.
+- **Reference:** sibling `deploy-v2/m4/install.sh:160` — `docker build -f "$M4/hindsight/Dockerfile.api" "$REPO_ROOT/services/hindsight-api"`.
+- **Fix:** point both build lines at `deploy-v2/m4/hindsight/Dockerfile.api` (context unchanged).
+- **Verified:** hindsight component PASS — image built + loaded, pg healthy, smoke S1 /healthz, S2 scope
+  write/recall/read-back, S3 pgvector all PASS. Log: `hindsight-f3.log`. (Script notes UFW inactive on the VM.)
