@@ -1,0 +1,133 @@
+mkdir: Not a directory
+==================================================================
+== component: project-xa
+==================================================================
+[xa 16:41:54] === project/xa install start (project=ditb check-only=0) ===
+[xa 16:41:55] OK   - assets + reachability
+[xa 16:41:55] §1 — build ea/gateway:1.0.0 + ea/manager:1.0.0 (Go, multi-stage)
+[xa 16:41:55] assumed — build gateway + manager images
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 671B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/debian:trixie-slim
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/golang:1.26
+#3 DONE 0.5s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [stage-1 1/3] FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#5 resolve docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 0.0s done
+#5 DONE 0.1s
+
+#6 [build 1/4] FROM docker.io/library/golang:1.26@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f
+#6 resolve docker.io/library/golang:1.26@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f 0.1s done
+#6 DONE 0.1s
+
+#7 [internal] load build context
+#7 transferring context: 86B done
+#7 DONE 0.0s
+
+#8 [build 4/4] RUN go build -o /out/svc "${MAIN:-.}"
+#8 CACHED
+
+#9 [stage-1 2/3] RUN apt-get update && apt-get -y upgrade && apt-get install -y ca-certificates git && rm -rf /var/lib/apt/lists/*
+#9 CACHED
+
+#10 [build 2/4] WORKDIR /src
+#10 CACHED
+
+#11 [build 3/4] COPY . .
+#11 CACHED
+
+#12 [stage-1 3/3] COPY --from=build /out/svc /usr/local/bin/svc
+#12 CACHED
+
+#13 exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:5929747113f37eb6bc43636bb5aa699f53f0188a40c3d9819e3442e673b3a845 done
+#13 exporting config sha256:29f59cf9cbc2664145c36b969ec70d352fc7caa882db4ba4ebdb3ca992bd0d83 done
+#13 exporting attestation manifest sha256:f1e24d5d6cd59068fc23c83e5157dfc425df34075885f8a4518918a7ef6fd82d 0.0s done
+#13 exporting manifest list sha256:f3b6988d1b960d497077be7e9bfbab00adbb6f3c8f7cd54852a650293f029452 0.0s done
+#13 naming to docker.io/ea/gateway:1.0.0
+#13 naming to docker.io/ea/gateway:1.0.0 done
+#13 unpacking to docker.io/ea/gateway:1.0.0 0.0s done
+#13 DONE 0.1s
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 671B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/debian:trixie-slim
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/golang:1.26
+#3 DONE 0.2s
+
+#4 [internal] load .dockerignore
+#4 transferring context:
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [stage-1 1/3] FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#5 resolve docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 0.0s done
+#5 DONE 0.0s
+
+#6 [build 1/4] FROM docker.io/library/golang:1.26@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f
+#6 resolve docker.io/library/golang:1.26@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f 0.0s done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 379B done
+#7 DONE 0.0s
+
+#8 [build 4/4] RUN go build -o /out/svc "${MAIN:-.}"
+#8 CACHED
+
+#9 [stage-1 2/3] RUN apt-get update && apt-get -y upgrade && apt-get install -y ca-certificates git && rm -rf /var/lib/apt/lists/*
+#9 CACHED
+
+#10 [build 2/4] WORKDIR /src
+#10 CACHED
+
+#11 [build 3/4] COPY . .
+#11 CACHED
+
+#12 [stage-1 3/3] COPY --from=build /out/svc /usr/local/bin/svc
+#12 CACHED
+
+#13 exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:3b2fe539772d12386a20dffda125a665f14c955a3d415d36fd8f74396d2bcee7 done
+#13 exporting config sha256:124443c5fe1178eb7fd88169eb10310d3089bc8799cb40e376d912028a1a16b6 done
+#13 exporting attestation manifest sha256:b42483e4b67033f4fa0174255b135a38d09559cb92eea541236bf4366337ed78 0.0s done
+#13 exporting manifest list sha256:4e365512d29b3848d5d71866b052a95af956743d5c56d8a94ac63187af27e6ee 0.0s done
+#13 naming to docker.io/ea/manager:1.0.0 done
+#13 unpacking to docker.io/ea/manager:1.0.0 done
+#13 DONE 0.1s
+Loaded image: ea/gateway:1.0.0
+Loaded image: ea/manager:1.0.0
+[xa 16:42:04] OK   - §1 images built + loaded on 192.168.1.217
+[xa 16:42:04] §2 — stage compose + profile + vault-derived .env on 192.168.1.217 (/opt/ea/deploy-v2/project/ditb/xa)
+[xa 16:42:05] catalog: SergioMEsteves/agent-roster@<default-branch>
+Cloning into '/opt/ea/cos/roster'...
+fatal: could not read Username for 'https://github.com': No such device or address
+[xa 16:42:05] WARN - roster checkout failed (CoS serves a stale roster until it succeeds)
+[xa 16:42:06] OK   - §2 staged (compose + profile + vault-derived .env, 0600)
+[xa 16:42:06] §3 — compose up (ea-ditb-xa) + firewall
+ cos Pulling 
+ cos Error pull access denied for ea/hermes-ephemeral, repository does not exist or may require 'docker login'
+Error response from daemon: pull access denied for ea/hermes-ephemeral, repository does not exist or may require 'docker login'
+
+== deployment verdict ==
+  COMPONENT      RESULT
+  project-xa     FAIL
+
+ESTATE SUMMARY: FAIL

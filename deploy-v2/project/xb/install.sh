@@ -123,7 +123,8 @@ vault_get() {
   [ -n "$token" ] || die "no Infisical service token (INFISICAL_TOKEN or INFISICAL_TOKEN_FILE)"
   cfg="$(printf 'header = "Authorization: Bearer %s"\n' "$token")"
   val="$(printf '%s' "$cfg" | curl -sf --max-time 15 -K - \
-    "$VAULT_URL/api/v3/secrets/raw/$key?workspaceId=$INFISICAL_PROJECT_ID&environment=$INFISICAL_ENVIRONMENT")" \
+    "$VAULT_URL/api/v3/secrets/raw/$key?workspaceId=$INFISICAL_PROJECT_ID&environment=$INFISICAL_ENVIRONMENT" \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin)["secret"]["secretValue"])')" \
     || die "vault read failed for '$key'"
   [ -n "$val" ] || die "vault returned an empty value for '$key' — mint it in the $PROJECT_NAME scope first"
   printf '%s' "$val"

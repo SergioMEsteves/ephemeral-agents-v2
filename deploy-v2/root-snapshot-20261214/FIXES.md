@@ -69,3 +69,16 @@ Everything not listed here is upstream as-is.
 - **Fix:** `trap "rm -f '$cacert'" EXIT`. The path is expanded when the trap is set (it is a fixed `/tmp/ea-registry-ca.<pid>.crt`, no quotes in it).
 - **Verified:** repro with the fixed form → rc 0, temp file removed. Registry component **PASS, rc 0**, S1-S4 PASS, no new
   `/tmp/ea-registry-ca.*` left. (The two leftovers in ea-ws are from earlier failing runs; removed.) Log: `registry-f5.log`.
+
+## F6 — project/xa + project/xb stage the whole vault JSON response as each secret value (R9)
+
+- **Upstream code (since b1a9d1e):** `vault_get` in `project/xa/install.sh:103-104` and `project/xb/install.sh:125-126`,
+  plus `vault_get_soft` in `project/xa/install.sh:118-119`, `printf` the raw body of `GET /api/v3/secrets/raw/<key>`.
+- **Symptom:** every staged value in the 0600 `.env` files was a ~600-char JSON object (checked by length/shape only).
+- **Mechanism:** Infisical's raw endpoint returns `{"secret":{…,"secretValue":"…"}}`. Nothing extracts the value.
+- **Reference:** the shared scripts' parser, `python3 -c 'import json,sys; print(json.load(sys.stdin)["secret"]["secretValue"])'`
+  (`shared/hindsight/install.sh:116`, `shared/registry/install.sh:108`).
+- **Fix:** pipe the curl output through that same parser in all three functions. The `|| die` and empty-value checks are unchanged
+  (pipefail makes a curl failure still die).
+- **Verified (xa):** staged `/opt/ea/deploy-v2/project/ditb/xa/.env` now has 22 keys, all plain values (none start with `{`;
+  e.g. RABBITMQ_PASS len 43, AGENT_LIST_READ_TOKEN len 93). xa then stops at R12 (unchanged). xb is verified when it runs. Log: `project-xa-f6.log`.
