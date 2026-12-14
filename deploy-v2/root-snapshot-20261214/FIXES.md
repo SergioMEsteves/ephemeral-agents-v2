@@ -166,7 +166,13 @@ Everything not listed here is upstream as-is.
 - **Verified:** project-xa PASS (`project-xa-f15-1.log`, first try); `docker exec ea-ditb-manager printenv AGENT_LIST_REPO` →
   `https://github.com/SergioMEsteves/agent-roster.git`; the e2e request is now accepted (`task_id=a57050af-…`, `project-xb-f15.log`).
   It then fails further on (R26).
-
+- **Revised (owner decision: use the architect's public `arvisdev/agent-roster`):** the `##*/` strip meant `ROSTER_REPO`'s owner was ignored and
+  `GITHUB_ORG` substituted, so `roster: arvisdev/agent-roster` would still clone `SergioMEsteves/agent-roster`. Both `:182` (upstream's roster clone)
+  and `:203` now use the full documented `owner/repo` form (`https://github.com/${ROSTER_REPO}.git`); `:203` reuses `$roster_url`, so the CoS
+  checkout and the manager can't diverge. Inputs set to `ROSTER_REPO=arvisdev/agent-roster`, no `ROSTER_REF` pin; operator removed the stale
+  `/opt/ea/cos/roster` on Xa (the clone is `test -d … ||`).
+  Verified (`project-xa-f15b.log`): PASS; manager `AGENT_LIST_REPO` and CoS roster origin both `https://github.com/arvisdev/agent-roster.git` @ f704e4b.
+  Full e2e green afterwards (`project-xb-alias230.log`, see R28).
 ## F16 — lifecycle passes executor env by name, not via `--env-file` (R26)
 
 - **Upstream code:** `b4e34b1` (12-12) moved executor env into a 0600 `--env-file` and rejects any value containing a newline

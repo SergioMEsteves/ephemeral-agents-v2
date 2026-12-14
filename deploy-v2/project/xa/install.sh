@@ -179,7 +179,7 @@ stage_assets() {
   # Private roster: authenticate with the vault read token, the same x-access-token
   # URL injection as m4/install.sh:282 and m3/hermes-ephemeral/entrypoint.sh:53.
   # Never printed; stderr redacted; origin reset to the token-free URL after clone.
-  local roster_url="https://github.com/${GITHUB_ORG:-arvisdev}/${ROSTER_REPO##*/}.git" rtok clone_url
+  local roster_url="https://github.com/${ROSTER_REPO}.git" rtok clone_url   # owner/repo as documented (F15, R25)
   rtok="$(vault_get_soft AGENT_LIST_READ_TOKEN || true)"
   clone_url="$roster_url"
   [ -z "$rtok" ] || clone_url="${roster_url/https:\/\//https:\/\/x-access-token:${rtok}@}"
@@ -200,7 +200,7 @@ stage_assets() {
     printf 'PORT_PIPELINE_GATEWAY=%s\nPORT_COS_BACKEND=%s\n' "$PORT_PIPELINE_GATEWAY" "$PORT_COS_BACKEND"
     # Broker host port on the (possibly shared) VM-Xb — per-Xa overridable.
     printf 'PORT_BROKER_AMQP=%s\nPORT_LLM_PROXY=%s\n' "${PORT_BROKER_AMQP:-5672}" "${PORT_LLM_PROXY:-9999}"
-    printf 'AGENT_LIST_REPO=https://github.com/%s/%s.git\n' "${GITHUB_ORG:-arvisdev}" "${ROSTER_REPO##*/}"   # repo name only, as roster_url above (F15, R25)
+    printf 'AGENT_LIST_REPO=%s\n' "$roster_url"   # same URL as the roster clone above (F15, R25)
     printf 'ROSTER_REF=%s\n' "${ROSTER_REF:-}"
     printf 'DEMO_REPO=%s\n' "${DEMO_REPO:?DEMO_REPO not set in hosts.env}"
     printf 'MODEL_DEFAULT=%s\n' "${MODEL_DEFAULT:?MODEL_DEFAULT not set in hosts.env}"
