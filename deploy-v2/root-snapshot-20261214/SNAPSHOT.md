@@ -167,3 +167,15 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
   40×3s → **then** `declare_topology`. project/xb kept the declare but lost the bring-up-and-wait before it.
 - **Likely why the architect didn't hit it:** a broker already running on his Xb from an earlier install would answer §5. Inference only.
 - Log: `project-xb-f8b.log`.
+
+## R19 — project/xb compose.yaml rejected by Docker Compose: `pids_limit` + `deploy.resources.limits` without `pids`
+
+- F9 run (`project-xb-f9.log`): `ea-net` created, then `compose up -d rabbitmq` →
+  `services.postgres: can't set distinct values on 'pids_limit' and 'deploy.resources.limits.pids': invalid compose project`.
+  `docker compose config` on Xb reports the same for `services.rabbitmq`. The whole file fails to load, so §6 would fail the same way (F9 itself not yet exercised).
+- **Upstream code (since 0d88266, ADR-0005 D-pair-crash-domain):** all 6 services in `project/xb/compose.yaml` have
+  `pids_limit: ${EA_PIDS_LIMIT:-512}` plus a `deploy.resources.limits` block with memory/cpus only. It's the only compose file in the repo with pids caps.
+- **Minimal repro (3 files, busybox):** `pids_limit` + `deploy.limits{memory}` → same error; `pids_limit` + `deploy.limits{memory,pids}` (equal) → OK;
+  `deploy.limits{memory,pids}` only → OK. Same results on **Compose 2.40.3** (Xb, Ubuntu `docker-compose-v2`, per m0 §1) and **5.8.0** (ea-ws).
+- `ENGINE=docker` here = the documented default (`INSTALL-INPUTS-CHECKLIST.md` F5, `inputs.yaml.example:185`).
+  **Inference only:** the architect's Xb likely used rootless podman (ADR-0004 "podman deployments stay"), whose compose path may not apply this check.
