@@ -148,4 +148,22 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
 | hindsight | PASS |
 | registry | PASS (first run; R16 on re-run) |
 | project-xa | PASS (re-run; R17 on first run; R12 hand-load) |
-| project-xb | pending |
+| project-xb | FAIL at §5 (R18) after F6 + F8 + App key placed |
+
+## project-xb: App key (operator input, no code change)
+
+- First F8 run stopped at the documented owner step `GitHub App key missing at /opt/ea/secrets/app-key.pem`
+  (`project/README.md:69`, `INSTALL-INPUTS-CHECKLIST.md` A3). Placed the estate's existing App key (App 5924110, ea-ws
+  `/root/secrets/ea-app.pem`) there, chmod 600 poc. Parses as an RSA private key. Log: `project-xb-f8.log`.
+
+## R18 — project/xb declares broker topology before the broker exists (fresh Xb)
+
+- **Order in `main()` (`project/xb/install.sh:465-478`):** … `install_egress_policy` → **`declare_topology` (§5)** → `bring_up` (§6, `compose up -d`,
+  which is the only thing that starts `rabbitmq`, `compose.yaml:27`).
+- On a fresh Xb (0 containers, no `ea-net`, no volumes) the §5 heredoc's first `curl -XPUT 127.0.0.1:15672/...` gets connection refused (rc 7).
+  `set -e` in the heredoc → non-zero → the script exits under `set -e` with **no `die` message**. The log just ends after `§4 … active`, then verdict FAIL.
+- Side effect: `/tmp/rmq-cfg` (0600, poc, holds the RabbitMQ user/pass) is left on Xb, because its `rm -f` is after the failing curl.
+- **Sibling reference:** `m0/install.sh:401-449` `deploy_rabbitmq` does `compose up -d` → polls `rabbitmq-diagnostics -q ping`
+  40×3s → **then** `declare_topology`. project/xb kept the declare but lost the bring-up-and-wait before it.
+- **Likely why the architect didn't hit it:** a broker already running on his Xb from an earlier install would answer §5. Inference only.
+- Log: `project-xb-f8b.log`.

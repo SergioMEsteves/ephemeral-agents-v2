@@ -94,3 +94,12 @@ Everything not listed here is upstream as-is.
   is missing, it behaves exactly as upstream (anonymous, WARN only).
 - **Verified:** clone OK, origin = `https://github.com/SergioMEsteves/agent-roster.git`, HEAD f704e4b. CoS self-report
   `agent_repo:true`. 0 unredacted token occurrences in the logs. Logs: `project-xa-f7.log`, `project-xa-f7-rerun.log`.
+
+## F8 — project/xb m3.env non-empty check uses `+` in a BRE (R10)
+
+- **Upstream code (since b1a9d1e):** `project/xb/install.sh:295` `grep -q '^$mk=..+'`. In POSIX basic regex `+` is a literal character,
+  so the check fails for every real value: `echo K=abc | grep -c '^K=..+'` → 0.
+- **Symptom (first snapshot):** `m3.env staged with empty/missing keys: GITHUB_APP_ID …` with all keys present.
+- **Fix:** `grep -Eq` (ERE). Same pattern, now meaning what the comment says. Checked: `K=abc` → 1, `K=a` → 0, `K=` → 0.
+- **Verified:** with F6 (plain values) + F8, project-xb §3 → `OK - §3 staged (compose + vault-derived .env + m3.env + App key present)`.
+  Log: `project-xb-f8b.log`.

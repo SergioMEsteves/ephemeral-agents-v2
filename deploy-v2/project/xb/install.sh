@@ -292,7 +292,7 @@ M3ENV
   # silent executor failure later; fail here instead
   local mk miss_keys=""
   for mk in GITHUB_APP_ID INSTALLATION_ID LLM_WIKI_REPO_URL ANTHROPIC_BASE_URL ANTHROPIC_API_KEY MODEL_DEFAULT; do
-    ssh "$VM_XB" "grep -q '^$mk=..+' $SECRETS_DIR/m3.env" || miss_keys="$miss_keys $mk"
+    ssh "$VM_XB" "grep -Eq '^$mk=..+' $SECRETS_DIR/m3.env" || miss_keys="$miss_keys $mk"   # -E: '+' is literal in BRE
   done
   [ -z "$miss_keys" ] || die "m3.env staged with empty/missing keys:$miss_keys (check the vault scope)"
   # LLM_WIKI_READ_TOKEN may legitimately be empty (clone degrades gracefully)
