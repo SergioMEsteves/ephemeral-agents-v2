@@ -227,6 +227,15 @@ Result: push OK. Registry re-run (unmodified script) now fails one step later �
   `container_name: ea-${PROJECT_NAME}-temporal`, so that name exists under neither engine. `-1` is the m0-era compose default (`ea-m0-temporal-temporal-1`, `m2/install.sh:232`).
 - Temporal itself is fine: `podman exec ea-ditb-temporal temporal operator cluster health` → `SERVING`.
 
+## R25 — project/xa stages AGENT_LIST_REPO with the org twice
+
+- F14 run (`project-xb-f14.log`): broker PASS, temporal PASS, then e2e via the Xa gateway →
+  `git clone of the agent catalog failed: … repository 'https://github.com/SergioMEsteves/SergioMEsteves/agent-roster/' not found` (manager, `services/manager/main.go:260`).
+- `project/xa/install.sh:203` (b1a9d1e): `printf 'AGENT_LIST_REPO=https://github.com/%s/%s.git' "$GITHUB_ORG" "${ROSTER_REPO:-arvisdev/agent-roster}"`.
+  ROSTER_REPO is `owner/repo` (`inputs.yaml.example:117` `roster: example-corp/agent-roster`, rendered by `render-inputs.py:257/310`), so the org is prefixed twice.
+  Upstream's own default (`arvisdev` + `arvisdev/agent-roster`) gives the same double path.
+- The roster clone 21 lines up in the same function (`:182`) strips it correctly: `${ROSTER_REPO##*/}`. That's why Xa's own roster checkout worked (F7) and only the manager fails.
+
 ## R22 — worker + lifecycle are not on `ea-net` in project/xb compose
 
 - `ea-ditb-worker` restart-loops: `temporal dial … lookup temporal … ` (DNS). Networks: worker and lifecycle are on `ea-ditb-xb_default` only;
