@@ -1,0 +1,48 @@
+mkdir: Not a directory
+==================================================================
+== component: registry
+==================================================================
+[registry 16:26:27] === shared/registry install start (check-only=0 no-gc=0) ===
+[registry 16:26:27] prereqs
+[registry 16:26:28] OK   - prereqs
+[registry 16:26:28] OK   - TLS material: read from Infisical
+[registry 16:26:28] deploying registry on poc@ditb-v2-registry-216 (TLS + bcrypt auth, delete enabled, GC keep-last-3)
+ Container ea-registry  Running
+[registry 16:26:31] OK   - registry up: https://192.168.1.216:5000
+[registry 16:26:32] running one retention/GC pass now (--no-gc skips)
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; print(*json.load(sys.stdin).get("repositories",[]),sep="\n")
+                            ~~~~~~~~~^^^^^^^^^^^
+  File "/usr/lib/python3.14/json/__init__.py", line 298, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
+  File "/usr/lib/python3.14/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib/python3.14/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+registry GC done Mon Dec 14 16:26:32 UTC 2026
+[registry 16:26:32] OK   - retention/GC staged (keep-last-3, weekly cron)
+[registry 16:26:33] UFW not active on poc@ditb-v2-registry-216 — skipped (LAN-only policy unenforced; record in evidence)
+[registry 16:26:33] OK   - workstation CA trust installed: /etc/docker/certs.d/192.168.1.216:5000/ca.crt
+[registry 16:26:33] WARN - docker daemon may need a restart to pick up the CA (systemd: sudo systemctl restart docker)
+[registry 16:26:33] smoke suite -> /root/root/deploy-v2/shared/registry/evidence/
+S1 TLS login 200 : PASS
+[registry 16:26:33] OK   - S1 TLS login 200
+S2 auth-negative 401 : PASS
+[registry 16:26:33] OK   - S2 auth-negative 401
+S3 push/pull/delete round-trip (pull by digest) : FAIL
+[registry 16:26:34] FAIL: smoke: S3 push/pull/delete round-trip (pull by digest)
+
+== deployment verdict ==
+  COMPONENT      RESULT
+  registry       FAIL
+
+ESTATE SUMMARY: FAIL

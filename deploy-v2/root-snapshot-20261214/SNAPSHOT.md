@@ -75,3 +75,30 @@ workstation's `/etc/docker/certs.d/<host:port>/` and warns the daemon may need a
 pushes is Docker Desktop's VM, which does not trust the estate CA. Probe: manual `docker push 192.168.1.216:5000/probe:1`
 from ea-ws → same x509 error. Also noted: the smoke never runs `docker login`, and ea-ws has no
 `auths` entry for the registry → after trust is fixed, S3 may hit 401 next (runbook S1 lists `docker login` as an operator step).
+
+## R13 resolved by environment config only (no code change)
+
+1. **CA trust:** the CA (sha256 `bf78bdc24b0e`, same as `/root/ea-ca/ca.crt`) was already at
+   `%USERPROFILE%\.docker\certs.d\192.168.1.216:5000\ca.crt`. Per Docker Desktop docs (Windows FAQ,
+   "How do I add client certificates?"), that folder is copied into the Desktop VM's `/etc/docker/certs.d`
+   **at start**, so a restart is required. This is the Desktop equivalent of the script's own hint
+   (`install.sh:305` "docker daemon may need a restart to pick up the CA"). `docker desktop restart` (owner approved).
+2. **docker login:** the runbook's S1 row (`RUNBOOK-V2-BUILD.md:72`, "`docker login` from every consumer")
+   and upstream's own S1 gate evidence (`m0/evidence/s1-registry-gate.txt`, "docker login succeeded") make it an
+   operator step; the script never logs in. Done once in ea-ws with the vault's `REGISTRY_USER`/`REGISTRY_PASS`
+   (`--password-stdin`, no value printed).
+
+Result: push OK. Registry re-run (unmodified script) now fails one step later → R14.
+
+## R14 — registry smoke S3 "pull by digest": wrong digest picked on a containerd image store
+
+- **Fails at:** `shared/registry/install.sh:335-337`. `digest = RepoDigests[0]` after the push, then `docker pull <repo>@digest`.
+- **Observed:** `RepoDigests` = `sha256:a46257e0…` for all three names (busybox, probe, ea/smoke). That is busybox's
+  **multi-arch index** digest from Docker Hub. The push printed `a46257e0… -> f97baa53…`: only the linux/amd64 manifest
+  was pushed. `pull @a46257e0…` → `not found`; `pull @f97baa53…` → OK; the registry's `Docker-Content-Digest` for the tag = `f97baa53…`.
+- **Why environment-sensitive:** the workstation daemon (Docker Desktop 29.9.3) uses the containerd image store
+  (`DriverStatus driver-type io.containerd.snapshotter.v1`), as do the estate VMs (29.7.2). On the classic
+  overlay2 store, RepoDigests after a push holds the pushed manifest digest and the same line works. Upstream has
+  no committed registry smoke evidence (only `evidence/README.md`), so the architect's engine can't be confirmed from the repo.
+- **Cleanup:** probe manifests (`probe:1`, `ea/smoke:probe`) deleted from the registry (202). Local tags removed.
+- Log: `registry-r13.log`.
