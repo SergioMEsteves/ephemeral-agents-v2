@@ -242,3 +242,36 @@ Everything not listed here is upstream as-is.
 - **Verified:** project-xa PASS (`f20/project-xa-1.log`); after a CoS restart (R34): prompt block present, `kanban` enabled. Same question
   to the CoS before/after: before → "Roster: NOT found … can't name two legal agent_refs"; after → "Gateway: reachable (healthz → 200).
   Roster: readable … ephemeral-org/eph-backend-engineer and ephemeral-org/eph-behavioral-specification-specialist … No submission made."
+
+---
+
+# Completions (upstream step left as a placeholder — filled, not fixed)
+
+## C1 — hermes-ephemeral entrypoint step 4/5: actually run the Hermes agent (R35)
+
+- **Upstream state:** `m3/hermes-ephemeral/entrypoint.sh:121-123` (0de5c97, 12-03) reads "4/5. launch the Hermes agent runtime with
+  persona + spec; write the task report (the real runtime launch is the owner's Hermes packaging …)" but contains no launch. The image
+  installs Hermes (`Dockerfile`, `HERMES_INSTALLER_URL`, `/root/.local/bin/hermes`) and the lifecycle already passes the model env at
+  spawn (`services/lifecycle/internal/service/service.go:370-396`: `ANTHROPIC_BASE_URL`, `ANTHROPIC_API_KEY`, `MODEL`/`MODEL_DEFAULT`,
+  `MAX_TURNS`, `TASK_PROMPT` = spec + brief, `TTL`). Every task therefore reported `success` with only the self-report. The 4 CoS packages
+  (`8e03b86e`, `18774d80`, `099dd387`, `423aac51`) produced no deliverable, and the xb e2e brief (`acceptance.txt`) never executed.
+  The sibling `m3/claude-coder/entrypoint.sh:47` does launch its agent (`claude -p`), which is why coder evidence shows real commits (m3b).
+- **Completion (entrypoint only; no service, compose, image, or env change):**
+  - Model wiring: Hermes `custom` provider on `$ANTHROPIC_BASE_URL`, `api_mode anthropic_messages`, key from `ANTHROPIC_API_KEY` staged into
+    `$HERMES_HOME/.env`, model `MODEL` → `MODEL_DEFAULT`. Copied from `version 2/cos-profile/cos-entrypoint.sh` `set_model`/`stage_key`
+    (F17); `m3.env.example:6-7` declares the router as Anthropic-compatible.
+  - Persona: `persona.md` + `skill-and-tools.md` + `behavioral-spec.md` concatenated into `/work/task/AGENTS.md` (the working-dir context
+    file Hermes loads). Also includes the llm-wiki path, and the hydrated memory under an UNTRUSTED-data heading (H2 rule, same as the log wrapper).
+  - Run: `hermes chat -Q --yolo -t file,terminal [--max-turns $MAX_TURNS] -q "$TASK_PROMPT"`, bounded by `timeout TTL-60s` so it ends before the reaper.
+  - Output: the agent writes `/work/out/deliverable.md`. The entrypoint prints the final response and the deliverable between markers on stdout,
+    because Reap keeps only the container log (`/var/ea/tasks/<id>.log`) and deletes the work dir (`service.go` Reap). The report contract is unchanged.
+  - Failure: if the model can't be reached, the run exits non-zero or times out, or no deliverable is written, the entrypoint calls `fail agent_run_failed …`
+    (exit 2). The lifecycle maps that to `failed` (`activity.go:111-114`), so a silent `success` is no longer possible.
+  - M4 write-on-end: `summary` = the agent's final response (first 160 chars) instead of the behavioral spec header.
+- **Probe that shaped it:** in the image with the m3.env values, `hermes chat -Q -q …` → PONG. `--source executor` → `invalid_params`
+  (Hermes v0.23.5), so it is not used.
+- **Not done (left to the architect):** where deliverables should live long-term (the log is the only surviving artifact today; the report
+  contract's `branch`/`commit_sha` applies to coder). The executor still runs as root (Hermes' security audit warns; same as upstream's image).
+- **Verified:** contract-tests 20/20 (`spawn-env` guard included); `deploy.sh --only project-xb` PASS (`c1/project-xb-1.log`); e2e
+  `6540ed77-…` `success` and the task log now carries the agent's run: `acceptance.txt` created with `ok`, plus a deliverable report
+  (`c1/e2e-6540ed77.log`).

@@ -357,6 +357,15 @@ Total 239 s on an already-built estate (images cached), so this is a re-run time
 - `m3/hermes-ephemeral/entrypoint.sh:121-123` (0de5c97, 12-03): "the real runtime launch is the owner's Hermes packaging"; the script writes
   `report.json status=success` after hydration. The e2e task brief (create `acceptance.txt`) is therefore not executed; the demo repo is unchanged
   (`ephemeral-v2-demo` HEAD still `a0c074c`). This is upstream's documented state; recorded so the e2e PASS isn't over-read.
+- **Superseded by C1 (R35):** the step is now completed in the entrypoint (see FIXES.md C1); hermes tasks run the agent and fail honestly.
+
+## R35 — CoS packages "succeed" with no deliverable: the hermes executor never ran an agent
+
+- 4 CoS submissions (`8e03b86e`, `18774d80`, `099dd387`, `423aac51`) returned `success`; their logs held only the self-report + memory dump.
+  Cause: the placeholder above. Upstream deploy folder (`arvisdev/ephemeral-agent-org` @887bc28, `deploy-v2` tree sha1 `05a89df…`) is
+  byte-identical to ours, and the only agent launch is coder's `claude -p`. Coder is deploy-wide (`EA_EXECUTOR_DEFAULT`, xb `compose.yaml:137`),
+  and the manager rejects persona-hydrated agents for coder (`message.go:182`), so switching executors is not a route.
+- **Resolved by C1** (completion of step 4/5). Those 4 tasks must be resubmitted to get output.
 
 ## R22 — worker + lifecycle are not on `ea-net` in project/xb compose
 
