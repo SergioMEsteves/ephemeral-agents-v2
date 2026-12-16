@@ -334,6 +334,9 @@ func m3FromEnv() map[string]string {
 		"GITHUB_APP_ID", "INSTALLATION_ID", "EA_IMAGE_HERMES", "EA_IMAGE_CODER",
 		"MODEL_DEFAULT", // coder model id (z-ai/glm-5.3-flash) — was missing → empty --model at spawn
 		"EA_GITHUB_URL_PREFIX", // REPO_URL org prefix (repo_target is repos/<repo>, org-relative)
+		// O1: hermes deliverables are pushed to a git repo the CoS can read
+		// (owner-directed: ADO pccarx/ditb-test/ea-demo-repo); write token only here.
+		"DELIVERABLE_REPO_URL", "DELIVERABLE_WRITE_TOKEN",
 	}
 	out := map[string]string{}
 	for _, k := range keys {
@@ -389,6 +392,12 @@ func (s *Service) spawnEnv(cfg taskconfig.TaskConfig, exec string) ([]string, er
 	switch exec {
 	case "hermes":
 		env = append(env, "GITHUB_READ_TOKEN="+s.m3Env["GITHUB_READ_TOKEN"])
+		// O1: deliverable push target (hermes only; unset = log-only, upstream behaviour)
+		for _, k := range []string{"DELIVERABLE_REPO_URL", "DELIVERABLE_WRITE_TOKEN"} {
+			if v := s.m3Env[k]; v != "" {
+				env = append(env, k+"="+v)
+			}
+		}
 		for k, v := range passThrough {
 			if v != "" {
 				env = append(env, k+"="+v)

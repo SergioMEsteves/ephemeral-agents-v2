@@ -174,3 +174,24 @@ func TestToolchainGateRidesTaskConfigJSON(t *testing.T) {
 		t.Fatalf("absent gate produced %q (err %v)", v, err)
 	}
 }
+
+// TestDeliverableEnvHermesOnly (O1): the deliverable write token reaches the
+// hermes executor only; the coder executor never sees it.
+func TestDeliverableEnvHermesOnly(t *testing.T) {
+	s := testService(t)
+	s.m3Env["DELIVERABLE_REPO_URL"] = "https://dev.azure.com/o/p/_git/r"
+	s.m3Env["DELIVERABLE_WRITE_TOKEN"] = "w"
+	cfg := taskconfig.TaskConfig{TaskID: taskIDValid, AgentRef: "repos/catalog#agents/x",
+		BehavioralSpec: "brief", RepoTarget: "repos/proj", Requester: "m"}
+	for _, ex := range []string{"hermes", "coder"} {
+		env, err := s.spawnEnv(cfg, ex)
+		if err != nil {
+			t.Fatalf("%s: spawnEnv: %v", ex, err)
+		}
+		_, hasTok := findEnv(env, "DELIVERABLE_WRITE_TOKEN")
+		_, hasURL := findEnv(env, "DELIVERABLE_REPO_URL")
+		if want := ex == "hermes"; hasTok != want || hasURL != want {
+			t.Fatalf("%s: DELIVERABLE_* present=%v/%v, want %v", ex, hasTok, hasURL, want)
+		}
+	}
+}
