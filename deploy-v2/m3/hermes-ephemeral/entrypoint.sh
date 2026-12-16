@@ -27,6 +27,8 @@ LLM_WIKI_REPO_URL="${LLM_WIKI_REPO_URL:-https://github.com/<organization>/llm-wi
 LLM_WIKI_READ_TOKEN="${LLM_WIKI_READ_TOKEN:-}"
 TTL_S="${TTL_S:-900}"
 TASK_PROMPT="${TASK_PROMPT:-}"   # lifecycle may omit it (spec-composed work packages); set -u guard
+DELIVERABLE_REPO_URL="${DELIVERABLE_REPO_URL:-}"       # O1: push target (unset = log-only)
+DELIVERABLE_WRITE_TOKEN="${DELIVERABLE_WRITE_TOKEN:-}"
 
 START_MS="$(date +%s%3N)"   # container start (B1 boot-time origin)
 mkdir -p /work
@@ -185,6 +187,39 @@ if [ "$agent_rc" -ne 0 ] || grep -q "couldn't start the model connection" /work/
 fi
 [ -s /work/out/deliverable.md ] || fail "agent_run_failed" "agent finished without writing /work/out/deliverable.md"
 
+# O1 (owner-directed): publish the deliverable where the CoS can read it --
+# branch task/<task_id> in DELIVERABLE_REPO_URL (ADO pccarx/ditb-test/ea-demo-repo),
+# files under deliverables/<task_id>/. The branch name is the report-contract
+# artifact shape (m5/report-contract.md: artifact.branch = task/<task_id>);
+# the push pattern is the sibling claude-coder's (commit, then push task/<id>).
+# The token is only ever in the URL; logs redact it. A failed push fails the task.
+deliv_ref="log-only"
+if [ -n "$DELIVERABLE_REPO_URL" ] && [ -n "$DELIVERABLE_WRITE_TOKEN" ]; then
+  DURL="${DELIVERABLE_REPO_URL/https:\/\//https:\/\/ea:$DELIVERABLE_WRITE_TOKEN@}"
+  unset DELIVERABLE_WRITE_TOKEN
+  redact() { sed -E 's#//[^/@]*@#//<redacted>@#g'; }
+  git clone --depth 1 "$DURL" /work/deliv 2>&1 | redact >&2 \
+    && [ -d /work/deliv/.git ] || fail "deliverable_push_failed" "clone of $DELIVERABLE_REPO_URL failed"
+  cd /work/deliv
+  git checkout -q -b "task/$TASK_ID"
+  mkdir -p "deliverables/$TASK_ID"
+  cp -r /work/out/. "deliverables/$TASK_ID/"
+  rm -f "deliverables/$TASK_ID/agent.err"
+  printf '# %s\n\n- task_id: %s\n- agent: %s\n- created: %s\n\n## Brief\n\n%s\n' \
+    "$folder" "$TASK_ID" "$AGENT_REF" "$(date -u +%FT%TZ)" "$TASK_PROMPT" > "deliverables/$TASK_ID/TASK.md"
+  git add "deliverables/$TASK_ID"
+  git -c user.name="ea-executor" -c user.email="ea-executor@noreply.local" \
+    commit -q -m "deliverable: $folder task $TASK_ID" \
+    || fail "deliverable_push_failed" "nothing to commit"
+  git push -q origin "task/$TASK_ID" 2>&1 | redact >&2
+  [ "${PIPESTATUS[0]}" -eq 0 ] || fail "deliverable_push_failed" "push of task/$TASK_ID to $DELIVERABLE_REPO_URL failed"
+  deliv_sha="$(git rev-parse HEAD)"
+  deliv_ref="$DELIVERABLE_REPO_URL?version=GBtask/$TASK_ID ($deliv_sha)"
+  git remote set-url origin "$DELIVERABLE_REPO_URL"
+  cd /work
+  echo "===== DELIVERABLE PUSHED: branch task/$TASK_ID commit $deliv_sha in $DELIVERABLE_REPO_URL ====="
+fi
+
 # M4 write-on-end: store this task's learning as a cross-task memory entry.
 # body.summary is what gets embedded (API contract); failure-tolerant.
 if [ -n "$HINDSIGHT_URL" ] && [ "$hindsight_ok" = "true" ]; then
@@ -217,6 +252,6 @@ if [ -n "$memory_block" ]; then
 fi
 
 cat > /work/report.json <<EOF
-{"task_id":"$TASK_ID","status":"success","artifact":"task report","spec":"$REPO_FOLDER/behavioral-spec.md"}
+{"task_id":"$TASK_ID","status":"success","artifact":"$deliv_ref","spec":"$REPO_FOLDER/behavioral-spec.md"}
 EOF
 exit 0
