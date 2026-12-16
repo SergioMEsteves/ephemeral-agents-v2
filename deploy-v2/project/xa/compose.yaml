@@ -78,6 +78,7 @@ services:
       HERMES_DASHBOARD_SESSION_TOKEN: "${COS_SESSION_TOKEN}"   # same value — the bundled session-token provider's public-bind key
       GATEWAY_API_TOKEN: "${COS_API_TOKEN:?vault-read COS_API_TOKEN}"
       GATEWAY_URL: "http://gateway:8080"
+      DELIVERABLE_REPO_URL: "${DELIVERABLE_REPO_URL:-}"   # O1: where executor deliverables land (read via git-credentials)
       HINDSIGHT_URL: "http://${IP_HINDSIGHT}:${PORT_HINDSIGHT:-8081}"   # shared hindsight VM port (F18, R30)
       HINDSIGHT_WRITE_TOKEN: "${HINDSIGHT_WRITE_TOKEN:?vault-read HINDSIGHT_WRITE_TOKEN}"
       # D12: profile home (board/sessions/skills) on the bind mount, not the

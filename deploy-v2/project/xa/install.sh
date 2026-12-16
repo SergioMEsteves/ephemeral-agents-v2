@@ -225,6 +225,17 @@ stage_assets() {
   ssh "$VM_XA" "cd $STAGE_DIR && umask 077 && \
     if [ -f .env ]; then awk -F= '!seen[\$1]++' .env.staged .env > .env.merged; else cp .env.staged .env.merged; fi && \
     chmod 600 .env.merged && mv .env.merged .env && rm -f .env.staged"
+  # O1: CoS READ credential for the deliverables repo (ADO). compose mounts
+  # /opt/ea/cos/profile/git-credentials -> /root/.git-credentials:ro and
+  # cos-entrypoint.sh enables credential.helper store, but no project/xa step
+  # wrote the file (docker then creates an empty dir at the bind source).
+  # Same file shape as m1-cos/stage-repo-read-token.sh; read-only PAT only.
+  local rdtok; rdtok="$(vault_get ADO_READ_TOKEN)"
+  printf 'https://ea:%s@dev.azure.com\n' "$rdtok" | ssh "$VM_XA" "sudo bash -c 'f=/opt/ea/cos/profile/git-credentials; \
+    [ -d \$f ] && rmdir \$f; umask 077; cat > \$f && chmod 600 \$f'" \
+    || die "staging CoS git-credentials (ADO read) failed"
+  printf 'DELIVERABLE_REPO_URL=%s\n' "$(vault_get DELIVERABLE_REPO_URL)" | ssh "$VM_XA" "cd $STAGE_DIR && umask 077 && \
+    grep -v '^DELIVERABLE_REPO_URL=' .env > .env.n; cat >> .env.n && mv .env.n .env"
   ok "§2 staged (compose + profile + vault-derived .env, 0600)"
 }
 
