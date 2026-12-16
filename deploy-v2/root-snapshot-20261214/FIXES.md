@@ -275,3 +275,45 @@ Everything not listed here is upstream as-is.
 - **Verified:** contract-tests 20/20 (`spawn-env` guard included); `deploy.sh --only project-xb` PASS (`c1/project-xb-1.log`); e2e
   `6540ed77-…` `success` and the task log now carries the agent's run: `acceptance.txt` created with `ok`, plus a deliverable report
   (`c1/e2e-6540ed77.log`).
+
+---
+
+# Owner-directed changes (not upstream fixes)
+
+## O1 — Deliverables land in Azure DevOps where the CoS can read them
+
+- **Owner direction (2026-12-16):** "Let's have deliverables live inside ADO (ditb-test project, ea-demo repo). CoS was unable to
+  effectively use his agent outputs because they are outside of his access." Also: "ephemeral gets a write token CoS only read."
+- **Why it's needed:** after C1 the only copy of a deliverable is `/var/ea/tasks/<id>.log` on Xb. The CoS (Xa) has no access to it.
+- **Pre-existing, reused:**
+  - Earlier estate deviation D-35 (`7301947`): org `pccarx`, project `ditb-test`.
+  - Infisical `ea-ditb` already holds `ADO_READ_TOKEN` (Code: Read) and `ADO_WRITE_TOKEN` (Code: Read & write).
+  - The repo is **`ea-demo-repo`**; `ea-demo` returns 404 in ADO.
+  - One new vault key, non-secret: `DELIVERABLE_REPO_URL=https://dev.azure.com/pccarx/ditb-test/_git/ea-demo-repo`.
+- **Changes** (four commits):
+  1. `928c5e3` lifecycle: `DELIVERABLE_REPO_URL`/`DELIVERABLE_WRITE_TOKEN` are added to `m3FromEnv` and passed in `spawnEnv` **for hermes only**.
+     If unset, behaviour is upstream's (log-only). Covered by `TestDeliverableEnvHermesOnly`, which asserts coder never gets them.
+  2. `dff042b` project/xb: `m3.env` gets `DELIVERABLE_REPO_URL` and `DELIVERABLE_WRITE_TOKEN` (= vault `ADO_WRITE_TOKEN`), and both join the existing non-empty check.
+  3. `c4d4425` executor:
+     - After C1's deliverable check, it clones the repo, creates branch `task/<task_id>`, commits `deliverables/<task_id>/`
+       (`deliverable.md`, `final.txt`, `TASK.md` with brief/agent/time; `agent.err` excluded) and pushes.
+     - The token lives only in the URL and git output is redacted. A failed clone or push → `fail deliverable_push_failed` → task `failed`.
+     - `report.json` `artifact` now names the branch and commit.
+     - Branch shape follows `m5/report-contract.md` (`artifact.branch = task/<task_id>`); the push pattern follows sibling `claude-coder/entrypoint.sh`.
+  4. `9f0de23` project/xa + CoS:
+     - Writes `/opt/ea/cos/profile/git-credentials` with the **read** PAT. The compose already mounts it at `/root/.git-credentials:ro` and
+       `cos-entrypoint.sh:18` enables `credential.helper store`, but no project/xa step wrote the file, so docker had created an empty
+       directory there. Same file shape as `m1-cos/stage-repo-read-token.sh`.
+     - Adds `DELIVERABLE_REPO_URL` to the CoS env, and a "Deliverables" bullet to the CoS prompt's "Where things are" block (F20).
+- **Not changed:** the manager/gateway report still says `artifact=/var/ea/tasks/<id>.log`. The lifecycle builds that pointer
+  (`activity.go:75`) and doesn't read the executor's `report.json`. The CoS finds the deliverable from the task_id (`task/<task_id>`).
+  Making the report carry the branch would be a lifecycle/manager change; left for the architect.
+- **Verified:**
+  - `go test ./internal/service/` ok; contract-tests 20/20.
+  - project-xb PASS (`o1/project-xb-1.log`). e2e `f6cf64a6-…` success, log shows `DELIVERABLE PUSHED … commit d63eb14`.
+    The ADO branch `task/f6cf64a6-…` holds `TASK.md`, `deliverable.md`, `final.txt`.
+  - project-xa: 1st run FAIL `health=starting` (known R17 race), re-run PASS (`o1/project-xa-rerun.log`).
+  - Inside `ea-ditb-cos`: `git clone -b task/f6cf64a6-…` of `$DELIVERABLE_REPO_URL` succeeds.
+  - A real push with `ADO_READ_TOKEN` is rejected (rc=1), so the CoS is read-only.
+  - Cosmetic: git prints "unable to write credential store: Device or resource busy" after a clone (the helper tries to rewrite the `:ro` mount). Harmless.
+
