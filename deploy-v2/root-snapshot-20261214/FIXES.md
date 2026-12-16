@@ -316,4 +316,13 @@ Everything not listed here is upstream as-is.
   - Inside `ea-ditb-cos`: `git clone -b task/f6cf64a6-…` of `$DELIVERABLE_REPO_URL` succeeds.
   - A real push with `ADO_READ_TOKEN` is rejected (rc=1), so the CoS is read-only.
   - Cosmetic: git prints "unable to write credential store: Device or resource busy" after a clone (the helper tries to rewrite the `:ro` mount). Harmless.
+- **O1 follow-up (2026-12-16) — CoS couldn't use the credential.**
+  - **Symptom:** the CoS's own `git ls-remote` failed with "could not read Username" and `unable to read config file '/state/profiles/cos/home/.gitconfig'`.
+  - **Cause:** Hermes runs the profile's terminal tool with `HOME=$HERMES_HOME/profiles/cos/home`, so `cos-entrypoint.sh:18`'s
+    `git config --global credential.helper store` (written to `/root/.gitconfig`) is never seen. The credential file itself was fine:
+    `ls-remote` as container root returned HEAD.
+  - **Fix:** `cos-entrypoint.sh` also writes `profiles/cos/home/.gitconfig` with `credential.helper "store --file /root/.git-credentials"`
+    (the same mounted read-only file; no copy).
+  - **Verified:** applied live to the running container. With that HOME, `git ls-remote $DELIVERABLE_REPO_URL` lists 6 `task/*` branches.
+  - The same gap affected upstream's GitHub read credential for the CoS since D12 (`HERMES_HOME=/state`).
 
