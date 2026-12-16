@@ -74,13 +74,14 @@ plumbing is missing):
   `agent_capability` must name an entry with `"consumption": "runtime"`
   (the ephemeral-org agents); `persona` entries are always rejected by
   the manager (ADR-0008).
-- **Deliverables:** each finished package is pushed to `$DELIVERABLE_REPO_URL`
-  (Azure DevOps, read-only credential already configured) on branch
-  `task/<task_id>`, files under `deliverables/<task_id>/` (`deliverable.md`,
-  `TASK.md`, `final.txt`). The branch name is derived from the task_id; the
-  gateway report's `artifact` field still points at the Xb log, which you can't read.
-  Read: `git clone --depth 1 -b task/<task_id> "$DELIVERABLE_REPO_URL" /work/repos/d-<task_id>`
-  (or `git fetch` an existing clone). No branch = the run failed or predates this.
+- **Deliverables:** every finished package is published by the executor (not
+  the worker) to `$DELIVERABLE_REPO_URL` (Azure DevOps, your credential is
+  read-only) and merged into `main` under `deliverables/<task_id>/`
+  (`deliverable.md`, `TASK.md`, `final.txt`) via an auto-completing PR.
+  Read: `git clone --depth 1 "$DELIVERABLE_REPO_URL" /work/repos/deliverables`
+  (then `git pull`). Not on main yet = still merging: look at branch
+  `task/<task_id>`. Missing on both = the run failed. Don't ask workers to push,
+  branch or open PRs; they have no repo credentials, and publishing is automatic.
 - **Board:** your Hermes kanban toolset (D12). **Memory:** `$HINDSIGHT_URL`
   (`/memory/read`, `/memory/write` with `$HINDSIGHT_WRITE_TOKEN`).
 
