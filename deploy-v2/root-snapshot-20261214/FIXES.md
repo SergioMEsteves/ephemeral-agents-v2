@@ -326,3 +326,32 @@ Everything not listed here is upstream as-is.
   - **Verified:** applied live to the running container. With that HOME, `git ls-remote $DELIVERABLE_REPO_URL` lists 6 `task/*` branches.
   - The same gap affected upstream's GitHub read credential for the CoS since D12 (`HERMES_HOME=/state`).
 
+## O1b — Write PAT kept from the agent; deliverables merged to main
+
+- **Owner direction (2026-12-16):** approved all three recommendations: token isolation, auto-merge via PR, cleanup of agent-made `ea/*` branches/PRs.
+- **Finding that triggered it:**
+  - O1's `unset DELIVERABLE_WRITE_TOKEN` ran *after* `hermes chat`, so the agent had the write PAT for its whole run.
+  - Three of the four package agents found it and pushed their own `ea/*` branches and opened PRs #3092–3094 (the CoS brief asked them to).
+  - The fourth (medgemma2, `8e5ecf7b`) didn't spot it and reported "no credential". Its executor push `task/8e5ecf7b` had in fact succeeded, as had all four.
+- **Changes:**
+  - `98ebe6c` executor:
+    1. At start, if `DELIVERABLE_WRITE_TOKEN` is set, the script re-execs itself via `env -u` and passes the value on a pipe fd.
+       It reads that fd into a non-exported shell var and closes it. A plain `unset` would leave the token in PID 1's `/proc/1/environ`.
+       Tested: `env`, `/proc/self/environ` and child processes don't see it, fd 9 is closed, and the value is intact.
+    2. AGENTS.md tells the agent not to push, open PRs, or hunt for credentials.
+    3. After pushing `task/<id>`, the executor creates a PR to the repo's default branch and sets auto-complete
+       (`noFastForward`, `deleteSourceBranch`) through the ADO REST API.
+       Per-task paths mean PRs can't conflict. A PR failure is only a WARN, because the deliverable is already on `task/<id>`.
+  - `81c4f07` CoS prompt: deliverables are on `main` under `deliverables/<task_id>/`; workers have no repo credentials and must not be asked to push, branch or open PRs.
+- **Why not upstream's model unchanged:** upstream's per-task branch (`m3/install.sh:339`, report contract `artifact.branch`) is kept,
+  but upstream has no merge step at all. Branches were left for human review, which suits code but leaves document deliverables
+  spread across branches and `main` empty. The PR keeps the per-commit review record (completed PR) while main accumulates outputs.
+- **Cleanup:** PRs 3092/3093/3094 abandoned; branches `ea/clawbio-evaluation`, `ea/governance-obligation-map`, `ea/pypgx-feasibility` deleted.
+- **Backfill:** the four pre-O1b package branches were merged through the same PR path:
+  3096 (`05e31d72` governance), 3097 (`0284f86d` ClawBio), 3098 (`836c1115` PyPGx), 3099 (`8e5ecf7b` medgemma2). All completed.
+- **Verified:**
+  - contract-tests 20/20; project-xb PASS (`o1/project-xb-o1b.log`).
+  - e2e `0717e445` pushed `task/…` `888fd4e` and opened PR 3095, which completed into `main` (`84fe78f`). Its log has 0 token or `EA_DTOK` mentions.
+  - project-xa PASS (`o1/project-xa-o1b.log`). The CoS needed a manual restart to pick up the new prompt (R34).
+  - From the CoS (profile HOME, read token), a clone of `main` shows all 5 `deliverables/<id>/`.
+
