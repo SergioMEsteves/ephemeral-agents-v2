@@ -291,11 +291,13 @@ LLM_WIKI_READ_TOKEN=$(vault_get LLM_WIKI_READ_TOKEN)
 ANTHROPIC_BASE_URL=$(vault_get ANTHROPIC_BASE_URL)
 ANTHROPIC_API_KEY=$(vault_get ANTHROPIC_API_KEY)
 MODEL_DEFAULT=$(vault_get MODEL_DEFAULT)
+DELIVERABLE_REPO_URL=$(vault_get DELIVERABLE_REPO_URL)
+DELIVERABLE_WRITE_TOKEN=$(vault_get ADO_WRITE_TOKEN)
 M3ENV
   # every vault key must have landed non-empty — an empty m3.env value means a
   # silent executor failure later; fail here instead
   local mk miss_keys=""
-  for mk in GITHUB_APP_ID INSTALLATION_ID LLM_WIKI_REPO_URL ANTHROPIC_BASE_URL ANTHROPIC_API_KEY MODEL_DEFAULT; do
+  for mk in GITHUB_APP_ID INSTALLATION_ID LLM_WIKI_REPO_URL ANTHROPIC_BASE_URL ANTHROPIC_API_KEY MODEL_DEFAULT DELIVERABLE_REPO_URL DELIVERABLE_WRITE_TOKEN; do   # O1: deliverable push target + ADO write PAT
     ssh "$VM_XB" "grep -Eq '^$mk=..+' $SECRETS_DIR/m3.env" || miss_keys="$miss_keys $mk"   # -E: '+' is literal in BRE
   done
   [ -z "$miss_keys" ] || die "m3.env staged with empty/missing keys:$miss_keys (check the vault scope)"
