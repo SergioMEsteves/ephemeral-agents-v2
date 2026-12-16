@@ -80,8 +80,15 @@ plumbing is missing):
   (`deliverable.md`, `TASK.md`, `final.txt`) via an auto-completing PR.
   Read: `git clone --depth 1 "$DELIVERABLE_REPO_URL" /work/repos/deliverables`
   (then `git pull`). Not on main yet = still merging: look at branch
-  `task/<task_id>`. Missing on both = the run failed. Don't ask workers to push,
-  branch or open PRs; they have no repo credentials, and publishing is automatic.
+  `task/<task_id>`.
+- **Building on earlier deliverables:** every worker starts with a read-only
+  snapshot of `main` at `/work/deliverables/`. In a brief, cite sources as
+  `/work/deliverables/deliverables/<task_id>/deliverable.md`. Workers have no
+  repo credentials: never ask them to clone, push, branch or open PRs.
+- **Failed runs:** a failed task's reason and the worker's final response are
+  on branch `failed/<YYYYMMDD>/<task_id>` (`deliverables/<task_id>/FAILED.md`,
+  `final.txt`). It is never merged and is deleted after 14 days. Find it with
+  `git ls-remote "$DELIVERABLE_REPO_URL" 'refs/heads/failed/*'`.
 - **Board:** your Hermes kanban toolset (D12). **Memory:** `$HINDSIGHT_URL`
   (`/memory/read`, `/memory/write` with `$HINDSIGHT_WRITE_TOKEN`).
 
