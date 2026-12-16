@@ -28,7 +28,16 @@ LLM_WIKI_READ_TOKEN="${LLM_WIKI_READ_TOKEN:-}"
 TTL_S="${TTL_S:-900}"
 TASK_PROMPT="${TASK_PROMPT:-}"   # lifecycle may omit it (spec-composed work packages); set -u guard
 DELIVERABLE_REPO_URL="${DELIVERABLE_REPO_URL:-}"       # O1: push target (unset = log-only)
-DELIVERABLE_WRITE_TOKEN="${DELIVERABLE_WRITE_TOKEN:-}"
+# O1b: keep the write PAT out of the agent's reach. `unset` alone leaves it in
+# /proc/1/environ (this script is PID 1), so re-exec without it and hand the
+# value over on a pipe fd that is read into a non-exported var and closed.
+if [ -n "${DELIVERABLE_WRITE_TOKEN:-}" ]; then
+  exec 9< <(printf '%s' "$DELIVERABLE_WRITE_TOKEN")
+  exec env -u DELIVERABLE_WRITE_TOKEN EA_DTOK_FD=9 "$0" "$@"
+fi
+_DTOK=""
+if [ "${EA_DTOK_FD:-}" = 9 ]; then IFS= read -r -d '' _DTOK <&9 || true; exec 9<&-; fi
+unset EA_DTOK_FD
 
 START_MS="$(date +%s%3N)"   # container start (B1 boot-time origin)
 mkdir -p /work
@@ -159,6 +168,7 @@ mkdir -p /work/task /work/out
   printf '\n## Executor environment\n'
   printf -- '- You run once, non-interactively, then the container is destroyed. Nobody can answer questions mid-run.\n'
   printf -- '- Write your deliverable as markdown to /work/out/deliverable.md (supporting files may also go in /work/out/). Only what is in /work/out/deliverable.md is returned.\n'
+  printf -- '- Do not push to git, open pull requests, or look for credentials: the executor publishes /work/out for you after you finish.\n'
   printf -- '- If inputs are missing, record them as open items or labelled assumptions in the deliverable (your Missing Inputs rule), then finish.\n'
   [ -d /work/llm-wiki ] && printf -- '- Shared knowledge base (llm-wiki, read-only clone): /work/llm-wiki\n'
   if [ -n "$memory_block" ]; then
@@ -194,9 +204,8 @@ fi
 # the push pattern is the sibling claude-coder's (commit, then push task/<id>).
 # The token is only ever in the URL; logs redact it. A failed push fails the task.
 deliv_ref="log-only"
-if [ -n "$DELIVERABLE_REPO_URL" ] && [ -n "$DELIVERABLE_WRITE_TOKEN" ]; then
-  DURL="${DELIVERABLE_REPO_URL/https:\/\//https:\/\/ea:$DELIVERABLE_WRITE_TOKEN@}"
-  unset DELIVERABLE_WRITE_TOKEN
+if [ -n "$DELIVERABLE_REPO_URL" ] && [ -n "$_DTOK" ]; then
+  DURL="${DELIVERABLE_REPO_URL/https:\/\//https:\/\/ea:$_DTOK@}"
   redact() { sed -E 's#//[^/@]*@#//<redacted>@#g'; }
   git clone --depth 1 "$DURL" /work/deliv 2>&1 | redact >&2 \
     && [ -d /work/deliv/.git ] || fail "deliverable_push_failed" "clone of $DELIVERABLE_REPO_URL failed"
@@ -218,6 +227,39 @@ if [ -n "$DELIVERABLE_REPO_URL" ] && [ -n "$DELIVERABLE_WRITE_TOKEN" ]; then
   git remote set-url origin "$DELIVERABLE_REPO_URL"
   cd /work
   echo "===== DELIVERABLE PUSHED: branch task/$TASK_ID commit $deliv_sha in $DELIVERABLE_REPO_URL ====="
+  # O1b (owner-directed): land it on the default branch. One PR task/<id> ->
+  # default, auto-complete (no-ff merge, source branch deleted) so main holds
+  # every deliverables/<task_id>/ and each executor commit stays reviewable
+  # in the completed PR. Paths are per-task, so PRs never conflict. A PR
+  # failure is a warning only: the deliverable is already on task/<id>.
+  deliv_base="$(git -C /work/deliv symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || echo origin/main)"
+  pr_out="$(DTOK="$_DTOK" python3 - "$DELIVERABLE_REPO_URL" "$TASK_ID" "${deliv_base#origin/}" "$folder" <<'PY' 2>&1
+import base64, json, sys, urllib.request, os
+repo, tid, base, folder = sys.argv[1:5]
+org_proj, name = repo.split("/_git/")
+api = f"{org_proj}/_apis/git/repositories/{name}/pullrequests"
+auth = "Basic " + base64.b64encode(b":" + os.environ["DTOK"].encode()).decode()
+def call(method, url, body):
+    req = urllib.request.Request(url + ("&" if "?" in url else "?") + "api-version=7.1",
+        data=json.dumps(body).encode(), method=method,
+        headers={"Authorization": auth, "Content-Type": "application/json"})
+    return json.load(urllib.request.urlopen(req, timeout=30))
+pr = call("POST", api, {"sourceRefName": f"refs/heads/task/{tid}",
+    "targetRefName": f"refs/heads/{base}",
+    "title": f"deliverable: {folder} task {tid}",
+    "description": f"Executor deliverable for task {tid}: deliverables/{tid}/"})
+call("PATCH", f"{api}/{pr['pullRequestId']}", {"autoCompleteSetBy": {"id": pr["createdBy"]["id"]},
+    "completionOptions": {"mergeStrategy": "noFastForward", "deleteSourceBranch": True,
+                          "mergeCommitMessage": f"Merge deliverable task {tid}"}})
+print(pr["pullRequestId"])
+PY
+)"
+  if [[ "$pr_out" =~ ^[0-9]+$ ]]; then
+    deliv_ref="$deliv_ref; PR $pr_out -> ${deliv_base#origin/} (auto-complete)"
+    echo "===== DELIVERABLE PR: $pr_out task/$TASK_ID -> ${deliv_base#origin/} (auto-complete) ====="
+  else
+    echo "WARN deliverable PR not created: $(printf '%s' "$pr_out" | tail -1 | cut -c1-200)" >&2
+  fi
 fi
 
 # M4 write-on-end: store this task's learning as a cross-task memory entry.
