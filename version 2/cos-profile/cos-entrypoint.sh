@@ -16,6 +16,12 @@ echo "{\"event\":\"boot\",\"task_id\":\"$TASK_ID\"}"
 # 1. hydration — roster persona is bind-mounted (read-only); llm-wiki + hindsight per the executor contract
 LLM_WIKI="${LLM_WIKI_DIR:-/work/llm-wiki}"
 git config --global credential.helper store   # /root/.git-credentials (mounted, read-only)
+# O1: Hermes runs this profile's terminal with HOME=$HERMES_HOME/profiles/cos/home,
+# so the global config above is invisible to the CoS's own git calls. Point
+# that home's gitconfig at the same mounted read-only credential (no copy).
+_cos_home="${HERMES_HOME:-/root/.hermes}/profiles/cos/home"
+mkdir -p "$_cos_home"
+git config --file "$_cos_home/.gitconfig" credential.helper "store --file /root/.git-credentials"
 mkdir -p "$LLM_WIKI"
 git -C "$LLM_WIKI" fetch --depth 1 origin main 2>/dev/null || git clone --depth 1 https://github.com/arvisdev/llm-wiki.git "$LLM_WIKI" 2>/dev/null || echo "{\"event\":\"wiki-degrade\",\"reason\":\"clone unavailable — graceful\"}"
 
