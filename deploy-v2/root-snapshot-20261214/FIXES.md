@@ -355,3 +355,36 @@ Everything not listed here is upstream as-is.
   - project-xa PASS (`o1/project-xa-o1b.log`). The CoS needed a manual restart to pick up the new prompt (R34).
   - From the CoS (profile HOME, read token), a clone of `main` shows all 5 `deliverables/<id>/`.
 
+## O1c — Workers can read earlier deliverables; failures are visible but don't accumulate
+
+- **Owner direction (2026-12-16):** approved (1) preload deliverables into the worker and (2) publish failures, adding:
+  "I'd rather the failed runs not build up in the final repo over time if possible."
+- **Finding:** synthesis task `9fc2bd58` (eph-enterprise-architect) failed honestly.
+  - Its brief cited `deliverables/<id>/deliverable.md` for three earlier tasks, all on `main`, but workers have no repo view or credential.
+  - The gateway said "no reason supplied by the worker": the lifecycle maps only the exit code, and the executor's
+    self-report reason never leaves the container (upstream behaviour; `manager/message.go:440`, `activity.go:110-114`).
+- **Changes:**
+  - `2adb8ad` executor:
+    1. Before the agent runs, a best-effort shallow clone of the default branch goes to `/work/deliverables`, then `.git` is
+       removed: the agent gets files only, with no remote and no credential. A failure degrades without failing the task, like llm-wiki §2b.
+       AGENTS.md points at `/work/deliverables/deliverables/<task_id>/deliverable.md`.
+    2. Publishing is factored into `publish_out <branch> <msg>`, used for both success and failure.
+    3. `fail()` after the agent has run (`AGENT_RAN=1`, excluding `deliverable_push_failed`, non-recursive) writes `FAILED.md`
+       (reason/detail/time) next to `final.txt` and pushes branch **`failed/<YYYYMMDD>/<task_id>`**.
+       - There is **no PR**, so it never reaches `main`.
+       - Each publish also deletes `failed/<date>/*` branches older than `FAILED_KEEP_DAYS` (default 14), so failures don't pile up
+         and pruning needs no cron.
+       - The failed status and exit code are unchanged.
+  - `f9c7bb3` CoS prompt: cite sources as `/work/deliverables/...`, never ask workers to clone/push/branch/PR, and find failure reports on `failed/*`.
+- **Verified:**
+  - contract-tests 20/20; project-xb PASS (`o1/project-xb-o1c.log`).
+  - e2e `32681950` was published and merged (PR 3107). project-xa PASS (`o1/project-xa-o1c.log`) and the CoS restarted (R34).
+  - Failure probe `8a46b313`:
+    - the agent listed `/work/deliverables/deliverables` (preload works);
+    - the gateway reported failure;
+    - branch `failed/20261216/8a46b313-…` holds `FAILED.md` (reason `agent_run_failed`, detail "agent finished without writing …"),
+      `final.txt` and `TASK.md`;
+    - from the CoS (read token) it is listed and cloneable; `main` does **not** contain it;
+    - the log has 0 token mentions.
+  - The prune selector picks only `failed/<8-digit date older than cutoff>/…`, checked against sample refs. The real deletion runs on the first publish 14 days on.
+

@@ -1,0 +1,334 @@
+mkdir: Not a directory
+==================================================================
+== component: project-xb
+==================================================================
+[xb 21:22:59] === project/xb install start (project=ditb engine=podman check-only=0) ===
+[xb 21:22:59] OK   - assets + reachability
+[xb 21:22:59] §1 — container engine on 192.168.1.218 (ENGINE=podman)
+[xb 21:23:02] OK   - §1 rootless podman verified as poc on 192.168.1.218
+[xb 21:23:03] §1b   UFW not active on 192.168.1.218 — nothing to open
+[xb 21:23:03] §2 — build + load the stack images onto 192.168.1.218 (tag 1.0.0)
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 671B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/debian:trixie-slim
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/golang:1.26
+#3 DONE 0.1s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [stage-1 1/3] FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#6 resolve docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 0.0s done
+#6 DONE 0.1s
+
+#7 [build 1/4] FROM docker.io/library/golang:1.26@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f
+#7 resolve docker.io/library/golang:1.26@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f 0.1s done
+#7 DONE 0.1s
+
+#5 [internal] load build context
+#5 transferring context: 265B done
+#5 DONE 0.0s
+
+#8 [build 4/4] RUN go build -o /out/svc "./cmd/adapter"
+#8 CACHED
+
+#9 [stage-1 2/3] RUN apt-get update && apt-get -y upgrade && apt-get install -y ca-certificates git && rm -rf /var/lib/apt/lists/*
+#9 CACHED
+
+#10 [build 2/4] WORKDIR /src
+#10 CACHED
+
+#11 [build 3/4] COPY . .
+#11 CACHED
+
+#12 [stage-1 3/3] COPY --from=build /out/svc /usr/local/bin/svc
+#12 CACHED
+
+#13 exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:9676919d13fae0a23b1081c23feb25d0652f655989eb93a3692e5b58fcdf5f14 done
+#13 exporting config sha256:545e106daaedb7cf8685a565fd44cbe1d32a1964b64cb067214e78110ef4b653 done
+#13 exporting attestation manifest sha256:97a6e0d63a69139264422adf19b5d199cc957242f3a01b4e91e0162ed023dac4
+#13 exporting attestation manifest sha256:97a6e0d63a69139264422adf19b5d199cc957242f3a01b4e91e0162ed023dac4 0.0s done
+#13 exporting manifest list sha256:323fd53717a1d6e18e36fb72e5b4ca888e9feca4ecda36f8227063130e63fc9b 0.0s done
+#13 naming to docker.io/ea/topic-bridge:1.0.0 0.0s done
+#13 unpacking to docker.io/ea/topic-bridge:1.0.0
+#13 unpacking to docker.io/ea/topic-bridge:1.0.0 0.0s done
+#13 DONE 0.2s
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.services
+#1 transferring dockerfile: 829B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/debian:trixie-slim
+#2 ...
+
+#3 [internal] load metadata for docker.io/library/golang:1.26
+#3 DONE 0.2s
+
+#2 [internal] load metadata for docker.io/library/debian:trixie-slim
+#2 DONE 0.2s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 2B 0.0s done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [stage-1 1/4] FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#6 resolve docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#6 resolve docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 0.2s done
+#6 DONE 0.2s
+
+#7 [build 1/4] FROM docker.io/library/golang:1.26@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f
+#7 resolve docker.io/library/golang:1.26@sha256:5f240956f965ebed294243ca174e775f8357e25d3a7bce8923d69c0909b08f7f 0.2s done
+#7 DONE 0.2s
+
+#5 [internal] load build context
+#5 transferring context: 1.26kB 0.0s done
+#5 DONE 0.1s
+
+#8 [stage-1 2/4] RUN apt-get update && apt-get -y upgrade && apt-get install -y ca-certificates docker.io curl && rm -rf /var/lib/apt/lists/*
+#8 CACHED
+
+#9 [build 4/4] RUN go build -o /out/lifecycle ./cmd/lifecycle  && go build -o /out/worker ./cmd/worker
+#9 CACHED
+
+#10 [stage-1 3/4] COPY --from=build /out/lifecycle /usr/local/bin/lifecycle
+#10 CACHED
+
+#11 [build 3/4] COPY . .
+#11 CACHED
+
+#12 [build 2/4] WORKDIR /src
+#12 CACHED
+
+#13 [stage-1 4/4] COPY --from=build /out/worker /usr/local/bin/worker
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:efef472f91a996f52049ad1ba1065035a6c5f9eb9787ff41f70b48fdc9aeb1f4 done
+#14 exporting config sha256:cb5943f95823e85b4eaa8e09c52c512cdadfd1584d9647a0ae88d4553570f56b done
+#14 exporting attestation manifest sha256:eaaad6ddc0daf2d792e11eb04759f2a0f0c07e084eab538eecee2b05e1d496a2
+#14 exporting attestation manifest sha256:eaaad6ddc0daf2d792e11eb04759f2a0f0c07e084eab538eecee2b05e1d496a2 0.0s done
+#14 exporting manifest list sha256:44c0d27587afd3cd4854d2349c0a411386276a38e286de152c7ea373fc7dca88 0.0s done
+#14 naming to docker.io/ea/lifecycle:1.0.0 done
+#14 unpacking to docker.io/ea/lifecycle:1.0.0 0.0s done
+#14 naming to docker.io/ea/worker:1.0.0 done
+#14 unpacking to docker.io/ea/worker:1.0.0 0.0s done
+#14 DONE 0.3s
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 455B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/debian:trixie-slim
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 35B done
+#4 DONE 0.0s
+
+#5 [1/3] FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#5 resolve docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 0.0s done
+#5 DONE 0.0s
+
+#6 [2/3] RUN apt-get update && apt-get -y upgrade && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+#6 CACHED
+
+#7 [3/3] COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+#7 CACHED
+
+#8 exporting to image
+#8 exporting layers done
+#8 exporting manifest sha256:c17eced5b95d65636f8017cffe7af37cb05db3f8e606f2138990db6ab02e315e done
+#8 exporting config sha256:cb6f720449cb4d94de70b07f53aa5b685421879387b179fca077f31c7e891ef7 done
+#8 exporting attestation manifest sha256:af30aea467a48e0719f6cfdab01391ebdbb08a0a4c1878fd0267849edf7c72b5
+#8 exporting attestation manifest sha256:af30aea467a48e0719f6cfdab01391ebdbb08a0a4c1878fd0267849edf7c72b5 0.0s done
+#8 exporting manifest list sha256:b5fcfde90b7a441d9f8fbb5a10762892271e16035e7531b43be4625a63df0236 0.0s done
+#8 naming to docker.io/ea/executor-stub:1.0.0 done
+#8 unpacking to docker.io/ea/executor-stub:1.0.0 0.0s done
+#8 DONE 0.1s
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 834B 0.1s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/debian:trixie-slim
+#2 DONE 0.1s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B 0.0s done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 19.27kB 0.0s done
+#4 DONE 0.0s
+
+#5 [1/4] FROM docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0
+#5 resolve docker.io/library/debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0 0.1s done
+#5 DONE 0.1s
+
+#6 [2/4] RUN apt-get update && apt-get -y upgrade && apt-get install -y --no-install-recommends       ca-certificates git curl gnupg procps python3 && rm -rf /var/lib/apt/lists/*
+#6 CACHED
+
+#7 [3/4] RUN test -n "https://hermes-agent.nousresearch.com/install.sh" && curl -fsSL "https://hermes-agent.nousresearch.com/install.sh" | bash
+#7 CACHED
+
+#8 [4/4] COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+#8 DONE 0.1s
+
+#9 exporting to image
+#9 exporting layers 0.1s done
+#9 exporting manifest sha256:210d2bdb1ce71a347dfdbdb9a6c9d7a83d7b78a337ae6b9f24ad6caeb943e479 0.0s done
+#9 exporting config sha256:f5352b4e7c1f5169e209ef9c1375fe5b6d51adc6b743234ca3abcfd6eb035dec 0.0s done
+#9 exporting attestation manifest sha256:0d9dc4d739a813b3453a45b98094ef2946a3d8b99fbf9f1d436ffc3774cb6fc1 0.0s done
+#9 exporting manifest list sha256:761ab75fd56f818f224531014580bb57198d1859cd1b66da61fa073ebc6d775f
+#9 exporting manifest list sha256:761ab75fd56f818f224531014580bb57198d1859cd1b66da61fa073ebc6d775f 0.0s done
+#9 naming to docker.io/ea/hermes-ephemeral:1.0.0 done
+#9 unpacking to docker.io/ea/hermes-ephemeral:1.0.0 0.1s done
+#9 DONE 0.4s
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 724B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:22-slim
+#2 DONE 0.6s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 35B done
+#4 DONE 0.0s
+
+#5 [1/4] FROM docker.io/library/node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070
+#5 resolve docker.io/library/node:22-slim@sha256:bb1bfa8eeb0ecbb463fc52f1b689d147b73f53cc57ab6cf0d22eb27504e27070 0.0s done
+#5 DONE 0.0s
+
+#6 [2/4] RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates procps && rm -rf /var/lib/apt/lists/*
+#6 CACHED
+
+#7 [3/4] RUN test -n "2.1.318" && npm install -g @anthropic-ai/claude-code@2.1.318  && cd /usr/local/lib/node_modules/@anthropic-ai/claude-code  && npm audit fix --omit=dev 2>/dev/null || true
+#7 CACHED
+
+#8 [4/4] COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+#8 CACHED
+
+#9 exporting to image
+#9 exporting layers done
+#9 exporting manifest sha256:fc5f183ea7dde752830c09a43b9b5df67be5770c96f59011d6b1d005f60df7cc done
+#9 exporting config sha256:e000c2cd088222224fe8390284a45de9ddd8d0bc22d299855637e33a5181c6f1 done
+#9 exporting attestation manifest sha256:310c0277087b4064ecc827c440d52829c31ede5c5ccae11f94c0a1a5701d382b
+#9 exporting attestation manifest sha256:310c0277087b4064ecc827c440d52829c31ede5c5ccae11f94c0a1a5701d382b 0.0s done
+#9 exporting manifest list sha256:d5e682c9e33714cb6da3cc15cf7779033892fa14096996995226cd80274ae1c8 0.0s done
+#9 naming to docker.io/ea/claude-coder:1.0.0 done
+#9 unpacking to docker.io/ea/claude-coder:1.0.0 done
+#9 DONE 0.2s
+Getting image source signatures
+Copying blob sha256:90b53acb4186435b270627636e3cea7745eb1e92a81c9a1d5dda21aa38c516b9
+Copying blob sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698
+Copying blob sha256:8b02226683a7f880adc85d09500ee9272c8f42a4d4a033238ed0bfe5d2db5398
+Copying config sha256:cb6f720449cb4d94de70b07f53aa5b685421879387b179fca077f31c7e891ef7
+Writing manifest to image destination
+Getting image source signatures
+Copying blob sha256:1560720f719324bc688e9c1912920d01dbe418268548759132d950ce4a8e08bf
+Copying blob sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698
+Copying blob sha256:1f52af15d1301f447d5c4819b3af6dca0d529fd890cfba29e2be851c770eba23
+Copying blob sha256:d786909c449f5081c03eab4ae4e216645dfb3730acc3f730abb6872f72f4840b
+Copying config sha256:f5352b4e7c1f5169e209ef9c1375fe5b6d51adc6b743234ca3abcfd6eb035dec
+Writing manifest to image destination
+Getting image source signatures
+Copying blob sha256:ef8796fcca84ac2b06d06021aeee544fd09528f3c8c4d0986d63f7a29f958b2a
+Copying blob sha256:2eeb158af47609ee48d392c79dde9f58247849799b72d18d91eee510f654ac42
+Copying blob sha256:edf1de15a6526249a2637f97b0ad280f357369b31ce6e565610fe60f60352933
+Copying blob sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530
+Copying blob sha256:534df5fbabdda95db172110eb4b8748a1d74ddec6bf3b5f64795d0f75f1321ea
+Copying blob sha256:32aae1e1f7ea01a1b52e8e21226752966e8057f40ce7b58652fa3ce7f292f13f
+Copying blob sha256:946f23365cc8df660ccd9b8f520deec6a7c0e52d8d4009106acead18edb1cfe6
+Copying blob sha256:a88463e16afc46127ec65a3ee7592d07f0dab6089aa317d323bd0b9a00ce47b3
+Copying config sha256:e000c2cd088222224fe8390284a45de9ddd8d0bc22d299855637e33a5181c6f1
+Writing manifest to image destination
+Getting image source signatures
+Copying blob sha256:d262efbfc78dc8914cfd0a48d9cac8c6448a32d7d91464998da5700586d07515
+Copying blob sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698
+Copying blob sha256:95ebead4d4d9a54da5ee3ce3c9b5f48c6f42613b1acafa25f12c2463fb39c644
+Copying config sha256:545e106daaedb7cf8685a565fd44cbe1d32a1964b64cb067214e78110ef4b653
+Writing manifest to image destination
+Getting image source signatures
+Copying blob sha256:576181bead5589ce87d690abe0a0ef7026deac0794aa6d65a2b563293622d02e
+Copying blob sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698
+Copying blob sha256:12969c97435d52ddfac294df18b7dfac11d38ed7c245e8ca538378929797c914
+Copying blob sha256:4e2ff1856d42aa85581d9698c64a079784a921147bfc9420db6e72e27b7c1ca8
+Copying config sha256:cb5943f95823e85b4eaa8e09c52c512cdadfd1584d9647a0ae88d4553570f56b
+Writing manifest to image destination
+Getting image source signatures
+Copying blob sha256:576181bead5589ce87d690abe0a0ef7026deac0794aa6d65a2b563293622d02e
+Copying blob sha256:54ae9782e24f4abba5eebc5cc388f983b590abb011b69f20e0e592240bb7a698
+Copying blob sha256:12969c97435d52ddfac294df18b7dfac11d38ed7c245e8ca538378929797c914
+Copying blob sha256:4e2ff1856d42aa85581d9698c64a079784a921147bfc9420db6e72e27b7c1ca8
+Copying config sha256:cb5943f95823e85b4eaa8e09c52c512cdadfd1584d9647a0ae88d4553570f56b
+Writing manifest to image destination
+Loaded image: localhost/ea/executor-stub:1.0.0
+Loaded image: localhost/ea/hermes-ephemeral:1.0.0
+Loaded image: localhost/ea/claude-coder:1.0.0
+Loaded image: localhost/ea/topic-bridge:1.0.0
+Loaded image: localhost/ea/lifecycle:1.0.0
+Loaded image: localhost/ea/worker:1.0.0
+[xb 21:26:08] OK   - §2 six images built + loaded on 192.168.1.218
+[xb 21:26:09] OK   - H2 untrusted-memory wrapper present in the executor image (asserted)
+[xb 21:26:09] §3 — stage compose + .env + secrets on 192.168.1.218 (/opt/ea/deploy-v2/project/ditb/xb)
+[xb 21:26:15] OK   - §3 staged (compose + vault-derived .env + m3.env + App key present, engine=podman)
+[xb 21:26:17] OK   - §4 egress allow-list installed + active (ea-egress-firewall.service)
+ Container ea-ditb-rabbitmq  Running
+[xb 21:26:20] §5   topology already declared (idempotent)
+[xb 21:26:20] §6 — compose up (ea-ditb-xb)
+ Container ea-ditb-temporal-pg  Running
+ Container ea-ditb-rabbitmq  Running
+ Container ea-ditb-temporal  Running
+ Container ea-ditb-topic-bridge  Running
+ Container ea-ditb-lifecycle  Running
+ Container ea-ditb-worker  Running
+ Container ea-ditb-rabbitmq  Waiting
+ Container ea-ditb-rabbitmq  Waiting
+ Container ea-ditb-rabbitmq  Healthy
+ Container ea-ditb-rabbitmq  Healthy
+[xb 21:26:22] OK   - §6 stack up, no-pull gate green
+[xb 21:26:22] §7 — smoke suite (ADR-0004 §4 project/xb)
+# project/xb smoke — project ditb — Wed Dec 16 21:26:22 UTC 2026
+broker : ea-tasks declared (x-max-priority=3), consumers=1 : PASS
+temporal : healthy : PASS
+[xb 21:26:26] §7   e2e: one real request via the gateway (executor default: hermes)
+e2e: task_id=32681950-68cb-439e-930f-ce8e7794ec0b accepted
+e2e: report status=success : PASS
+e2e: zero survivors : PASS
+[xb 21:30:20] OK   - §7 smoke green
+[xb 21:30:20] === project/xb install complete ===
+
+== deployment verdict ==
+  COMPONENT      RESULT
+  project-xb     PASS
+
+ESTATE SUMMARY: PASS
